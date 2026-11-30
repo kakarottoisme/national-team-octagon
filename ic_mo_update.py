@@ -15,14 +15,61 @@ UA={'User-Agent':'Mozilla/5.0','Referer':'https://finance.sina.com.cn/'}
 LIVE_URL='https://hq.sinajs.cn/list='
 MO_BATCH_SIZE=25
 MO_BATCH_TIMEOUT=5
+OFFICIAL_RETRY_DELAY=30
+OFFICIAL_COLUMNS={'合约代码','今收盘','今结算','Delta'}
+
+class OfficialCSVNotReady(ValueError):pass
+
+def official_text(raw):
+ try:return raw.decode('utf-8-sig')
+ except UnicodeDecodeError:return raw.decode('gb18030')
+
+def official_reader(raw):
+ # Support a UTF-8 BOM or surrounding header spaces without accepting missing columns.
+ text=official_text(raw)
+ rows=csv.DictReader(io.StringIO(text))
+ fields=[f.strip().lstrip('\ufeff') for f in (rows.fieldnames or [])]
+ if not OFFICIAL_COLUMNS<=set(fields):
+  kind='empty' if not text.strip() else 'html' if re.match(r'\s*<(?:!doctype|html|head|body)',text,re.I) else 'invalid_header'
+  missing=sorted(OFFICIAL_COLUMNS-set(fields))
+  raise OfficialCSVNotReady('官方 CSV 未就绪或表头无效：'+kind+'；缺少 '+','.join(missing))
+ if len(fields)!=len(set(fields)):raise ValueError('官方 CSV 表头重复')
+ rows.fieldnames=fields
+ return rows
+
+def official_response(url):
+ with urllib.request.urlopen(urllib.request.Request(url,headers={**UA,'Cache-Control':'no-cache'}),timeout=18) as r:
+  return r.read(),{'status':r.status,'content_type':r.headers.get('Content-Type'),'last_modified':r.headers.get('Last-Modified'),'url':r.geturl()}
+
+def fetch_official_snapshot(url,date,idx500,idx1000,ma,*,get=None,sleep=None):
+ sleep=sleep or time.sleep
+ for attempt in (1,2):
+  meta={'url':url,'data_date':date,'attempt':attempt}
+  try:
+   if get is None:raw,details=official_response(url);meta.update(details)
+   else:raw=get(url)
+   meta.update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),collected_at=dt.datetime.now(TZ).isoformat(timespec='seconds'),header_preview=official_text(raw).splitlines()[0][:160] if raw.strip() else '')
+   rows=official_reader(raw);meta['header']=rows.fieldnames
+   snap=csv_snapshot(raw,date,idx500,idx1000,ma)
+   print(json.dumps({'event':'official_csv_ready',**meta},ensure_ascii=False),file=sys.stderr,flush=True)
+   return raw,snap,meta
+  except (OSError,http.client.HTTPException,ValueError) as exc:
+   retryable=isinstance(exc,(OSError,http.client.HTTPException,OfficialCSVNotReady))
+   if isinstance(exc,urllib.error.HTTPError):meta['status']=exc.code;retryable=exc.code in (404,408,429) or 500<=exc.code<600
+   retry=retryable and attempt==1
+   meta.update(reason=str(exc),retry=retry,retry_delay_seconds=OFFICIAL_RETRY_DELAY if retry else 0)
+   print(json.dumps({'event':'official_csv_unavailable' if retryable else 'official_csv_invalid',**meta},ensure_ascii=False),file=sys.stderr,flush=True)
+   if not retry:
+    label='官方 CSV 未就绪/读取失败' if retryable else '官方 CSV 数据校验失败'
+    raise ValueError(f'{label}（{date}，第 {attempt} 次）：{exc}') from exc
+   sleep(OFFICIAL_RETRY_DELAY)
 
 def fetch(url,*,timeout=18):
  with urllib.request.urlopen(urllib.request.Request(url,headers=UA),timeout=timeout) as r:return r.read()
 def positive(x):return isinstance(x,(int,float)) and math.isfinite(x) and x>0
 
 def csv_snapshot(raw,date,idx500,idx1000,ma):
- rows=csv.DictReader(io.StringIO(raw.decode('gb18030')))
- if not rows.fieldnames or not {'合约代码','今收盘','今结算','Delta'}<=set(rows.fieldnames):raise ValueError('官方 CSV 未发布或表头无效')
+ rows=official_reader(raw)
  futures={};options={};hol=legacy.FUTURE_HOLIDAYS
  for r in rows:
   code=r['合约代码'].strip();opt=re.fullmatch(r'MO(\d{2})(\d{2})-P-(\d+)',code);ft=re.fullmatch(r'IC(\d{2})(\d{2})',code)
@@ -147,8 +194,10 @@ def recommendation(state,snap):
  pi=tr['put'];code=tr['ic_code'];q=snap['futures'].get(code);batches=state.get('batches',{})
  return {**tr,'ic_target':s['futures'],'mo_target':s['options'],'delta_kind':snap['delta_kind'],'snapshot':snap,'expected':holdings(state,snap),'valid_for':nex.isoformat(),'basis':'model_estimate','order_note':'相对连续模拟账户的预计持仓；真实仓位或未成交不同必须另算','state_date':state['date']}
 
-def run(root,mode,now=None,get=fetch):
+def run(root,mode,now=None,get=None):
  fixed_now=now is not None
+ custom_get=get
+ get=get or fetch
  now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat()
  if state['date']<date:
   with ThreadPoolExecutor(max_workers=2) as pool:r0,r1=list(pool.map(get,[legacy.INDEX_URL,INDEX1000]))
@@ -160,7 +209,9 @@ def run(root,mode,now=None,get=fetch):
     if ds not in ix or ds not in im:raise ValueError('index not updated '+ds)
     prices=[hist[d] for d in sorted(hist) if d<=ds][-250:]
     if len(prices)<250:raise ValueError('MA250 data insufficient')
-    ymd=ds.replace('-','');u=CSV_URL.format(ym=ymd[:6],dd=ymd[6:],ymd=ymd);raw=get(u);snap=csv_snapshot(raw,ds,ix[ds],im[ds],math.fsum(prices)/250);snap['sources']=[{'url':u,'sha256':hashlib.sha256(raw).hexdigest()},{'url':legacy.INDEX_URL,'sha256':hashlib.sha256(r0).hexdigest()},{'url':INDEX1000,'sha256':hashlib.sha256(r1).hexdigest()}]
+    ymd=ds.replace('-','');u=CSV_URL.format(ym=ymd[:6],dd=ymd[6:],ymd=ymd)
+    raw,snap,meta=fetch_official_snapshot(u,ds,ix[ds],im[ds],math.fsum(prices)/250,get=custom_get)
+    snap['sources']=[{'url':u,'sha256':hashlib.sha256(raw).hexdigest(),**{k:meta[k] for k in ('collected_at','status','content_type','last_modified') if k in meta}},{'url':legacy.INDEX_URL,'sha256':hashlib.sha256(r0).hexdigest()},{'url':INDEX1000,'sha256':hashlib.sha256(r1).hexdigest()}]
     new,tr=step(state,packet['previous_signal'],snap,ds);new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
     packet['close']=recommendation(state,snap);packet['close']['published_at']=now.isoformat(timespec='seconds');packet['latest']=ds
    day+=dt.timedelta(days=1)

@@ -3,8 +3,9 @@ name: Refresh IC MO current signal
 on:
   schedule:
     - cron: '45 6 * * 1-5'
-    - cron: '35,45,55 7 * * 1-5'
-    - cron: '5,15,25,35,45,55 8 * * 1-5'
+    # Official CSV Last-Modified samples: 16:00/16:18/16:48/16:24 CST.
+    # Trial 16:30 CST official-close collection; keep bounded readiness fallbacks.
+    - cron: '30,40,50 8 * * 1-5'
     - cron: '10 12,14 * * 1-5'
   workflow_dispatch:
     inputs:

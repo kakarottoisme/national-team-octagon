@@ -1,0 +1,104 @@
+import copy
+import csv
+import datetime as dt
+import io
+import json
+import tempfile
+import unittest
+import urllib.error
+from contextlib import redirect_stderr
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import ic_mo_update as u
+
+ROOT = Path(__file__).resolve().parents[1]
+COLUMNS = ['合约代码','今开盘','最高价','最低价','成交量','成交金额','持仓量','持仓变化','今收盘','今结算','前结算','涨跌1','涨跌2','Delta']
+
+
+def csv_bytes(bom=False, spaces=False, missing_close=False):
+ out=io.StringIO();w=csv.writer(out)
+ w.writerow([' '+v+' ' if spaces else v for v in COLUMNS])
+ for code in ['IC2612','IC2701','IC2703','IC2706','MO2612-P-6200']:
+  p=200 if code.startswith('MO') else 6000
+  w.writerow([code,p,p,p,1000,0,200,0,'null' if missing_close else p,p,p,0,0,-.4 if code.startswith('MO') else '--'])
+ return out.getvalue().encode('utf-8-sig' if bom else 'gb18030')
+
+
+class OfficialReadiness(unittest.TestCase):
+ def setUp(self):
+  self.url=u.CSV_URL.format(ym='202612',dd='01',ymd='20261201')
+  self.args=(self.url,'2026-12-01',6300,6000,7000)
+
+ def test_good_csv(self):
+  get=Mock(return_value=csv_bytes());sleep=Mock()
+  with redirect_stderr(io.StringIO()) as log:raw,snap,meta=u.fetch_official_snapshot(*self.args,get=get,sleep=sleep)
+  self.assertEqual(len(snap['futures']),4);self.assertEqual(len(snap['options']),1)
+  self.assertEqual(snap['delta_kind'],'official');sleep.assert_not_called();get.assert_called_once_with(self.url)
+  self.assertEqual(meta['attempt'],1);self.assertIn('official_csv_ready',log.getvalue())
+
+ def test_gateway_then_csv_retries_only_source(self):
+  get=Mock(side_effect=[b'<html>not ready</html>',csv_bytes()]);sleep=Mock();log=io.StringIO()
+  with redirect_stderr(log):_,snap,meta=u.fetch_official_snapshot(*self.args,get=get,sleep=sleep)
+  self.assertEqual(get.call_count,2);sleep.assert_called_once_with(30);self.assertEqual(meta['attempt'],2)
+  self.assertIn('html',log.getvalue());self.assertIn('header_preview',log.getvalue());self.assertIn(self.url,log.getvalue())
+
+ def test_404_then_ready_and_502_then_ready(self):
+  for status in (404,502):
+   get=Mock(side_effect=[urllib.error.HTTPError(self.url,status,'temporary',{},None),csv_bytes()]);sleep=Mock()
+   with redirect_stderr(io.StringIO()):u.fetch_official_snapshot(*self.args,get=get,sleep=sleep)
+   self.assertEqual(get.call_count,2);sleep.assert_called_once_with(30)
+
+ def test_403_does_not_retry(self):
+  get=Mock(side_effect=urllib.error.HTTPError(self.url,403,'Forbidden',{},None));sleep=Mock()
+  with redirect_stderr(io.StringIO()),self.assertRaisesRegex(ValueError,'第 1 次'):u.fetch_official_snapshot(*self.args,get=get,sleep=sleep)
+  get.assert_called_once();sleep.assert_not_called()
+
+ def test_retries_at_most_once(self):
+  for raw in (b'',b'<html>404 Not Found</html>',b'bad,columns\n1,2\n'):
+   get=Mock(return_value=raw);sleep=Mock()
+   with redirect_stderr(io.StringIO()),self.assertRaisesRegex(ValueError,'第 2 次'):u.fetch_official_snapshot(*self.args,get=get,sleep=sleep)
+   self.assertEqual(get.call_count,2);sleep.assert_called_once()
+
+ def test_network_timeout_retries_once(self):
+  get=Mock(side_effect=TimeoutError('read timed out'));sleep=Mock()
+  with redirect_stderr(io.StringIO()),self.assertRaisesRegex(ValueError,'read timed out'):u.fetch_official_snapshot(*self.args,get=get,sleep=sleep)
+  self.assertEqual(get.call_count,2);sleep.assert_called_once()
+
+ def test_bom_spaces_supported(self):
+  for bom,spaces in [(True,False),(False,True),(True,True)]:
+   snap=u.csv_snapshot(csv_bytes(bom=bom,spaces=spaces),'2026-12-01',6300,6000,7000)
+   self.assertEqual(snap['futures']['IC2612']['close'],6000)
+
+ def test_valid_header_but_bad_prices_not_retried(self):
+  get=Mock(return_value=csv_bytes(missing_close=True));sleep=Mock()
+  with redirect_stderr(io.StringIO()),self.assertRaisesRegex(ValueError,'数据校验失败'):u.fetch_official_snapshot(*self.args,get=get,sleep=sleep)
+  get.assert_called_once();sleep.assert_not_called()
+
+ def test_metadata_preserved(self):
+  details={'url':self.url,'status':200,'content_type':'text/csv','last_modified':'Tue, 01 Dec 2026 08:24:01 GMT'}
+  with patch.object(u,'official_response',return_value=(csv_bytes(),details)),redirect_stderr(io.StringIO()):_,_,meta=u.fetch_official_snapshot(*self.args,sleep=Mock())
+  for k,v in details.items():self.assertEqual(meta[k],v)
+  self.assertIn('sha256',meta);self.assertIn('collected_at',meta)
+
+ def test_failure_keeps_packet_and_does_not_refetch_indices(self):
+  packet=json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes());day=u.next_session(dt.date.fromisoformat(packet['state']['date']))
+  now=dt.datetime.combine(day,dt.time(17),tzinfo=u.TZ);ds=day.isoformat()
+  ix=[{'day':z['date'],'close':z['close']} for z in packet['index_history']]+[{'day':ds,'close':6300}]
+  raw=('x('+json.dumps(ix)+');').encode();calls={}
+  def get(url):
+   calls[url]=calls.get(url,0)+1
+   return b'<html>not yet published</html>' if url.endswith('.csv') else raw
+  with tempfile.TemporaryDirectory() as temp:
+   root=Path(temp);(root/'data').mkdir();target=root/'data/ic_mo_strategy.json';before=json.dumps(packet).encode();target.write_bytes(before)
+   with patch.object(u.time,'sleep') as sleep,redirect_stderr(io.StringIO()),self.assertRaisesRegex(ValueError,'未就绪'):u.run(root,'close',now=now,get=get)
+   self.assertEqual(target.read_bytes(),before);self.assertEqual(calls[u.legacy.INDEX_URL],1);self.assertEqual(calls[u.INDEX1000],1)
+   self.assertEqual([v for k,v in calls.items() if k.endswith('.csv')],[2]);sleep.assert_called_once_with(30)
+
+ def test_already_current_no_fetch(self):
+  packet=json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes());now=dt.datetime.combine(dt.date.fromisoformat(packet['state']['date']),dt.time(17),tzinfo=u.TZ)
+  with tempfile.TemporaryDirectory() as temp:
+   root=Path(temp);(root/'data').mkdir();target=root/'data/ic_mo_strategy.json';before=json.dumps(packet).encode();target.write_bytes(before);get=Mock(side_effect=AssertionError('must not fetch'))
+   self.assertEqual(u.run(root,'close',now=now,get=get)['state'],'already_current');self.assertEqual(target.read_bytes(),before);get.assert_not_called()
+
+if __name__=='__main__':unittest.main()
