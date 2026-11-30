@@ -222,7 +222,11 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 .ui-page .icmo-model .model-formula{font-size:var(--type-body);line-height:var(--type-body-lh)}
 .ui-page .icmo-status,.ui-page .icmo-diff{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);color:var(--muted)}
 .ui-page .icmo-diff{padding:8px 16px;border-top:1px solid var(--line-2)}
-.ui-page .icmo-table>table.wrap-cells{min-width:0}.ui-page .icmo-table th,.ui-page .icmo-table td{white-space:normal;overflow-wrap:anywhere}
+.ui-page .icmo-table>table.wrap-cells{min-width:0}
+.ui-page .icmo-table th,.ui-page .icmo-table td{white-space:normal;overflow-wrap:anywhere}
+.ui-page .icmo-table th:nth-child(-n+3){width:17%}
+.ui-page .icmo-table th:last-child,.ui-page .icmo-table td:last-child{text-align:left}
+@media(max-width:699px){.ui-page .icmo-table th:first-child{width:24%}.ui-page .icmo-table th:nth-child(2){width:21%}.ui-page .icmo-table th:nth-child(3){width:19%}}
 .ui-page .icmo-table tr td:nth-child(2) b{color:var(--accent)}
 .ui-page .icmo-strategies{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .ui-page .icmo-strategies>section{min-width:0;margin-bottom:0}
@@ -727,17 +731,24 @@ function freshPut(p){
 }
 function orderReason(t,r){
  if(t.asset!=='future'){
-  if(t.tag==='delta_trim')return `按最新 IC 名义额与 Put Delta 重算，目标共 ${qty(r.mo_target)} 张，不是新买 ${qty(r.mo_target)} 张`;
-  if(t.tag==='put_buy')return `补足保护差额；本笔权利金参考 ${money(Math.abs(t.quantity)*(r.snapshot.options[t.code]?.close||t.price)*100)}（费用另计）`;
+  if(t.tag==='delta_trim')return '按 IC 敞口和 Put Delta 重算，减少保护';
+  if(t.tag==='put_buy')return `补足保护 · 参考权利金 ${money(Math.abs(t.quantity)*(r.snapshot.options[t.code]?.close||t.price)*100)}`;
+  if(t.tag==='put_roll_or_flat')return qty(r.ic_target)?'Put 临近到期，滚动换约':'IC 清仓，撤掉保护';
   return reason(t.tag);
  }
- const before=Object.keys(PACK.state.futures||{}),old=before[0],next=Object.keys(r.ic_target||{})[0],oldLots=qty(PACK.state.futures),newLots=qty(r.ic_target),pieces=[];
- if(old&&next&&old!==next){const ob=basis(r.snapshot,old),nb=basis(r.snapshot,next);
-  if(ob!=null&&nb!=null){const gap=nb-ob;pieces.push(r.snapshot.futures[old].days<=3?'剩余不超过 3 天，强制换月':`主动切换：${esc(next)} 年化贴水 ${pct(nb)}，${esc(old)} ${pct(ob)}，优势 ${n(gap*100,2)} 个百分点 ≥ 3 个百分点`);}
-  else pieces.push('按已发布合约选择结果换约，贴水对比待核验');
+ if(t.tag==='emergency_delever')return reason(t.tag);
+ const old=Object.keys(PACK.state.futures||{})[0],next=Object.keys(r.ic_target||{})[0],oldLots=qty(PACK.state.futures),newLots=qty(r.ic_target),pieces=[];
+ if(old&&next&&old!==next){const ob=basis(r.snapshot,old),nb=basis(r.snapshot,next),days=r.snapshot.futures[old]?.days,forced=days!=null&&days<=3,advantage=ob!=null&&nb!=null&&(nb-ob)>=.03;
+  if(t.quantity<0)return `${forced?'临近到期':advantage?'主动切换':'换约'}，平旧约换至 ${next}`;
+  pieces.push(forced?'强制换月，开新约':advantage?`年化贴水多 ${n((nb-ob)*100,2)} 个百分点（门槛 3）`:'换约后开新约');
  }
- if(oldLots!==newLots){pieces.push(`总仓 ${oldLots} → ${newLots} 手；${formula(r)}`);const prevSpot=(PACK.index_history||[]).filter(z=>z.date<r.snapshot.date).at(-1)?.close;if(oldLots>newLots&&prevSpot!=null&&aLots(prevSpot)>r.a)pieces.push(`A 网格由 ${aLots(prevSpot)} 降到 ${r.a} 手：中证500 ${n(prevSpot,3)} → ${n(r.snapshot.index500,3)}`);if(r.model!==newLots)pieces.push(`模型 ${r.model} 手被风控压至 ${newLots} 手：${esc((r.risk_reason||[]).join('、')||'资金或敞口限制')}`);}
- return pieces.join('；')||`维持合约、调整手数：${formula(r)}`;
+ if(oldLots!==newLots){
+  const prevSpot=(PACK.index_history||[]).filter(z=>z.date<r.snapshot.date).at(-1)?.close,prevA=prevSpot==null?null:aLots(prevSpot);
+  if(prevA!=null&&prevA!==r.a)pieces.push(`A 网格 ${prevA} → ${r.a} 手`);
+  if(r.model!==newLots)pieces.push((r.risk_reason||[]).join('、')||'资金或敞口约束');
+  if(!pieces.length)pieces.push(`ABCD 目标 ${r.model} 手`);
+ }
+ return pieces.join('；')||'按 IC 信号调整';
 }
 function putCosts(r){
  const p=r.snapshot,targets=Object.entries(r.mo_target||{}),old=PACK.state.options||{},adds=(r.trades||[]).filter(t=>t.asset==='option'&&t.quantity>0),cuts=(r.trades||[]).filter(t=>t.asset==='option'&&t.quantity<0&&t.tag!=='expiry_cash');
