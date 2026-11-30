@@ -1,7 +1,7 @@
 """Collect dated IC/MO snapshots and advance the isolated research model account.
 Only data/ic_mo_strategy.json is written. Existing IC history and member modules untouched.
 """
-import argparse,copy,csv,datetime as dt,hashlib,io,json,math,re,sys,urllib.request
+import argparse,copy,csv,datetime as dt,hashlib,http.client,io,json,math,re,sys,time,urllib.error,urllib.request
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from market_calendar import TZ,is_trading_day
@@ -12,8 +12,12 @@ ROOT=Path(__file__).resolve().parent
 CSV_URL='http://www.cffex.com.cn/sj/hqsj/rtj/{ym}/{dd}/{ymd}_1.csv'
 INDEX1000=legacy.INDEX_URL.replace('sh000905','sh000852')
 UA={'User-Agent':'Mozilla/5.0','Referer':'https://finance.sina.com.cn/'}
-def fetch(url):
- with urllib.request.urlopen(urllib.request.Request(url,headers=UA),timeout=18) as r:return r.read()
+LIVE_URL='https://hq.sinajs.cn/list='
+MO_BATCH_SIZE=25
+MO_BATCH_TIMEOUT=5
+
+def fetch(url,*,timeout=18):
+ with urllib.request.urlopen(urllib.request.Request(url,headers=UA),timeout=timeout) as r:return r.read()
 def positive(x):return isinstance(x,(int,float)) and math.isfinite(x) and x>0
 
 def csv_snapshot(raw,date,idx500,idx1000,ma):
@@ -68,8 +72,41 @@ def quote_parse(raw,symbol):
  if not m or not m[1]:raise ValueError('quote missing '+symbol)
  return m[1].split(',')
 
-def live_snapshot(base,now):
- date=now.date().isoformat();codes=sorted(base['futures']);raw=fetch('https://hq.sinajs.cn/list=sh000905,sh000852,'+','.join('nf_'+k for k in codes));indices={}
+def fetch_mo_batch(syms,batch,total,get):
+ symbols=list(syms.values());url=LIVE_URL+','.join(symbols)
+ label=f'MO 行情批次 {batch}/{total}（{len(symbols)} 个，{next(iter(syms))} 至 {next(reversed(syms))}）'
+ for attempt in (1,2):
+  try:
+   raw=get(url,timeout=MO_BATCH_TIMEOUT)
+   if not any(('var hq_str_'+s+'="').encode('ascii') in raw for s in symbols):
+    raise ValueError('响应缺少本批行情记录')
+   return raw
+  except (OSError,http.client.HTTPException,ValueError) as exc:
+   if isinstance(exc,urllib.error.HTTPError):
+    detail=f'HTTP {exc.code}';retryable=exc.code in (408,429) or 500<=exc.code<600
+   elif isinstance(exc,urllib.error.URLError):
+    detail=f'{type(exc.reason).__name__}: {exc.reason}';retryable=True
+   else:
+    detail=f'{type(exc).__name__}: {exc}';retryable=True
+   retry=retryable and attempt==1
+   message=f'{label} 第 {attempt} 次失败：{detail}'
+   print(message+('；仅重试本批' if retry else '；停止盘中采集'),file=sys.stderr,flush=True)
+   if not retry:raise ValueError(message) from exc
+   time.sleep(.5)
+
+def live_snapshot(base,now,*,get=None,clock=None):
+ get=get or fetch
+ date=now.date().isoformat();codes=sorted(base['futures'])
+ raw=get(LIVE_URL+'sh000905,sh000852,'+','.join('nf_'+k for k in codes));indices={}
+ selected=[k for k,q in base['options'].items() if q['days']>=0];options={};groups=[]
+ total=(len(selected)+MO_BATCH_SIZE-1)//MO_BATCH_SIZE
+ for start in range(0,len(selected),MO_BATCH_SIZE):
+  keys=selected[start:start+MO_BATCH_SIZE]
+  syms={k:'P_OP_'+k[:2].lower()+k[2:6]+k[7]+k[9:] for k in keys}
+  groups.append((syms,fetch_mo_batch(syms,start//MO_BATCH_SIZE+1,total,get)))
+ # Measure freshness when all batches have arrived, including any retry delay.
+ now=clock() if clock else now
+ if now.date().isoformat()!=date or now.time()>=dt.time(15,0):raise ValueError('盘中采集结束已超出有效窗口')
  def fresh(timestamp):
   stamp=dt.datetime.fromisoformat(timestamp).replace(tzinfo=TZ)
   if stamp.date()!=now.date() or not -10<=(now-stamp).total_seconds()<=180:raise ValueError('盘中报价过时 '+timestamp)
@@ -81,9 +118,7 @@ def live_snapshot(base,now):
  for k in codes:
   arr=quote_parse(raw,'nf_'+k);i=next(i for i,v in enumerate(arr) if re.fullmatch(r'\d{4}-\d{2}-\d{2}',v));stamps.append(fresh(arr[i]+' '+arr[i+1]));q=copy.deepcopy(base['futures'][k]);q['days']=(dt.date.fromisoformat(q['expiry'])-now.date()).days;q['close']=float(arr[3]);futures[k]=q
  if not all(positive(v) for v in indices.values()) or not all(positive(v['close']) for v in futures.values()):raise ValueError('bad live underlying')
- selected=[k for k,q in base['options'].items() if q['days']>=0];options={}
- for start in range(0,len(selected),75):
-  keys=selected[start:start+75];syms={k:'P_OP_'+k[:2].lower()+k[2:6]+k[7]+k[9:] for k in keys};raw=fetch('https://hq.sinajs.cn/list='+','.join(syms.values()))
+ for syms,raw in groups:
   for k,sym in syms.items():
    try:
     arr=quote_parse(raw,sym);stamp=fresh(arr[32]);q=copy.deepcopy(base['options'][k]);q['days']=(dt.date.fromisoformat(q['expiry'])-now.date()).days;q['close']=float(arr[2]);q['volume']=float(arr[41]);q['oi']=float(arr[5]);q['delta']=implied_put_delta(indices['index1000'],q['strike'],q['days'],q['close']);q['quote_time']=stamp.isoformat();q['delta_kind']='implied-intraday'
@@ -113,6 +148,7 @@ def recommendation(state,snap):
  return {**tr,'ic_target':s['futures'],'mo_target':s['options'],'delta_kind':snap['delta_kind'],'snapshot':snap,'expected':holdings(state,snap),'valid_for':nex.isoformat(),'basis':'model_estimate','order_note':'相对连续模拟账户的预计持仓；真实仓位或未成交不同必须另算','state_date':state['date']}
 
 def run(root,mode,now=None,get=fetch):
+ fixed_now=now is not None
  now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat()
  if state['date']<date:
   with ThreadPoolExecutor(max_workers=2) as pool:r0,r1=list(pool.map(get,[legacy.INDEX_URL,INDEX1000]))
@@ -133,7 +169,8 @@ def run(root,mode,now=None,get=fetch):
  if mode=='preview':
   if not is_trading_day(now.date()) or not dt.time(14,45)<=now.time()<dt.time(15,0):return {'state':'skip_window'}
   if packet['state']['date']!=completed_day(now).isoformat():raise ValueError('previous close gap')
-  snap=live_snapshot(packet['previous_signal'],now);history=packet['index_history'];snap['ma250']=(sum(x['close'] for x in history[-249:])+snap['index500'])/250
+  snap=live_snapshot(packet['previous_signal'],now,get=get,clock=None if fixed_now else lambda:dt.datetime.now(TZ));history=packet['index_history'];snap['ma250']=(sum(x['close'] for x in history[-249:])+snap['index500'])/250
+  if not fixed_now:now=dt.datetime.fromisoformat(snap['sources'][0]['collected_at'])
   rec=recommendation(state,snap);rec['date']=now.date().isoformat();rec['published_at']=now.isoformat(timespec='seconds');rec['valid_for']=now.date().isoformat();packet['preview']=rec
   if any(k not in snap['options'] for k in state['options']):raise ValueError('held MO live quote unavailable')
  elif not packet.get('close'):
