@@ -1,8 +1,8 @@
 # 接手说明
 
-给后续任何 AI。先读这一页，再按任务打开下面两份，不要凭文件名猜。
+给后续任何 AI。**任何看板改动前，先完整阅读本页及 [docs/DESIGN.md](docs/DESIGN.md)**，再读目标文件；涉及数据、策略或调度，再读对应业务规范。小文案改动也不例外，不凭文件名或历史摘要猜。
 
-- 视觉：[docs/DESIGN.md](docs/DESIGN.md)。字号和页眉只改 `dashboard-shell.css`。
+- 设计与信息表达：[docs/DESIGN.md](docs/DESIGN.md)。副标题独立项统一“ · ”，字号和页眉只改 `dashboard-shell.css`；零、缺失、真实日期、最新/历史选择及ABCD表达均按规范验收。新增共性规则同步补入该规范。
 - 豆包定时任务：[AUTOMATION.md](AUTOMATION.md)。2026-11-19 主人批准新增三条：盘中刷新自恢复、成交后更新持仓、IC 策略信号变化提醒。2026-11-20另授权期指前台60秒可见刷新与两条既有后台工作流收盘补查；2026-11-23授权归档晚到时仅从已保存Git收盘快照补档，15:12调度与实时抓源窗口不变。除此之外不改规则、窗口和输出。
 - 脚本与字段：[BACKEND.md](BACKEND.md)。
 
@@ -15,7 +15,7 @@ GitHub Pages 上的投资观察看板。公开行情写成 JSON，页面只读�
 
 ## 页面
 
-`dashboard.html` 把下面四页放进全屏 iframe，地址用 hash，例如 `dashboard.html#margin.html`。`dashboard-tabs.js` 负责切页；单独打开某一页会跳回看板。
+`dashboard.html` 把下面五个正式视图放进全屏 iframe，地址用 hash，例如 `dashboard.html#margin.html`。`dashboard-tabs.js` 负责切页；单独打开某一页会跳回看板。
 
 | 文件 | 名称 | 读什么 |
 |---|---|---|
@@ -83,7 +83,7 @@ python3 -m unittest tests.test_dashboard_ui tests.test_ic_strategy
 
 文案、颜色、间距、单页图表显示使用本节，不套全库排障。数据源、公式、账户、权限和工作流变更不属小改，仍按各自门禁执行。
 
-1. 一次同步main；只读本页与当前目标文件、需要的对应规范，不重复全量读AGENTS/BACKEND/AUTOMATION。先确认这次保留/改动范围，再一次完成补丁。
+1. 一次同步main；先完整阅读本页和 `docs/DESIGN.md`，再读当前目标文件及业务必需规范；不重复全量读取无关文件。先确认这次保留/改动范围，再一次完成补丁。
 2. 保存本次base SHA，执行 `python3 check_ui_patch.py check --base <base>`。入口只选择改动相关测试；遇到data/、后台脚本或workflow变更立即拒绝快路。禁止为让旧冻结基线通过而重录fixture。
 3. 真实入口 `dashboard.html#目标页` 验证一个关键交互；纯文案无需四Tab巡检。图表/布局才加桌面与390窄屏，同一浏览器调用一次完成同一状态的读数与截图。跨导航/交互仍先观察再行动。
 4. 确认后一次commit→fetch/rebase→push（不用force）；只stage本次文件。`python3 check_ui_patch.py verify --commit <发布SHA>` 合并等待Pages和线上文件逐字核验，不再单独反复list/watch/API。后续行情提交已包含本次代码时接受后代部署，不等待被取消的旧run，也不再触发额外build。
@@ -100,7 +100,7 @@ python3 -m unittest tests.test_dashboard_ui tests.test_ic_strategy
 - 不下单。持仓只按主人明确给出的成交修改 `data/holdings.json`。
 - 不关闭、不改写 `Refresh live.json` 的采集窗口和写入范围。只改文档时，工作流 YAML 保持原样。
 - 不把单笔浮盈当成完整 D 净盈利，也不补造账户余额。
-- 界面改动先看 [docs/DESIGN.md](docs/DESIGN.md)。1440 和 390 都要看四页分隔线是否还对齐。
+- 任何看板改动先完整阅读 [docs/DESIGN.md](docs/DESIGN.md)。涉及母版样式时按规范核验五页1440和390；仅单页文案时执行相关验收。
 - `tests/fixtures/backend_compatibility.json` 不要为了让测试通过就重录。
 
 ## 旧文件，先留着

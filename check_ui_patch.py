@@ -18,11 +18,12 @@ import urllib.request
 ROOT=Path(__file__).resolve().parent
 REPO='kakarottoisme/national-team-octagon'
 SITE='https://kakarottoisme.github.io/national-team-octagon/'
-UI_FILES={'index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html','dashboard.html','dashboard-tabs.js','dashboard-shell.css','favicon.svg','check_ui_patch.py'}
-COMMON=['tests.test_dashboard_ui']
+UI_FILES={'index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html','dashboard.html','dashboard-tabs.js','ic_mo_panel.js','dashboard-shell.css','favicon.svg','check_ui_patch.py'}
+COMMON=['tests.test_dashboard_ui','tests.test_subtitle_standard']
 PAGE_TESTS={
     'index.html':['tests.test_chart_readout','tests.test_market_status'],
-    'futures-preview.html':['tests.test_ic_strategy'],
+    'futures-preview.html':['tests.test_ic_strategy','tests.test_abcd_presentation','tests.test_compact_dashboard'],
+    'ic_mo_panel.js':['tests.test_compact_dashboard','tests.test_ic_mo'],
     'margin.html':['tests.test_etf_share_flows','tests.test_etf_official_holdings'],
     'market-cycle.html':['tests.test_market_cycle','tests.test_market_factors'],
 }

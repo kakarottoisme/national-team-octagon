@@ -439,8 +439,8 @@ async function refresh(){
   const observed=d.metrics.filter(m=>m.status==='connected'||m.status==='connected_stale');
   const sourceDates=observed.map(m=>m.as_of).filter(v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')).sort();
   const latestDate=sourceDates.length?sourceDates[sourceDates.length-1]:'—';
-  $('st').textContent='最近检查 '+lastRun+' · 最新源日期 '+latestDate+' · 已可观察 '+observed.length+' 项 · 完整目录 '+d.metrics.length+' 项';
-  $('riskFoot').textContent='已接入 '+d.metrics.filter(isLicensed).length+' / '+d.metrics.length+' 项。数据日期、更新频率和来源见各指标详情。';
+  $('st').textContent='最新源日期 '+latestDate+' · 可观察 '+observed.length+'/'+d.metrics.length+' 项';
+  $('riskFoot').textContent='最近检查 '+lastRun+' · 已接入 '+d.metrics.filter(isLicensed).length+'/'+d.metrics.length+' 项 · 数据日期、频率和来源见指标详情';
   renderGroups();render();
  }finally{busy=false;rb.disabled=false;rb.textContent='刷新'}
 }
