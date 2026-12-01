@@ -29,7 +29,7 @@ class ICModel(unittest.TestCase):
   assert.deepStrictEqual(Object.fromEntries(out.ic.map(z=>[z.code,z.qty])),r.ic_target);assert.deepStrictEqual(Object.fromEntries(out.mo.map(z=>[z.code,z.qty])),r.mo_target);
   for(const z of [...out.ic,...out.mo]){assert.strictEqual(z.batches.reduce((a,b)=>a+b.qty,0),z.qty);assert.ok(Number.isFinite(z.average));}
   const fresh=f.freshPut(r.snapshot);const eligible=Object.entries(r.snapshot.options).filter(([code,q])=>code.includes('-P-')&&q.close>0&&q.volume>=500&&q.oi>=100&&q.delta!=null&&Math.abs(q.delta)>=.05&&Math.abs(q.delta)<=.98&&q.days>=15&&q.days<=90&&Math.abs(q.strike/r.snapshot.index1000-.95)<=.04).sort((a,b)=>((Math.abs(a[1].days-45)/45+Math.abs(a[1].strike/r.snapshot.index1000-.95)/.025)-(Math.abs(b[1].days-45)/45+Math.abs(b[1].strike/r.snapshot.index1000-.95)/.025))||b[1].volume-a[1].volume||a[0].localeCompare(b[0]));assert.strictEqual(fresh?.code,eligible[0]?.[0]);
-  if(!r.trades.some(t=>t.asset==='option'&&t.quantity>0))assert.ok(f.putCosts(r).includes('无需买入'));assert.ok(f.putCosts(r).includes('隐波 &lt;30%'));
+  if(!r.trades.some(t=>t.asset==='option'&&t.quantity>0))assert.ok(f.putCosts(r).includes('无需买入'));assert.ok(!f.putCosts(r).includes('空仓新建参考'));assert.ok(f.putCosts(r).includes('保费与持仓详情'));
   const old=Object.keys(p.state.futures)[0],next=Object.keys(r.ic_target)[0],switchTrade=r.trades.find(t=>t.asset==='future');if(old&&next&&old!==next&&switchTrade)assert.ok(/主动切换|强制换月/.test(f.orderReason(switchTrade,r)));
   for(const z of out.ic){const added=r.trades.filter(t=>t.code===z.code&&t.quantity>0).reduce((a,t)=>a+t.quantity,0);if(!p.state.futures[z.code]&&added===z.qty)assert.strictEqual(z.average,r.snapshot.futures[z.code].close);}
   assert.strictEqual(JSON.stringify(p),saved);

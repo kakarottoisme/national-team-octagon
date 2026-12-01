@@ -721,19 +721,23 @@ function nextB(r){
  const p=r.snapshot,h=(PACK.index_history||[]).filter(x=>x.date<=p.date),same=h.at(-1)?.date===p.date;const last= h.slice(-250);const base=last.reduce((s,x)=>s+x.close,0)-(same?last[0]?.close:0);const upper=same?1.01*base/(250-1.01):p.ma250*1.01;const lower=same?.99*base/(250-.99):p.ma250*.99;
  return {upper,lower};
 }
+function canAddPut(r){
+ const policy=PACK.policy||{},gate=r.put?.iv_gate,iv=r.snapshot?.atm_iv?.value,active=gate?.enabled===true||r.snapshot?.mo_iv_gate_enabled===true||r.rule_version===policy.version||r.snapshot?.date>=(policy.effective_date||'2026-12-02');
+ return !active||(gate?.enabled===true&&gate?.allowed===true&&known(iv)&&iv>0&&iv<.30&&known(gate.value)&&gate.value>0&&gate.value<.30);
+}
 function moGate(r){
  const policy=PACK.policy||{},iv=r.snapshot.atm_iv,gate=r.put?.iv_gate,active=r.snapshot.mo_iv_gate_enabled===true||r.rule_version===policy.version||r.snapshot.date>=(policy.effective_date||'2026-12-02');
  if(!active)return '本信号未启用隐波门槛';
- return `近ATM隐波 ${pct(iv?.value)} · ${gate?.allowed?'可买入/补仓':'暂停买入/补仓'}`;
+ return `近ATM隐波 ${pct(iv?.value)} · ${canAddPut(r)?'可买入/补仓':'暂停买入/补仓'}`;
 }
 function moThreshold(r){
  const pk=r.put?.code,p=r.snapshot,held=r.mo_target?.[pk]||0,q=p.options[pk];if(!q||!r.ic_lots)return '暂无可比 Put 或 IC 空仓';
  const den=r.put.signal_nominal*.75/(p.index1000*100),max=r.put.capped??0;let up=held+1;while(up-held<Math.max(1,Math.floor(up*.1)))up++;
  const min=Math.max(1,Math.floor(held*.1)), inc=den/up,dec=den/(held-min+1);
- const rows=[];if(up<=60&&inc>=.1&&inc<=1)rows.push(`|Delta| ≤ 约 ${n(inc,4)} 且近ATM隐波 &lt;30% → 开始补保`);if(held>=min&&dec<1)rows.push(`|Delta| &gt; 约 ${n(dec,4)} → 开始减保`);
+ const rows=[];if(canAddPut(r)&&up<=60&&inc>=.1&&inc<=1)rows.push(`|Delta| ≤ 约 ${n(inc,4)} 且近ATM隐波 &lt;30% → 开始补保`);if(held>=min&&dec<1)rows.push(`|Delta| &gt; 约 ${n(dec,4)} → 开始减保`);
  const nextGrid=grid.slice(0,aIndex(p.index500)).reverse().find(g=>g.lots!==r.a);let joint='';
- if(nextGrid){const numIC=targetAt(r,nextGrid.max),unit=p.futures[r.ic_code]?.close;const raw=Math.floor(numIC*unit*200*.75/(p.index1000*100*Math.max(Math.abs(q.delta),.1)));joint=`<br>若中证500 ≤ ${n(nextGrid.max)}，IC 参考目标 ${numIC} 手 → Put 理论 ${raw} 张（资金/容量约束前）`;}
- return (rows.join('<br>')||'维持当前数量')+joint;
+ if(canAddPut(r)&&nextGrid){const numIC=targetAt(r,nextGrid.max),unit=p.futures[r.ic_code]?.close;const raw=Math.floor(numIC*unit*200*.75/(p.index1000*100*Math.max(Math.abs(q.delta),.1)));joint=`<br>若中证500 ≤ ${n(nextGrid.max)}，IC 参考目标 ${numIC} 手 → Put 理论 ${raw} 张（资金/容量约束前）`;}
+ return (rows.join('<br>')||(canAddPut(r)?'维持当前数量':'暂停新增；减仓与退出照常'))+joint;
 }
 function icCard(r,phase){
  const p=r.snapshot,ci=r.cinfo||{},validSpot=known(p.index500),validMA=known(p.ma250)&&p.ma250>0,g=validSpot?aIndex(p.index500):-1;
@@ -814,11 +818,11 @@ function putCosts(r){
   content+=b(esc(code),`${count} 张 · ${n(q.close,1)} 点 · 市值 ${money(value)}`,`剩余 ${q.days} 天 · ${q.strike>p.index1000?'实值':'虚值'}`);
   content+=b('到期情景','',`到期指数 ≥ ${n(q.strike)}：Put归零<br>到期指数为 ${n(p.index1000,2)}：价值 ${money(intr)}，较当前减少 ${money(value-intr)}`);
  }
- const fresh=freshPut(p);
+ const fresh=canAddPut(r)?freshPut(p):null;
  if(fresh){const q=fresh.q,nom=(p.futures[r.ic_code]?.close||0)*200*qty(r.ic_target),raw=Math.floor(nom*.75/(p.index1000*100*Math.max(Math.abs(q.delta),.1)));
   content+=b('空仓新建参考',esc(fresh.code),`${q.days} 天 · 虚值 ${n((1-q.strike/p.index1000)*100,2)}% · ${n(q.close,1)} 点<br>理论 ${raw} 张 · 权利金 ${money(raw*q.close*100)} · 买入需隐波 &lt;30%`);
  }
- return b('本次权利金',cash)+`<details><summary>保费与新建参考</summary>${content}</details>`;
+ return b('本次权利金',cash)+`<details><summary>${canAddPut(r)?'保费与新建参考':'保费与持仓详情'}</summary>${content}</details>`;
 }
 const qtyByTrades=ts=>ts.reduce((a,t)=>a+Math.abs(t.quantity),0);
 function moCard(r){const pi=r.put||{},p=r.snapshot,targets=Object.entries(r.mo_target||{}),sum=qty(r.mo_target),held=qty(r.before_state?.options||PACK.state.options),code=pi.code,q=p.options[code],cur=projectExpected(r)?.coverage;
