@@ -46,7 +46,10 @@ class FundsStructure(unittest.TestCase):
         old=subprocess.run(['git','show','origin/main:margin.html'],cwd=ROOT,capture_output=True,text=True,check=True).stdout
         # Window controls may change; balance calculations and series values may not.
         a=' const latest=Object.keys(d.margin)';b=' const u=new URL(location.href);'
-        self.assertEqual(s[s.index(a):s.index(b)],old[old.index(a):old.index(b)])
+        # Only the explicit display-date handler changes; protect all balance/series arithmetic.
+        current=s[s.index(a):s.index(b)].replace('ds.value=marginDates[e.dataIndex];selectMarginDay()', 'ds.value=marginDates[e.dataIndex];marginDay()')
+        prior=old[old.index(a):old.index(b)].replace('ds.value=marginDates[e.dataIndex];selectMarginDay()', 'ds.value=marginDates[e.dataIndex];marginDay()')
+        self.assertEqual(current,prior)
     def test_vector_charts_and_date_controls_before_chart(self):
         s=(ROOT/'margin.html').read_text()
         self.assertEqual(s.count("{renderer:'svg'}"),3)
