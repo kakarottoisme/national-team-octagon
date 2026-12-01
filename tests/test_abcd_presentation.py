@@ -12,7 +12,21 @@ const pack=JSON.parse(fs.readFileSync('data/ic_mo_strategy.json')),f=ctx.verify,
 const base=JSON.parse(JSON.stringify(pack.close));Object.assign(base,{a:2,b:0,c:2,d:0,d_pnl:0,cool:0});Object.assign(base.snapshot,{index500:6496.361,ma250:7772.78});base.cinfo={rate:.226,date:'2026-11-20',code:'IC2612'};
 const text=s=>s.replace(/<[^>]*>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ');
 const parts=r=>f.icCard(r,'close').match(/<article class="leg">[\s\S]*?<\/article>/g).map(text);
+const articles=r=>f.icCard(r,'close').match(/<article class="leg">[\s\S]*?<\/article>/g);
+const hits=r=>articles(r).map(x=>(x.match(/class="rule-hit"/g)||[]).length);
+const judgments=r=>articles(r).map(x=>/class="v judgment-hit"/.test(x));
 let rows=parts(base);assert.equal(rows.length,4);
+assert.deepEqual(hits(base),[0,1,1,1]);assert.deepEqual(judgments(base),[true,true,true,true]);
+assert.ok(articles(base)[0].includes('class="on"'));assert.ok(articles(base)[1].includes('<span class="rule-hit">指数 &lt; 下轨 → 0 手</span>'));
+assert.ok(articles(base)[2].includes('<span class="rule-hit">≥10% → 2 手（计入底仓）</span>'));
+assert.ok(articles(base)[3].includes('<span class="rule-hit">底仓为0或指数跌破下轨 → 0 手</span>'));
+for(const [spot,b,phrase] of [[8000,2,'指数 &gt; 上轨 → 2 手'],[7772.78,0,'两轨之间（含边界）沿用'],[7772.78,2,'两轨之间（含边界）沿用']]){let x=structuredClone(base);x.snapshot.index500=spot;x.b=b;assert.ok(articles(x)[1].includes('<span class="rule-hit">'+phrase+'</span>'));assert.equal(hits(x)[1],1);}
+for(const [c,rate,phrase] of [[2,.1,'≥10% → 2 手（计入底仓）'],[-2,.029,'&lt;3% → 2 手（扣除底仓）'],[0,.03,'其余 → 0 手']]){let x=structuredClone(base);x.c=c;x.cinfo.rate=rate;assert.ok(articles(x)[2].includes('<span class="rule-hit">'+phrase+'</span>'));assert.equal(hits(x)[2],1);}
+let noData=structuredClone(base);noData.snapshot.index500=null;noData.snapshot.ma250=null;noData.a=null;noData.b=null;noData.c=null;noData.d=null;noData.d_pnl=null;noData.cinfo={};assert.deepEqual(hits(noData),[0,0,0,0]);assert.deepEqual(judgments(noData),[false,false,false,false]);
+let initC=structuredClone(base);initC.c=0;initC.cinfo={};assert.equal(hits(initC)[2],0);assert.equal(judgments(initC)[2],false);
+let conflict=structuredClone(base);conflict.c=-2;assert.equal(hits(conflict)[2],0);
+let gain=structuredClone(base);gain.snapshot.index500=8000;gain.d=2;gain.d_pnl=1000000;assert.equal(hits(gain)[3],1);assert.ok(articles(gain)[3].includes('<span class="rule-hit">重置后累计期货净盈利'));
+const css=html.split('</style>')[0];assert.ok(css.includes('--icmo-match-color:#3f6baf'));assert.ok(css.includes('.rule-hit'));assert.ok(css.includes('.judgment-hit'));
 for(const row of rows){assert.ok(row.includes('规则'));assert.ok(row.includes('当前判定'));assert.ok(row.includes('变化条件'));assert.ok(!row.includes('现状'));assert.ok(!row.includes('下次变化'));}
 assert.ok(rows[0].includes('中证500 6,496.361 → 2 手'));assert.ok(rows[0].includes('指数 ≤ 6,000 → 4 手'));assert.ok(!rows[0].includes('/ IC'));assert.ok(!rows[0].includes('A4'));
 assert.ok(rows[1].includes('低于下轨 → 0 手'));assert.ok(rows[1].includes('指数 >'));assert.ok(!rows[1].includes('B2'));

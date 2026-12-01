@@ -176,7 +176,9 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 .lv{width:100%;border-collapse:collapse;font-size:12px;line-height:18px}
 .lv td{padding:1px 0;color:var(--ink-2)}
 .lv td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.lv tr.on td{color:#3f6baf;font-weight:600}
+.icmo-legs{--icmo-match-color:#3f6baf}
+.lv tr.on td{color:var(--icmo-match-color,#3f6baf);font-weight:600}
+.ui-page .icmo-legs .blk .v.judgment-hit,.ui-page .icmo-legs .blk .s .rule-hit{color:var(--icmo-match-color);font-weight:600}
 .rail{position:relative;height:28px;margin-top:6px}
 .rail .line{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:2px;background:#e6e8ec}
 .rail .mk{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:10px;line-height:12px;color:var(--muted);white-space:nowrap}
@@ -697,7 +699,8 @@ const host=document.getElementById('icDynamic'), stamp=document.getElementById('
 const esc=window.uiEsc,n=(v,d=0)=>v==null||!Number.isFinite(+v)?'—':(+v).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const money=v=>v==null?'—':n(v/10000,2)+' 万';const pct=v=>v==null?'—':n(v*100,1)+'%';const qty=p=>Object.values(p||{}).reduce((a,b)=>a+b,0);
 const local=()=>{const p=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'medium',hour12:false}).format(new Date());return {date:p.slice(0,10),time:p.slice(11,19)}};
-const b=(title,value='',note='')=>`<div class="blk"><div class="k">${title}</div>${value?`<div class="v">${value}</div>`:''}${note?`<div class="s">${note}</div>`:''}</div>`;
+const b=(title,value='',note='',hit=false)=>`<div class="blk"><div class="k">${title}</div>${value?`<div class="v${hit?' judgment-hit':''}">${value}</div>`:''}${note?`<div class="s">${note}</div>`:''}</div>`;
+const rule=(text,hit)=>`<span${hit?' class="rule-hit"':''}>${text}</span>`;
 const leg=(name,value,body)=>`<article class="leg"><div class="leg-top"><span>${name}</span><div><b>${value}</b>${value==='待确认'?'':'<small>手</small>'}</div></div>${body}</article>`;
 const formula=r=>`A${legAmount(r.a)} · B${legAmount(r.b)} · C${legAmount(r.c)} · D${legAmount(r.d)}${known(r.c)&&r.c<0?' · C为底仓扣除项':''}`;
 const grid=[{max:5000,label:'≤ 5,000',lots:10},{max:5250,label:'5,000 &lt; 指数 ≤ 5,250',lots:8},{max:5500,label:'5,250 &lt; 指数 ≤ 5,500',lots:6},{max:6000,label:'5,500 &lt; 指数 ≤ 6,000',lots:4},{max:Infinity,label:'&gt; 6,000',lots:2}];
@@ -735,7 +738,7 @@ function moThreshold(r){
 function icCard(r,phase){
  const p=r.snapshot,ci=r.cinfo||{},validSpot=known(p.index500),validMA=known(p.ma250)&&p.ma250>0,g=validSpot?aIndex(p.index500):-1;
  const tb=validSpot&&validMA?nextB(r):null,model=qty(r.ic_target),note=r.delta_kind==='implied-intraday'?'盘中预判':'收盘正式';
- const aTable=`<table class="lv"><tbody>${grid.map((x,i)=>`<tr${i===g?' class="on"':''}><td><span>${x.label}</span></td><td><span>${x.lots} 手</span></td></tr>`).join('')}</tbody></table>`;
+ const aTable=`<table class="lv"><tbody>${grid.map((x,i)=>`<tr${i===g&&known(r.a)&&r.a===x.lots?' class="on"':''}><td><span>${x.label}</span></td><td><span>${x.lots} 手</span></td></tr>`).join('')}</tbody></table>`;
  const aNow=validSpot&&known(r.a)?`中证500 ${n(p.index500,3)} → ${r.a} 手`:missing('中证500或A手数');
  const inTrend=validSpot&&validMA,below=inTrend&&p.index500<p.ma250*.99;
  const bNow=inTrend&&known(r.b)?`${p.index500>p.ma250*1.01?'高于上轨':below?'低于下轨':'两轨之间，沿用'} → ${r.b} 手`:missing('中证500、MA250或B手数');
@@ -755,11 +758,17 @@ function icCard(r,phase){
  else if(limit!=null&&r.d>=limit)dNext=`已达本腿上限 ${limit} 手；底仓为0或指数跌破下轨 → 0 手`;
  else if(!known(r.d_need))dNext=missing('下一档盈利门槛');
  else dNext=[below?`指数 ≥ ${n(tb.lower,2)} 且累计净盈利再增 ${money(r.d_need)} → ${r.d+1} 手`:`累计净盈利再增 ${money(r.d_need)} → ${r.d+1} 手`,!below&&r.d>0?'底仓为0或指数跌破下轨 → 0 手':''].filter(Boolean).join('<br>');
+ const aHit=validSpot&&known(r.a)&&r.a===grid[g].lots,bHit=inTrend&&known(r.b),dHit=inTrend&&base!=null&&known(r.d)&&known(r.d_pnl);
+ const bRule=bHit?(p.index500>p.ma250*1.01?0:below?1:2):-1,cRule=cKnown?(ci.rate>=.1?0:ci.rate<.03?1:2):-1;
+ const cHit=cKnown&&r.c===[2,-2,0][cRule],dReset=dHit&&(base===0||below)&&r.d===0,dGain=dHit&&!below&&base>0&&r.d>0;
+ const bRules=[rule('指数 &gt; 上轨 → 2 手',bRule===0),rule('指数 &lt; 下轨 → 0 手',bRule===1),rule('两轨之间（含边界）沿用',bRule===2),'上轨 / 下轨 = MA250 × 1.01 / 0.99'].join('<br>');
+ const cRules='到期换月时，按新近月年化贴水判定<br>'+[rule('≥10% → 2 手（计入底仓）',cHit&&cRule===0),rule('&lt;3% → 2 手（扣除底仓）',cHit&&cRule===1),rule('其余 → 0 手',cHit&&cRule===2)].join('；')+'<br>保持至下次到期换月';
+ const dRules=rule('重置后累计期货净盈利的50%覆盖一手12%估算保证金 → 加1手，最多4手',dGain)+'<br>'+rule('底仓为0或指数跌破下轨 → 0 手',dReset);
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div></header><div class="leg-row icmo-legs">
- ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow)+b('变化条件','',nextA(r)))}
- ${leg('B 趋势',legAmount(r.b),b('规则','','指数 > 上轨 → 2 手<br>指数 < 下轨 → 0 手<br>两轨之间（含边界）沿用<br>上轨 / 下轨 = MA250 × 1.01 / 0.99')+b('当前判定',bNow,bDetail)+b('变化条件','',bNext))}
- ${leg('C 换月贴水',legAmount(r.c),b('规则','','到期换月时，按新近月年化贴水判定<br>≥10% → 2 手（计入底仓）；&lt;3% → 2 手（扣除底仓）；其余 → 0 手<br>保持至下次到期换月')+b('当前判定',cNow,cDetail)+b('变化条件','',nextC(p)))}
- ${leg('D 盈利再投',legAmount(r.d),b('规则','','重置后累计期货净盈利的50%覆盖一手12%估算保证金 → 加1手，最多4手<br>底仓为0或指数跌破下轨 → 0 手')+b('当前判定',dNow,dDetail)+b('变化条件','',dNext))}</div></section>`;
+ ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow,'',aHit)+b('变化条件','',nextA(r)))}
+ ${leg('B 趋势',legAmount(r.b),b('规则','',bRules)+b('当前判定',bNow,bDetail,bHit)+b('变化条件','',bNext))}
+ ${leg('C 换月贴水',legAmount(r.c),b('规则','',cRules)+b('当前判定',cNow,cDetail,cHit)+b('变化条件','',nextC(p)))}
+ ${leg('D 盈利再投',legAmount(r.d),b('规则','',dRules)+b('当前判定',dNow,dDetail,dHit)+b('变化条件','',dNext))}</div></section>`;
 }
 function nextC(p){
  const f=Object.keys(p.futures||{}).sort(),near=p.futures?.[f[0]],nxt=f[1];
