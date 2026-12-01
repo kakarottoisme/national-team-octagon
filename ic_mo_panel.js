@@ -19,14 +19,19 @@ function nextB(r){
  const p=r.snapshot,h=(PACK.index_history||[]).filter(x=>x.date<=p.date),same=h.at(-1)?.date===p.date;const last= h.slice(-250);const base=last.reduce((s,x)=>s+x.close,0)-(same?last[0]?.close:0);const upper=same?1.01*base/(250-1.01):p.ma250*1.01;const lower=same?.99*base/(250-.99):p.ma250*.99;
  return {upper,lower};
 }
+function moGate(r){
+ const policy=PACK.policy||{},iv=r.snapshot.atm_iv,gate=r.put?.iv_gate,active=r.snapshot.date>=(policy.effective_date||'2026-12-02');
+ if(!active)return `本信号按变更前规则计算；隐波门槛自 ${esc(policy.effective_date||'2026-12-02')} 生效，不倒改历史目标`;
+ const value=iv?.value;return `近ATM隐波 ${pct(value)} · ${iv?.kind==='settle'?'官方结算反解估算':'盘中双边中间价反解估算'}<br>${gate?.allowed?'低于30%，允许按差额买入/补仓':esc(gate?.reason||'隐波不可验证，暂停新增Put')}；减仓和退出照常`;
+}
 function moThreshold(r){
  const pk=r.put?.code,p=r.snapshot,held=r.mo_target?.[pk]||0,q=p.options[pk];if(!q||!r.ic_lots)return '暂无可比 Put 或 IC 空仓';
  const den=r.put.signal_nominal*.75/(p.index1000*100),max=r.put.capped??0;let up=held+1;while(up-held<Math.max(1,Math.floor(up*.1)))up++;
  const min=Math.max(1,Math.floor(held*.1)), inc=den/up,dec=den/(held-min+1);
- const rows=[];if(up<=60&&inc>=.1&&inc<=1)rows.push(`|Delta| ≤ 约 ${n(inc,4)} → 开始补保`);if(held>=min&&dec<1)rows.push(`|Delta| &gt; 约 ${n(dec,4)} → 开始减保`);
+ const rows=[];if(up<=60&&inc>=.1&&inc<=1)rows.push(`|Delta| ≤ 约 ${n(inc,4)} 且近ATM隐波 &lt;30% → 开始补保`);if(held>=min&&dec<1)rows.push(`|Delta| &gt; 约 ${n(dec,4)} → 开始减保`);
  const nextGrid=grid.slice(0,aIndex(p.index500)).reverse().find(g=>g.lots!==r.a);let joint='';
  if(nextGrid){const numIC=targetAt(r,nextGrid.max),unit=p.futures[r.ic_code]?.close;const raw=Math.floor(numIC*unit*200*.75/(p.index1000*100*Math.max(Math.abs(q.delta),.1)));joint=`<br>若中证500 ≤ ${n(nextGrid.max)}，IC 参考目标 ${numIC} 手 → Put 理论 ${raw} 张（资金/容量约束前）`;}
- return (rows.join('<br>')||'数量受预算或阈值限制')+joint+'<br>仅当合约、IC 名义额与资金限制不变；跨线后以重算数量为准';
+ return (rows.join('<br>')||'数量受预算或阈值限制')+joint+'<br>新增还须近ATM隐波低于30%；≥30%或缺数不买，减仓与到期退出不受门槛限制<br>仅当合约、IC 名义额与资金限制不变；跨线后以重算数量为准';
 }
 function icCard(r,phase){
  const p=r.snapshot,g=aIndex(p.index500),ci=r.cinfo||{},tb=nextB(r),next=nextC(p);const model=qty(r.ic_target);const aTable=`<table class="lv"><tbody>${grid.map((x,i)=>`<tr${i===g?' class="on"':''}><td>${x.label}</td><td>${x.lots} 手</td></tr>`).join('')}</tbody></table>`;
@@ -78,12 +83,12 @@ function putCosts(r){
   html+=b('到期损失情景','',`若到期交割结算指数 ≥ ${n(q.strike)}，届时该 Put 价值归零；从当前价格计全仓可损失 ${money(paid)}<br>若交割结算指数恰为当前 ${n(p.index1000,3)}，按静态到期计算损失约 ${money(time)}；到期价值约 ${money(intr)}。实际滚动、波动和成交会改变路径。`);
  }
  const fresh=freshPut(p);if(fresh){const code=r.ic_code,fq=p.futures[code],nom=(fq?.close||0)*200*qty(r.ic_target),q=fresh.q,raw=Math.floor(nom*.75/(p.index1000*100*Math.max(Math.abs(q.delta),.1))),cash=raw*q.close*100;
-  html+=b('如果现在没有 Put：新建参考',esc(fresh.code),`剩余 ${q.days} 天 · 虚值 ${n((1-q.strike/p.index1000)*100,2)}% · ${n(q.close,1)} 点（每张 ${money(q.close*100)}）<br>按当前 IC 目标，理论 ${raw} 张需约 ${money(cash)}，未经过你实际资金与仓位检查；不是当前账本的加仓指令。`);
+  html+=b('如果现在没有 Put：新建参考',esc(fresh.code),`剩余 ${q.days} 天 · 虚值 ${n((1-q.strike/p.index1000)*100,2)}% · ${n(q.close,1)} 点（每张 ${money(q.close*100)}）<br>按当前 IC 目标，理论 ${raw} 张需约 ${money(cash)}，未经过你实际资金与仓位检查；另须近ATM隐波低于30%，否则不新建；不是当前账本的加仓指令。`);
  }
  return cashBlock+`<details><summary>查看保费、到期损失与空仓新建参考</summary>${html}<div class="hold-note">75% 是当时的名义 Delta 覆盖，不是保证补偿 IC 损失的 75%；IC 跟踪中证500，MO 跟踪中证1000，存在基差风险。贴水不是当月确定现金收益，不能保证覆盖滚动保险费。</div></details>`;
 }
 function moCard(r){const pi=r.put||{},p=r.snapshot,targets=Object.entries(r.mo_target||{}),sum=qty(r.mo_target),held=qty(r.before_state?.options||PACK.state.options),code=pi.code,q=p.options[code],cur=projectExpected(r)?.coverage;
- return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div><div class="model-meta">${targets.map(([k,n])=>esc(k)+' × '+n).join('<br>')||'空仓'}</div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 目标 75%','持续持有 IC 时配置保护，不是等预测到下跌才买；合格旧约继续持有，剩余不超过10天滚动。')}${b('现状',`调整前 ${held} → 操作后目标 ${sum} 张`,q?`Delta ${n(q.delta,4)} · ${r.delta_kind==='official'?'官方收盘':'盘中隐波反解估算'}<br>操作后估算覆盖 ${pct(cur)}（75% 为理论目标，张数取整及预算可能使实际覆盖不足）`:esc(pi.reason||'IC 空仓，不新增 Put'))}${putCosts(r)}${b('下次变化','',q?moThreshold(r):'等待合格 Put；缺价不补造')}</div></section>`;
+ return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div><div class="model-meta">${targets.map(([k,n])=>esc(k)+' × '+n).join('<br>')||'空仓'}</div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 目标 75%','持续持有 IC 时按规则配置保护；仅近ATM隐波低于30%才买入/补仓。≥30%或缺数不新增，不强卖旧仓；到期退出照常，滚入新约也须过门槛。')}${b('买入门槛','',moGate(r))}${b('现状',`调整前 ${held} → 操作后目标 ${sum} 张`,q?`Delta ${n(q.delta,4)} · ${r.delta_kind==='official'?'官方收盘':'盘中隐波反解估算'}<br>操作后估算覆盖 ${pct(cur)}（75% 为理论目标，张数取整及预算可能使实际覆盖不足）`:esc(pi.reason||'IC 空仓，不新增 Put'))}${putCosts(r)}${b('下次变化','',q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%；缺数不补造')}</div></section>`;
 }
 function orderTable(r,phase){
  const trades=r.trades||[],before=r.before_state||PACK.state;let positions={future:{...(before.futures||{})},option:{...(before.options||{})}};
@@ -128,10 +133,11 @@ function render(){
  if(host.dataset?.renderedSignature===signature)return;
  if(host.dataset)host.dataset.renderedSignature=signature;
  const close=PACK.close,preview=PACK.preview;
+ const notice=PACK.policy?b('规则更新',`MO新增买入门槛 · 自 ${esc(PACK.policy.effective_date)} 生效`,`近ATM隐波低于30%才买入/补仓；等于或高于30%、缺数不新增。IC与其他规则不变，旧快照不倒改。最近官方结算隐波估算 ${pct(PACK.policy.reference?.value)}`):'';
  stamp.textContent=close?`${close.snapshot.date} ${close.snapshot.asof.slice(11,19)} · 收盘信号`:'暂无收盘信号';
- let html=close?`<section class="panel current-signal" data-signal="close"><div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>${orderTable(close,'close')}</section>`:'<section class="panel"><div class="foot">暂无收盘信号</div></section>';
+ let html=close?`${notice}<section class="panel current-signal" data-signal="close"><div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>${orderTable(close,'close')}</section>`:'<section class="panel"><div class="foot">暂无收盘信号</div></section>';
  html+=`<div class="sec"><h2>14:45预判信号</h2><span class="side">${preview?esc(preview.snapshot.date+' '+preview.snapshot.asof.slice(11,19))+' · 保留最新有效快照':'暂无已保存预判，不用收盘信号替代'}</span></div>`;
- if(preview)html+=`<section class="panel current-signal" data-signal="preview"><div class="icmo-preview-targets">${b('IC目标',esc(Object.entries(preview.ic_target||{}).map(([k,v])=>k+' × '+v+'手').join('；')||'空仓'),formula(preview))}${b('MO Put目标',esc(Object.entries(preview.mo_target||{}).map(([k,v])=>k+' × '+v+'张').join('；')||'空仓'),'按保存的预判快照计算')}</div>${orderTable(preview,'preview')}</section>`;
+ if(preview)html+=`<section class="panel current-signal" data-signal="preview">${b('买入门槛','',moGate(preview))}<div class="icmo-preview-targets">${b('IC目标',esc(Object.entries(preview.ic_target||{}).map(([k,v])=>k+' × '+v+'手').join('；')||'空仓'),formula(preview))}${b('MO Put目标',esc(Object.entries(preview.mo_target||{}).map(([k,v])=>k+' × '+v+'张').join('；')||'空仓'),'按保存的预判快照计算')}</div>${orderTable(preview,'preview')}</section>`;
  html+=expected(preview||close);host.innerHTML=html;history();
 }
 window.reloadIC=async()=>{try{const candidate=await window.readJSON('data/ic_mo_strategy.json?t='+Date.now());if(candidate.schema!=='ic-mo-model-1'||!candidate.state||!candidate.close)throw Error('invalid combination data');PACK=candidate;REC=null;render();}catch(e){if(!PACK)host.innerHTML='<section class="panel"><div class="foot">组合数据未就绪，未显示过期或示例交易指令。</div></section>';else render();}};

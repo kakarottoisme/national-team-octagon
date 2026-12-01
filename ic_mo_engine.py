@@ -2,6 +2,7 @@
 Frozen X0506 (45d/5%/75%) + A tail 2. Prices are actual contracts, no synthetic options.
 """
 import copy, math, datetime as dt
+from ic_mo_iv import policy
 CFG={'base':1.,'ma':250,'band':.01,'c_hi':.10,'c_lo':.03,'d_frac':.5,'d_max':4,'maxlots':10,'roll_days':3,'open_adv':.03,'switch_adv':.03,'leverage':2.,'ddstop':.30,'cooldown':20,'put_tenor':45,'put_otm':.05,'put_cover':.75,'put_roll':10,'put_budget':.15,'put_cap':220000,'cash_reserve':.10,'futures_margin':.15,'net_delta_cap':2.,'option_gross_cap':4.,'long_option_value_cap':.20,'all_option_lots':60,'min_volume':500,'min_oi':100,'tenor_slack':45,'participation':.01,'day_lots':30,'delta_band':.10,'option_fee':120}
 GRID=[(5000,10),(5250,8),(5500,6),(6000,4),(6500,2)]
 def a_leg(s):return next((n for k,n in GRID if s<=k),2)
@@ -23,9 +24,10 @@ def select_put(chain,spot):
   candidates.append((score,-q['volume'],k))
  return min(candidates)[2] if candidates else None
 
-def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True):
+def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None):
  """Signals known before execution. Same snapshot is allowed only for labelled preview planning."""
  s=copy.deepcopy(state);c=CFG; cash=s['cash'];cumf=s['cumf'];fut=s['futures'];opts=s['options'];used={};trades=[];attempts=[];fees=0
+ gate=policy(signal,iv_gate)
  fq=quotes['futures'];chain=quotes['options'];sigq=signal['futures'];sigchain=signal['options'];spot=signal['index500'];im=quotes['index1000'];sp=signal['index1000'];fm=c['futures_margin']
  for k in fut:
   if k not in fq:raise ValueError('held_future_missing '+k)
@@ -49,6 +51,7 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True):
   if not q['close'] or q['close']<=0 or not q['volume'] or not n:return 0
   if dn<0:n=min(n,old)
   if dn>0:
+   if not gate['allowed']:return 0
    if sigchain.get(k,{}).get('volume',0)<500:return 0
    de,gr,va=exposure();e=eq()
    while n>0:
@@ -101,7 +104,7 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True):
   if chain[k]['days']<=10 or nom==0:fillopt(k,-n,'put_roll_or_flat')
  heldput=next(iter(opts),None);pk=heldput or select_put(sigchain,sp)
  if pk not in chain:pk=None
- putinfo={'code':pk,'theoretical':None,'capped':None,'target':None,'band':None,'reason':None}
+ putinfo={'code':pk,'theoretical':None,'capped':None,'target':None,'band':None,'reason':None,'iv_gate':gate}
  if nom>0 and pk and not cool:
   q=chain[pk];sq=sigchain.get(pk)
   if not sq or sq.get('delta') is None:raise ValueError('no dated Delta '+pk)
@@ -112,7 +115,9 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True):
   if abs(gap)<band:capped=existing
   elif gap<0:fillopt(pk,gap,'delta_trim');existing=opts.get(pk,0)
   buy=max(0,capped-existing)
-  if buy and settlement_cash()-margin()>buy*(q['close']*100+120)+eq()*.10:fillopt(pk,buy,'put_buy')
+  if buy and not gate['allowed']:
+   putinfo['reason']=gate['reason'];capped=existing
+  elif buy and settlement_cash()-margin()>buy*(q['close']*100+120)+eq()*.10:fillopt(pk,buy,'put_buy')
   putinfo.update(theoretical=desired,capped=intent,target=capped,band=band,delta=sq['delta'],ref=ref,signal_volume=sq['volume'],signal_oi=sq['oi'],signal_nominal=nom_sig)
  elif nom>0:
   putinfo['reason']='回撤冷却，不新增保护' if cool else '没有满足期限、档位与成交门槛的 Put'

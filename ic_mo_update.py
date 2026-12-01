@@ -8,6 +8,7 @@ from market_calendar import TZ,is_trading_day
 from backend_io import write_json_atomic
 import ic_strategy as legacy
 from ic_mo_engine import step,replay_costs,implied_put_delta,CFG
+from ic_mo_iv import atm_proxy,policy,RULE_VERSION,EFFECTIVE_DATE
 import ic_mo_simulation as simulation
 ROOT=Path(__file__).resolve().parent
 CSV_URL='http://www.cffex.com.cn/sj/hqsj/rtj/{ym}/{dd}/{ymd}_1.csv'
@@ -89,7 +90,20 @@ def csv_snapshot(raw,date,idx500,idx1000,ma):
    if q['delta'] is None or not -1<=q['delta']<=0:continue
    q['strike']=float(m[3]);options[code]=q
  if len(futures)!=4 or not options:raise ValueError('官方四合约或 MO Put 链不完整')
- return {'date':date,'asof':date+'T15:00:00+08:00','index500':idx500,'index1000':idx1000,'ma250':ma,'futures':futures,'options':options,'delta_kind':'official','sources':[]}
+ return {'date':date,'asof':date+'T15:00:00+08:00','index500':idx500,'index1000':idx1000,'ma250':ma,'futures':futures,'options':options,'delta_kind':'official','sources':[],'atm_iv':official_iv(raw,date,idx1000)}
+
+def official_iv(raw,date,spot):
+ chain={}
+ for r in official_reader(raw):
+  code=r['合约代码'].strip();m=re.fullmatch(r'MO(\d{2})(\d{2})-[CP]-(\d+)',code)
+  if not m:continue
+  expiry=legacy.last_trade_day(2000+int(m[1]),int(m[2]),legacy.FUTURE_HOLIDAYS)
+  try:price=float(r['今结算'])
+  except (ValueError,TypeError):continue
+  chain[code]={'strike':float(m[3]),'days':(expiry-dt.date.fromisoformat(date)).days,'settle':price}
+ out=atm_proxy(chain,spot,'settle');out.update(data_date=date,asof=date+'T15:00:00+08:00',source_kind='official_settlement_estimate')
+ return out
+
 
 def index_series(raw):
  rows=legacy.parse_jsonp_array(raw.decode('utf8','replace'));out={}
@@ -142,6 +156,34 @@ def fetch_mo_batch(syms,batch,total,get):
    if not retry:raise ValueError(message) from exc
    time.sleep(.5)
 
+def live_atm_iv(base,index,now,get,clock=None):
+ chain={};codes=set()
+ for code,q in base['options'].items():
+  days=(dt.date.fromisoformat(q['expiry'])-now.date()).days
+  if 15<=days<=60 and abs(q['strike']/index-1)<.12:
+   codes.add(code);codes.add(code[:7]+'C'+code[8:])
+ seq=sorted(codes);groups=[];sources=[]
+ for start in range(0,len(seq),MO_BATCH_SIZE):
+  keys=seq[start:start+MO_BATCH_SIZE];syms={k:'P_OP_'+k[:2].lower()+k[2:6]+k[7]+k[9:] for k in keys}
+  raw=fetch_mo_batch(syms,start//MO_BATCH_SIZE+1,(len(seq)+24)//25,get);groups.append((syms,raw));sources.append({'url':LIVE_URL+','.join(syms.values()),'sha256':hashlib.sha256(raw).hexdigest()})
+ end=clock() if clock else now
+ if end.date()!=now.date() or not dt.time(14,45)<=end.time()<dt.time(15):raise ValueError('隐波采集超出尾盘窗口')
+ for syms,raw in groups:
+  for code,sym in syms.items():
+   try:
+    arr=quote_parse(raw,sym);stamp=dt.datetime.fromisoformat(arr[32]).replace(tzinfo=TZ)
+    if stamp.date()!=end.date() or not -10<=(end-stamp).total_seconds()<=180:continue
+    q=base['options'].get(code) or base['options'][code[:7]+'P'+code[8:]]
+    bid,ask,last=map(float,[arr[1],arr[3],arr[2]])
+    if not positive(bid) or not positive(ask) or bid>ask or not positive(last):continue
+    chain[code]={'strike':q['strike'],'days':(dt.date.fromisoformat(q['expiry'])-end.date()).days,'bid':bid,'ask':ask,'last':last,'quote_time':stamp.isoformat()}
+   except (ValueError,IndexError,KeyError):continue
+ iv=atm_proxy(chain,index,'mid');check=atm_proxy(chain,index,'last');iv.update(last_price_crosscheck=check,data_date=end.date().isoformat(),asof=end.isoformat(timespec='seconds'),source_kind='intraday_mid_estimate',sources=sources)
+ iv['crosscheck_disagrees']=iv['value'] is None or check['value'] is None or (iv['value']<.30)!=(check['value']<.30)
+ iv['quotes']={k:chain[k] for k in set(iv.get('contracts',[]))|set(check.get('contracts',[]))}
+ return iv,end
+
+
 def live_snapshot(base,now,*,get=None,clock=None):
  get=get or fetch
  date=now.date().isoformat();codes=sorted(base['futures'])
@@ -174,7 +216,12 @@ def live_snapshot(base,now,*,get=None,clock=None):
     options[k]=q;stamps.append(stamp)
    except ValueError:continue
  if not options:raise ValueError('no verified dated live MO options')
- return {'date':date,'asof':min(stamps).isoformat(timespec='seconds'),**indices,'ma250':None,'futures':futures,'options':options,'delta_kind':'implied-intraday','sources':[{'url':'https://hq.sinajs.cn/','collected_at':now.isoformat(timespec='seconds')} ]}
+ extra={}
+ if date>=EFFECTIVE_DATE:
+  iv,end=live_atm_iv(base,indices['index1000'],now,get,clock)
+  if (end-min(stamps)).total_seconds()>180:raise ValueError('隐波完成时基础报价已过时')
+  now=end;extra={'atm_iv':iv}
+ return {'date':date,'asof':min(stamps).isoformat(timespec='seconds'),**indices,'ma250':None,'futures':futures,'options':options,'delta_kind':'implied-intraday','sources':[{'url':'https://hq.sinajs.cn/','collected_at':now.isoformat(timespec='seconds')} ],**extra}
 
 def holdings(state,snap):
  batches=state.get('batches',{});out={'ic':[],'mo':[]};fn=0;on=0
@@ -222,6 +269,21 @@ def enrich_record(rec,state,snap):
  rec['expected']=holdings(state,snap)
  return rec
 
+def activate_rule(packet,now,get=None):
+ if (packet.get('policy') or {}).get('version')==RULE_VERSION:return False
+ snap=packet['previous_signal'];date=snap['date'];ymd=date.replace('-','');url=CSV_URL.format(ym=ymd[:6],dd=ymd[6:],ymd=ymd)
+ raw,check,meta=fetch_official_snapshot(url,date,snap['index500'],snap['index1000'],snap['ma250'],get=get)
+ for asset in ('futures','options'):
+  for code,q in snap[asset].items():
+   if code not in check[asset] or any(q.get(k)!=check[asset][code].get(k) for k in ('close','settle','delta','volume','oi')):raise ValueError('已发布官方行情有变，停止规则迁移')
+ iv=check['atm_iv'];iv['sources']=[{'url':url,'sha256':meta['sha256']}]
+ if iv['value'] is None:raise ValueError('缺少官方近ATM隐波，暂不上线门槛')
+ packet['previous_signal']['atm_iv']=iv
+ packet['policy']={'version':RULE_VERSION,'effective_date':EFFECTIVE_DATE,'authorized_at':now.isoformat(timespec='seconds'),'iv_threshold':.30,'exemptions':'none','reference':iv,'note':'从下个有效执行时点应用；不重算旧信号/旧持仓/历史；IV门槛仅限制买入，退出不限'}
+ packet['rule_version']=RULE_VERSION
+ return True
+
+
 def run(root,mode,now=None,get=None):
  fixed_now=now is not None;custom_get=get;get=get or fetch
  now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat();changed=False
@@ -233,12 +295,13 @@ def run(root,mode,now=None,get=None):
   rec['review']={'execution':'migration_reference_only','correction_next_open':False};packet['close']=rec;simulation.archive(packet,rec,'close');packet['simulation']['reviewed_date']=snap['date'];changed=True
   simulation.import_saved_preview(packet,holdings)
  sim=packet['simulation']
+ if mode=='policy':changed=activate_rule(packet,now,custom_get) or changed
  if mode=='open':
   pending=sim.get('pending')
   if pending:
    if next_session(dt.date.fromisoformat(pending['signal_date']))!=now.date():raise ValueError('missed next-open correction; no later-date substitution')
    base=packet['previous_signal'];snap=opening_snapshot(base,now.date(),get=get,now=now);changed=simulation.correct(packet,snap) or changed
- elif mode!='migrate' and state['date']<date:
+ elif mode not in ('migrate','policy') and state['date']<date:
   with ThreadPoolExecutor(max_workers=2) as pool:r0,r1=list(pool.map(get,[legacy.INDEX_URL,INDEX1000]))
   ix=index_series(r0);im=index_series(r1);hist={v['date']:v['close'] for v in packet['index_history']};hist.update({d:p for d,p in ix.items() if d<=date})
   day=dt.date.fromisoformat(state['date'])+dt.timedelta(days=1)
@@ -256,7 +319,7 @@ def run(root,mode,now=None,get=None):
      simulation.correct(packet,opening_snapshot(packet['previous_signal'],day,official=snap))
      if sim.get('pending'):raise ValueError('next-open correction blocked by missing price/capacity/risk')
     # Old research account continues separately for audit, never used for new primary positions.
-    new,tr=step(state,packet['previous_signal'],snap,ds);new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
+    new,tr=step(state,packet['previous_signal'],snap,ds,iv_gate=False);new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
     simulation.review(packet,snap,holdings,now.isoformat(timespec='seconds'));packet['latest']=ds;changed=True
    day+=dt.timedelta(days=1)
  if mode=='preview':
@@ -275,7 +338,7 @@ def run(root,mode,now=None,get=None):
  return {'state':'updated','date':packet.get('latest'),'mode':mode}
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--mode',choices=['close','preview','open','migrate'],default='close');p.add_argument('--root',type=Path,default=ROOT);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--mode',choices=['close','preview','open','migrate','policy'],default='close');p.add_argument('--root',type=Path,default=ROOT);a=p.parse_args()
  try:r=run(a.root,a.mode);print(json.dumps(r,ensure_ascii=False));return 0
  except Exception as e:print(json.dumps({'state':'failed_keep_previous','reason':str(e)},ensure_ascii=False));return 1
 if __name__=='__main__':sys.exit(main())

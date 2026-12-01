@@ -45,7 +45,7 @@ class MOCollection(unittest.TestCase):
   calls=[]; saved=copy.deepcopy(self.base)
   def get(url, **kw):
    calls.append((url, kw)); return self.response(url)
-  snapshot=u.live_snapshot(self.base, self.now, get=get)
+  with patch.object(u,'EFFECTIVE_DATE','2099-01-01'):snapshot=u.live_snapshot(self.base, self.now, get=get)
   batches=calls[1:]
   self.assertEqual([len(z[0].split('=', 1)[1].split(',')) for z in batches], [25,25,11])
   self.assertEqual([z[1]['timeout'] for z in batches], [5,5,5])
@@ -60,7 +60,7 @@ class MOCollection(unittest.TestCase):
    calls.append(url); counts[url]+=1
    if 'P_OP_mo2701P5650' in url and counts[url]==1: raise TimeoutError('read timed out')
    return self.response(url)
-  with patch.object(u.time,'sleep') as sleep, redirect_stderr(log): snapshot=u.live_snapshot(self.base,self.now,get=get)
+  with patch.object(u,'EFFECTIVE_DATE','2099-01-01'),patch.object(u.time,'sleep') as sleep, redirect_stderr(log): snapshot=u.live_snapshot(self.base,self.now,get=get)
   self.assertEqual(len(snapshot['options']),61)
   self.assertEqual(sorted(counts.values()),[1,1,1,2])
   self.assertEqual(calls[2],calls[3])

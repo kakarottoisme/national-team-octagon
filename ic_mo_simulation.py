@@ -3,6 +3,7 @@ The legacy daily research account is preserved separately; no brokerage/order AP
 """
 import copy, datetime as dt
 from ic_mo_engine import step, replay_costs, CFG
+from ic_mo_iv import policy,RULE_VERSION,EFFECTIVE_DATE
 
 VERSION='preview-primary-1'
 
@@ -61,7 +62,7 @@ def record(state,snap,phase):
  trades=tr['trades']
  for t in trades:t.update(signal_date=snap['date'],phase=phase,asof=snap['asof'])
  after['batches']=fifo(state.get('batches',{}),trades)
- return after,{**tr,'snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'模拟参考成交，非真实账户；收盘信号只复核，差额次日开盘校准'}
+ return after,{**tr,'rule_version':RULE_VERSION if snap['date']>=EFFECTIVE_DATE else '45d-otm5-delta75-Atail2','snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'模拟参考成交，非真实账户；收盘信号只复核，差额次日开盘校准'}
 
 def archive(packet,rec,phase):
  compact={k:copy.deepcopy(v) for k,v in rec.items() if k not in ('expected','before_state')}
@@ -108,6 +109,14 @@ def correct(packet,snap):
  """
  sim=packet['simulation'];pending=sim.get('pending')
  if not pending or snap['date']<=pending['signal_date']:return False
+ if not policy(snap)['allowed']:
+  # Cancel only blocked incremental Put buys; don't stall later IC/exit signals.
+  current=sim['state']['options'];cancelled={k:n-current.get(k,0) for k,n in pending['mo_target'].items() if n>current.get(k,0)}
+  if cancelled:
+   sim['iv_cancelled_correction']={'date':snap['date'],'buys':cancelled,'reason':policy(snap)['reason']}
+   for k in cancelled:
+    if current.get(k,0):pending['mo_target'][k]=current[k]
+    else:pending['mo_target'].pop(k,None)
  if any(x['phase']=='open_correction' and x['date']==snap['date'] for x in sim['events']):return False
  s,_=mark(sim['state'],snap);trades=[];used={};blocked=[]
  # Missing opening prices must not be used for marking or risk estimates.
@@ -124,6 +133,8 @@ def correct(packet,snap):
   if asset=='option':count=min(count,max(0,30-sum(used.values())),max(0,int(q.get('volume',0)*.01)-used.get(k,0)))
   if dn<0:count=min(count,pack.get(k,0))
   if dn>0:
+   if asset=='option' and not policy(snap)['allowed']:
+    blocked.append(k+':iv_gate');return
    while count:
     new=copy.deepcopy(s);fp=new['futures' if asset=='future' else 'options'];fp[k]=fp.get(k,0)+count
     fee=count*(120 if asset=='option' else 20);cash=s['cash']-fee-(count*q['close']*100 if asset=='option' else 0)
