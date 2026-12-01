@@ -251891,6 +251891,110 @@
     "stat_date": "2026-11-30",
     "tot_vol_wan": "5041662.81"
    }
+  },
+  "2026-12-01": {
+   "159352": {
+    "sec_name": "中证A500ETF南方",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "3099310.17"
+   },
+   "159629": {
+    "sec_name": "中证1000ETF富国",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "102325.26"
+   },
+   "159845": {
+    "sec_name": "中证1000ETF华夏",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "353442.56"
+   },
+   "159915": {
+    "sec_name": "创业板ETF易方达",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "5793445.49"
+   },
+   "159919": {
+    "sec_name": "沪深300ETF嘉实",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "2138691.66"
+   },
+   "159977": {
+    "sec_name": "创业板ETF天弘",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "662187.28"
+   },
+   "510050": {
+    "sec_name": "上证50ETF",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "2501346.68"
+   },
+   "510180": {
+    "sec_name": "上证180ETF",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "445405.77"
+   },
+   "510300": {
+    "sec_name": "沪深300ETF华泰柏瑞",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "5610288.77"
+   },
+   "510310": {
+    "sec_name": "沪深300ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "3144754.4"
+   },
+   "510330": {
+    "sec_name": "沪深300ETF华夏",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "2352714.98"
+   },
+   "510500": {
+    "sec_name": "中证500ETF南方",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "1425416.86"
+   },
+   "512100": {
+    "sec_name": "中证1000ETF南方",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "3300721.76"
+   },
+   "512500": {
+    "sec_name": "中证500ETF华夏",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "211200.88"
+   },
+   "560010": {
+    "sec_name": "中证1000ETF广发",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "301462.17"
+   },
+   "588000": {
+    "sec_name": "科创50ETF",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "10451666.82"
+   },
+   "588080": {
+    "sec_name": "科创板50ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-01",
+    "tot_vol_wan": "5264262.81"
+   }
   }
  },
  "quotes": {
@@ -510152,5 +510256,5 @@
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-01T14:49:55+08:00"
+ "updated_at": "2026-12-02T00:43:44+08:00"
 }
