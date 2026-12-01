@@ -34,6 +34,14 @@
 - 版本`45d-otm5-delta75-Atail2-IV30`。`--mode policy`只登记新规则和当日官方隐波参考，不执行或倒填交易。既存`close/preview/signal_history`、主模拟`state/batches/events/pending`及旧研究轨不重算；已有信号标变更前规则。下一有效盘中信号应用新门槛，开盘差额校准也不得绕过门槛。旧研究轨明确保持无门槛审计对照。
 - 同步MO规则卡、门槛现状、下次变化、空仓新建参考、策略说明与入口缓存版本；不改其他页面模块与布局、真实账户或既有历史。14:45与16:30时间和原影子实验冻结条件不变。
 
+## 2026-12-01 用户授权历史回刷
+
+- 新规则IV30自2022-07-22起在完整官方历史上反事实重算，400万元共同起点，同日收盘代理成交，费用与容量按现行定义；缺少完整历史14:45盘口，不伪造尾盘执行。
+- `data/ic_mo_archive/history-versions.sqlite3`保留不可变`rule_versions`（参数及压缩代码）、`snapshots`（旧发布包及补齐官方原CSV）、`history`（规则版本+日期+阶段唯一键）；旧规则新规则全期逐日结果分别导出JSON，旧原包字节原样保留。禁止同版本改参数或覆盖历史行。
+- 看板变仓记录默认读新版历史，可切旧版，逐日净值/合约/成本/保证金/期权价值/IV均保存。只改该历史入口与说明，不改会员数据等其他模块。
+- `history_refresh`独立保存回测末态和成绩，当前前向`simulation`真实保存快照及批次不按后见回测重置；既存收盘/预判/待校准保持。未来收盘记录`history_live`随原组合JSON增量追加，不要求每轮重写不可变SQLite库。
+- 历史重算命令`ic_mo_history_refresh.py --data <完整行情实际路径> --cache <官方原文件实际路径>`；独立原CSV核验`ic_mo_history_verify.py --repo <实际仓库路径> --cache <官方原文件实际路径>`。旧原始IC脚本/历史不动。
+
 验收：`python3 -m unittest tests.test_ic_mo tests.test_expected_holdings tests.test_ic_strategy`；目标文件与母版／其他模块字节核对；真实 `dashboard.html#futures-preview.html` 桌面和390窄屏及策略说明、变仓记录、会员筛选互动。不得通过重录兼容fixtures追绿。
 
 回滚：恢复上线前 `futures-preview.html`，停用新增 `ic-mo-signal.yml` 即恢复原收盘与FIFO模块；旧数据一直保留，不动任何真实账户文件。

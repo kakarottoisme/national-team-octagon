@@ -123,17 +123,30 @@ function expected(r){
 }
 function phaseName(p){return ({preview:'14:45模拟执行',open_correction:'次日开盘校准',close_mark:'收盘估值/结算',close:'收盘参考',legacy:'旧研究记录',expiry:'到期现金结算'})[p]||p;}
 function history(){
+ if(PACK.history_refresh){versionedHistory();return;}
  const events=[...(PACK.simulation_legacy_history||PACK.history||[]).map(x=>({...x,phase:'legacy'})),...(PACK.simulation?.events||[])];
  const trades=events.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:t.phase||d.phase,asof:t.asof||d.asof||t.date}))).reverse();
  document.getElementById('expectedHistoryBody').innerHTML=`<p>IC与MO模拟变仓记录。14:45执行与开盘校准分别标记；收盘参考订单不当作执行成交。旧研究记录保留原日期和成本。</p><div class="tbx"><table class="wrap-cells"><thead><tr><th>时间</th><th>执行阶段</th><th>品种 / 合约</th><th>操作数量</th><th>模拟价</th><th>费用</th></tr></thead><tbody>${trades.map(t=>`<tr><td>${esc(t.asof.replace('T',' ').slice(0,19))}</td><td>${esc(phaseName(t.phase))}</td><td>${t.asset==='future'?'IC':'MO'}<br>${esc(t.code)}</td><td>${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}</td><td>${n(t.price,2)}</td><td>${n(t.fee)}</td></tr>`).join('')||'<tr><td colspan="6">暂无模拟变仓</td></tr>'}</tbody></table></div>`;
 }
+let HISTORY=null,HISTORY_KEY='';
+async function versionedHistory(version='new',page=0,dayPage=0){
+ const h=PACK.history_refresh,key=version==='new'?h.path:h.old_path;
+ const body=document.getElementById('expectedHistoryBody');
+ if(!HISTORY||HISTORY_KEY!==key){
+  body.innerHTML='<p>读取已归档的新规则历史…</p>';
+  try{HISTORY=await window.readJSON(key+'?v='+encodeURIComponent(h.generated_at));HISTORY_KEY=key;}catch(e){body.innerHTML='<p>历史读取失败，未用旧结果替代新规则</p>';return;}
+ }
+ const rows=[...HISTORY.rows].sort((a,b)=>a.date.localeCompare(b.date));const all=rows.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:d.phase,asof:d.date,iv:d.atm_iv?.value}))).reverse();const size=100,total=Math.max(1,Math.ceil(all.length/size));page=Math.max(0,Math.min(total-1,page));const dayTotal=Math.ceil(rows.length/100);dayPage=Math.max(0,Math.min(dayTotal-1,dayPage));const m=HISTORY.metrics;
+ body.innerHTML=`<div class="section-actions"><button onclick="window.icmoHistory('new',0)">${version==='new'?'当前 · ':''}新规则IV30</button><button onclick="window.icmoHistory('old',0)">${version==='old'?'当前 · ':''}旧规则无门槛</button></div><p>${esc(HISTORY.rule_version)} · ${h.start}—${h.end} · ${rows.length}日<br>官方同日收盘代理回测，非真实14:45成交；旧规则及旧发布包完整归档，当前尾盘执行仓位不因回测重置</p><p>期末净资产 ${money(m.terminal_equity)} · 年化 ${pct(m.cagr)} · 最大回撤 ${pct(m.mdd)} · 夏普 ${n(m.sharpe,3)} · 卡玛 ${n(m.calmar,3)}</p><details><summary>查看逐日净资产与持仓</summary><div class="tbx"><table class="wrap-cells"><thead><tr><th>日期</th><th>净资产</th><th>IC</th><th>MO Put</th><th>近ATM隐波</th></tr></thead><tbody>${rows.slice().reverse().slice(dayPage*100,(dayPage+1)*100).map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.equity)}</td><td>${esc(Object.entries(x.futures).map(([k,n])=>k+' × '+n).join('；')||'空仓')}</td><td>${esc(Object.entries(x.options).map(([k,n])=>k+' × '+n).join('；')||'空仓')}</td><td>${pct(x.atm_iv?.value)}</td></tr>`).join('')}</tbody></table></div><p>逐日历史第 ${dayPage+1}/${dayTotal}页</p><div class="section-actions"><button onclick="window.icmoHistory('${version}',${page},${dayPage-1})" ${dayPage===0?'disabled':''}>较新日期</button><button onclick="window.icmoHistory('${version}',${page},${dayPage+1})" ${dayPage+1===dayTotal?'disabled':''}>较早日期</button></div></details><p>变仓记录 ${all.length}笔 · 第 ${page+1}/${total}页</p><div class="tbx"><table class="wrap-cells"><thead><tr><th>日期</th><th>口径</th><th>合约</th><th>操作数量</th><th>参考价</th><th>费用</th></tr></thead><tbody>${all.slice(page*size,(page+1)*size).map(t=>`<tr><td>${esc(t.date)}</td><td>${t.phase==='backtest_close'?'收盘代理回测':'前向模拟'}</td><td>${esc(t.code)}</td><td>${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}</td><td>${n(t.price,2)}</td><td>${n(t.fee)}</td></tr>`).join('')}</tbody></table></div><div class="section-actions"><button onclick="window.icmoHistory('${version}',${page-1})" ${page===0?'disabled':''}>上一页</button><button onclick="window.icmoHistory('${version}',${page+1})" ${page+1===total?'disabled':''}>下一页</button></div>`;
+}
+window.icmoHistory=versionedHistory;
 function render(){
  if(!PACK)return;
  const signature=JSON.stringify([PACK.generation,PACK.close?.published_at,PACK.preview?.published_at,PACK.simulation?.asof]);
  if(host.dataset?.renderedSignature===signature)return;
  if(host.dataset)host.dataset.renderedSignature=signature;
  const close=PACK.close,preview=PACK.preview;
- const notice=PACK.policy?b('规则更新',`MO新增买入门槛 · 自 ${esc(PACK.policy.effective_date)} 生效`,`近ATM隐波低于30%才买入/补仓；等于或高于30%、缺数不新增。IC与其他规则不变，旧快照不倒改。最近官方结算隐波估算 ${pct(PACK.policy.reference?.value)}`):'';
+ const notice=PACK.history_refresh?b('历史已回刷',`新规则IV30 · ${PACK.history_refresh.start}—${PACK.history_refresh.end} · ${PACK.history_refresh.days}日`,'查看变仓记录默认展示新版历史；旧规则、旧结果完整归档。历史为收盘代理回测，不重置前向执行仓位。'):PACK.policy?b('规则更新',`MO新增买入门槛 · 自 ${esc(PACK.policy.effective_date)} 生效`,`近ATM隐波低于30%才买入/补仓；等于或高于30%、缺数不新增。IC与其他规则不变，旧快照不倒改。最近官方结算隐波估算 ${pct(PACK.policy.reference?.value)}`):'';
  stamp.textContent=close?`${close.snapshot.date} ${close.snapshot.asof.slice(11,19)} · 收盘信号`:'暂无收盘信号';
  let html=close?`${notice}<section class="panel current-signal" data-signal="close"><div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>${orderTable(close,'close')}</section>`:'<section class="panel"><div class="foot">暂无收盘信号</div></section>';
  html+=`<div class="sec"><h2>14:45预判信号</h2><span class="side">${preview?esc(preview.snapshot.date+' '+preview.snapshot.asof.slice(11,19))+' · 保留最新有效快照':'暂无已保存预判，不用收盘信号替代'}</span></div>`;

@@ -46,7 +46,7 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   fees+=fee;trades.append({'date':execution_date,'asset':asset,'code':k,'quantity':qty,'price':price,'fee':fee,'tag':tag})
  def fillopt(k,dn,tag):
   nonlocal cash
-  q=chain[k];old=opts.get(k,0);capvol=min(q['volume'],sigchain.get(k,{}).get('volume',0));cap=max(0,min(30-sum(used.values()),int(capvol*.01)-used.get(k,0)));n=min(abs(int(dn)),cap)
+  q=chain[k];old=opts.get(k,0);capvol=min(q['volume'],q.get('prior_volume',sigchain.get(k,{}).get('volume',0)));cap=max(0,min(30-sum(used.values()),int(capvol*.01)-used.get(k,0)));n=min(abs(int(dn)),cap)
   attempts.append({'code':k,'requested':abs(dn),'capacity':cap,'tag':tag})
   if not q['close'] or q['close']<=0 or not q['volume'] or not n:return 0
   if dn<0:n=min(n,old)

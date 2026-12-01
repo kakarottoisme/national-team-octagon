@@ -10,6 +10,7 @@ import ic_strategy as legacy
 from ic_mo_engine import step,replay_costs,implied_put_delta,CFG
 from ic_mo_iv import atm_proxy,policy,RULE_VERSION,EFFECTIVE_DATE
 import ic_mo_simulation as simulation
+from ic_mo_history import append_live
 ROOT=Path(__file__).resolve().parent
 CSV_URL='http://www.cffex.com.cn/sj/hqsj/rtj/{ym}/{dd}/{ymd}_1.csv'
 INDEX1000=legacy.INDEX_URL.replace('sh000905','sh000852')
@@ -320,7 +321,7 @@ def run(root,mode,now=None,get=None):
      if sim.get('pending'):raise ValueError('next-open correction blocked by missing price/capacity/risk')
     # Old research account continues separately for audit, never used for new primary positions.
     new,tr=step(state,packet['previous_signal'],snap,ds,iv_gate=False);new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
-    simulation.review(packet,snap,holdings,now.isoformat(timespec='seconds'));packet['latest']=ds;changed=True
+    simulation.review(packet,snap,holdings,now.isoformat(timespec='seconds'));append_live(packet,snap);packet['latest']=ds;changed=True
    day+=dt.timedelta(days=1)
  if mode=='preview':
   if sim['preview_executed']==now.date().isoformat():
