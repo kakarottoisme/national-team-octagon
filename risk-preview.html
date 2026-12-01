@@ -251,7 +251,7 @@ function drawCurveChart(el,m,color,title,yMinZero){
  const yAxis={type:'value',axisLabel:{fontSize:10,color:'#868e9a',formatter:'{value}%'}};
  // Real yields can be negative. Do not clip below zero.
  c.setOption({backgroundColor:'transparent',animation:false,
-  grid:{left:46,right:20,top:22,bottom:38},
+  grid:{left:46,right:20,top:26,bottom:38},
   tooltip:{trigger:'axis',confine:true},
   xAxis:{type:'category',data:xs.map(k=>TENOR_LABEL[k]||k),axisLabel:{fontSize:12,color:'#707b8b',hideOverlap:true}},
   yAxis,

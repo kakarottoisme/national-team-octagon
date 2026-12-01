@@ -512,13 +512,13 @@ function noMin(i,est){const [n,code]=E[i];if(charts[i])charts[i].clear();documen
 async function sseRows(){if(view=="live"&&LIVE&&LIVE.sse){SSEK=LIVE.sse;return SSEK}if(!SSEK||view=="live"){const k=(await j("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=sh000001,day,,,60,qfq")).data.sh000001;SSEK=(k.day||k.qfqday)}return SSEK}
 function drawSum(rows,cur){
  const ds=Object.keys(H).sort(),tot=H[cur]?.['合计'];
- document.getElementById('t7').innerHTML='<span class="nm">每日大额分钟成交额</span><span class="cd">上下图日期一致；上证指数仅作背景</span><div class="es"><span class="k">'+uiEsc(cur)+' 合计</span><span class="v">'+(tot!=null?(+tot).toFixed(2):'—')+'</span><span class="u">亿</span></div>';
+ document.getElementById('t7').innerHTML='<span class="nm">每日大额分钟成交额</span><span class="cd">上下图：成交额（亿元）/上证指数（点）</span><div class="es"><span class="k">'+uiEsc(cur)+' 合计</span><span class="v">'+(tot!=null?(+tot).toFixed(2):'—')+'</span><span class="u">亿</span></div>';
  if(!charts[7])return;
  const ax=gridIndex=>({type:'category',gridIndex,data:ds,axisLabel:{fontSize:12,color:V.axis,hideOverlap:true},axisTick:{show:false}});
  const tooltip=compactHover(charts[7],ds,[{name:'合计',data:ds.map(d=>H[d]?.['合计']),format:v=>pointNumber(v,2,' 亿')},...E.map(e=>({name:e[0],data:ds.map(d=>H[d]?.[e[0]]),format:v=>pointNumber(v,2,' 亿')})),{name:'上证指数',data:ds.map(d=>H[d]?.['上证收盘']),format:v=>pointNumber(v,2,' 点')}]);
  charts[7].setOption({animation:false,tooltip,axisPointer:{link:[{xAxisIndex:'all'}]},legend:{type:'scroll',top:2,left:4,right:4,textStyle:{fontSize:12,color:'#606c7c'}},
- grid:[{left:52,right:16,top:52,height:'30%'},{left:52,right:16,top:'61%',bottom:30}],
- xAxis:[{...ax(0),axisLabel:{show:false}},ax(1)],yAxis:[{type:'value',gridIndex:0,min:0,name:'亿',axisLabel:{fontSize:12},splitLine:{lineStyle:{color:V.grid}}},{type:'value',gridIndex:1,scale:true,name:'指数点位',axisLabel:{fontSize:12},splitLine:{lineStyle:{color:V.grid}}}],
+ grid:[{left:52,right:16,top:48,height:'30%'},{left:52,right:16,top:'61%',bottom:30}],
+ xAxis:[{...ax(0),axisLabel:{show:false}},ax(1)],yAxis:[{type:'value',gridIndex:0,min:0,name:'',axisLabel:{fontSize:12},splitLine:{lineStyle:{color:V.grid}}},{type:'value',gridIndex:1,scale:true,name:'',axisLabel:{fontSize:12},splitLine:{lineStyle:{color:V.grid}}}],
  series:E.map((e,i)=>({name:e[0],type:'bar',stack:'r',barMaxWidth:18,itemStyle:{color:COL[i]},data:ds.map(d=>uiNumber(H[d]?.[e[0]]))})).concat([{name:'上证指数',type:'line',xAxisIndex:1,yAxisIndex:1,showSymbol:false,connectNulls:false,lineStyle:{color:V.sse,width:1.5},data:ds.map(d=>uiNumber(H[d]?.['上证收盘']))}])},true);
  charts[7].off('click');charts[7].on('click',event=>{if(ds[event.dataIndex]){sel.value=ds[event.dataIndex]===TODAY?'live':ds[event.dataIndex];onSel()}})
 }
