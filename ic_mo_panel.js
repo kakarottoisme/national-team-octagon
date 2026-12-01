@@ -7,7 +7,7 @@ const money=v=>v==null?'—':n(v/10000,2)+' 万';const pct=v=>v==null?'—':n(v*
 const local=()=>{const p=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'medium',hour12:false}).format(new Date());return {date:p.slice(0,10),time:p.slice(11,19)}};
 const b=(title,value='',note='')=>`<div class="blk"><div class="k">${title}</div>${value?`<div class="v">${value}</div>`:''}${note?`<div class="s">${note}</div>`:''}</div>`;
 const leg=(name,value,body)=>`<article class="leg"><div class="leg-top"><span>${name}</span><div><b>${value}</b>${value==='待确认'?'':'<small>手</small>'}</div></div>${body}</article>`;
-const formula=r=>`A${r.a} + B${r.b}${r.c<0?' − C'+Math.abs(r.c):' + C'+r.c} + D${r.d}`;
+const formula=r=>`A${r.a} · B${r.b} · C${r.c>0?'加'+r.c:r.c<0?'减'+Math.abs(r.c):'0'} · D${r.d}`;
 const grid=[{max:5000,label:'≤ 5,000',lots:10},{max:5250,label:'5,000 &lt; 指数 ≤ 5,250',lots:8},{max:5500,label:'5,250 &lt; 指数 ≤ 5,500',lots:6},{max:6000,label:'5,500 &lt; 指数 ≤ 6,000',lots:4},{max:Infinity,label:'&gt; 6,000',lots:2}];
 const aIndex=p=>grid.findIndex(g=>p<=g.max);const aLots=p=>grid[aIndex(p)].lots;
 function targetAt(r,spot){
@@ -15,7 +15,7 @@ function targetAt(r,spot){
  const maxLev=Math.floor(r.equity*2/(p.futures[r.ic_code]?.close*200));return Math.max(0,Math.min(base+d,r.cool?0:10,maxLev));
 }
 const known=v=>typeof v==='number'&&Number.isFinite(v);
-const legAmount=(value,signed=false)=>known(value)?(signed&&value!==0?(value>0?'+':'−'):'')+Math.abs(value):'待确认';
+const legAmount=(value,signed=false)=>known(value)?(signed&&value!==0?(value>0?'加':'减'):'')+Math.abs(value):'待确认';
 const missing=what=>'数据缺失：'+what+'；暂不判定';
 function nextA(r){
  if(!known(r.snapshot?.index500)||!known(r.a))return missing('中证500或A手数');
@@ -66,13 +66,13 @@ function icCard(r,phase){
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div><div class="model-meta">${esc(r.ic_code)} · ${note}</div></header><div class="leg-row icmo-legs">
  ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow)+b('变化条件','',nextA(r)))}
  ${leg('B 趋势',legAmount(r.b),b('规则','','指数 > 上轨 → 2 手<br>指数 < 下轨 → 0 手<br>两轨之间（含边界）沿用<br>上轨 / 下轨 = MA250 × 1.01 / 0.99')+b('当前判定',bNow,bDetail)+b('变化条件','',bNext))}
- ${leg('C 换月贴水',legAmount(r.c,true),b('规则','','到期换月时，按新近月年化贴水判定<br>≥10% → +2 手；<3% → −2 手；其余 → 0 手<br>保持至下次到期换月')+b('当前判定',cNow,cDetail)+b('变化条件','',nextC(p)))}
+ ${leg('C 换月贴水',legAmount(r.c,true),b('规则','','到期换月时，按新近月年化贴水判定<br>≥10% → 加2 手；<3% → 减2 手；其余 → 0 手<br>保持至下次到期换月')+b('当前判定',cNow,cDetail)+b('变化条件','',nextC(p)))}
  ${leg('D 盈利再投',legAmount(r.d),b('规则','','重置后累计期货净盈利的50%覆盖一手12%估算保证金 → 加1手，最多4手<br>底仓为0或指数跌破下轨 → 0 手')+b('当前判定',dNow,dDetail)+b('变化条件','',dNext))}</div></section>`;
 }
 function nextC(p){
  const f=Object.keys(p.futures||{}).sort(),near=p.futures?.[f[0]],nxt=f[1];
  if(!near?.expiry||!nxt)return missing('到期日或新近月合约');
- return `${esc(near.expiry)} 到期换月 → 按新近月贴水重判<br>新近月 ${esc(nxt)} · 结果为 +2 / 0 / −2 手`;
+ return `${esc(near.expiry)} 到期换月 → 按新近月贴水重判<br>新近月 ${esc(nxt)} · 结果为 加2 / 0 / 减2 手`;
 }
 function basis(p,code){const q=p.futures?.[code];return q&&q.days>0&&q.close>0?(p.index500-q.close)/p.index500*365/q.days:null;}
 function freshPut(p){
