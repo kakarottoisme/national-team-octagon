@@ -130,7 +130,7 @@ class MOCollection(unittest.TestCase):
    self.assertEqual(target.read_bytes(),before)
 
  def test_missing_held_quote_does_not_publish_partial_signal(self):
-  held=next(iter(self.packet['state']['options']));sym='P_OP_'+held[:2].lower()+held[2:6]+held[7]+held[9:]
+  held=next(iter(self.packet['simulation']['state']['options']));sym='P_OP_'+held[:2].lower()+held[2:6]+held[7]+held[9:]
   with tempfile.TemporaryDirectory() as temp:
    root=Path(temp);(root/'data').mkdir();target=root/'data/ic_mo_strategy.json';before=json.dumps(self.packet).encode();target.write_bytes(before)
    def get(url,**kw):return self.response(url,bad=(sym,32,'2026-11-27 15:00:00'))

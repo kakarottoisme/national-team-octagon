@@ -5,9 +5,10 @@ ROOT=Path(__file__).resolve().parents[1]
 class History(unittest.TestCase):
  def test_archive_complete_and_forward_unchanged(self):
   p=json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes());m=p['history_refresh'];old=json.loads((ROOT/m['before_packet']).read_bytes());self.assertEqual(hashlib.sha256((ROOT/m['before_packet']).read_bytes()).hexdigest(),m['before_sha256'])
-  for k in ['simulation','state','history','preview','close','signal_history']:self.assertEqual(p[k],old[k],k)
+  compare=json.loads((ROOT/'data/ic_mo_archive/before-forward-rebase-20261201.json').read_bytes()) if p.get('forward_rebase') else p
+  for k in ['simulation','state','history','preview','close','signal_history']:self.assertEqual(compare[k],old[k],k)
   db=sqlite3.connect(ROOT/m['database']);self.assertEqual(db.execute('PRAGMA integrity_check').fetchone()[0],'ok');self.assertEqual(db.execute('SELECT count(*) FROM rule_versions').fetchone()[0],2)
-  raw=db.execute("SELECT body FROM snapshots WHERE kind='published_packet'").fetchone()[0];self.assertEqual(zlib.decompress(raw),(ROOT/m['before_packet']).read_bytes())
+  raw=db.execute("SELECT body FROM snapshots WHERE kind='published_packet' AND key='before-iv30-refresh-20261201'").fetchone()[0];self.assertEqual(zlib.decompress(raw),(ROOT/m['before_packet']).read_bytes())
   for path in [m['path'],m['old_path']]:
    x=json.loads((ROOT/path).read_bytes());self.assertEqual(len(x['rows']),1057);self.assertEqual(len({r['date'] for r in x['rows']}),1057);self.assertTrue(all(r['phase']=='backtest_close' for r in x['rows']));self.assertEqual(db.execute('SELECT count(*) FROM history WHERE version=?',(x['rule_version'],)).fetchone()[0],1057)
  def test_immutable_rule_and_row(self):

@@ -42,6 +42,12 @@
 - `history_refresh`独立保存回测末态和成绩，当前前向`simulation`真实保存快照及批次不按后见回测重置；既存收盘/预判/待校准保持。未来收盘记录`history_live`随原组合JSON增量追加，不要求每轮重写不可变SQLite库。
 - 历史重算命令`ic_mo_history_refresh.py --data <完整行情实际路径> --cache <官方原文件实际路径>`；独立原CSV核验`ic_mo_history_verify.py --repo <实际仓库路径> --cache <官方原文件实际路径>`。旧原始IC脚本/历史不动。
 
+## 2026-12-01 用户授权前向模拟一起切换
+
+- 本次明确覆盖此前“前向不重置”的限制。`ic_mo_forward_rebase.py`将`history_refresh.terminal_state`完整承接至`simulation.state`，包括IC/MO合约数量、FIFO批次、现金、净资产、D锚点、冷却等；保持preview-primary执行流程不变。没有接入券商账户。
+- 旧完整组合包另存`before-forward-rebase-20261201.json`及SQLite`snapshots`；原版本库各旧历史行原样不变。切换标`history_rebase`且无交易，不能当成平旧开新。
+- 新版收盘目标从承接末态重算，旧待校准不沿用。旧预判不在新版信号区展示，保留在归档；下一有效尾盘再生成新预判，不用官方日终隐波冒充当天14:45隐波。模拟净资产展示与历史末态一致。
+
 验收：`python3 -m unittest tests.test_ic_mo tests.test_expected_holdings tests.test_ic_strategy`；目标文件与母版／其他模块字节核对；真实 `dashboard.html#futures-preview.html` 桌面和390窄屏及策略说明、变仓记录、会员筛选互动。不得通过重录兼容fixtures追绿。
 
 回滚：恢复上线前 `futures-preview.html`，停用新增 `ic-mo-signal.yml` 即恢复原收盘与FIFO模块；旧数据一直保留，不动任何真实账户文件。

@@ -234,10 +234,10 @@ class TestPageCopy(unittest.TestCase):
         from pathlib import Path
         page = Path(__file__).resolve().parents[1].joinpath("futures-preview.html").read_text(encoding="utf-8")
         self.assertIn("D：重置后累计期货净收益的50%覆盖一手12%估算保证金才加1手", page)
-        self.assertIn("模拟执行仓位继承旧研究批次", page)
+        self.assertIn("模拟仓位、成本和净资产已承接", page)
         self.assertNotIn("全样本年化 43.96%", page)
-        self.assertIn("旧研究批次", page)
-        self.assertIn("不写真实账户", page)
+        self.assertIn("旧模拟状态", page)
+        self.assertIn("没有连接券商账户", page)
         self.assertNotIn("readJSON('data/holdings.json", page)
         self.assertIn("replayExpectedHoldings", page)
         self.assertIn("模拟执行仓位", page)
@@ -269,7 +269,7 @@ class TestPageCopy(unittest.TestCase):
         self.assertNotIn("day.action_text", page)
         self.assertIn("IC 目标", page)
         self.assertIn("snapshot", page)
-        self.assertIn("不倒改原IC历史", page)
+        self.assertIn("旧规则与旧成本归档保留", page)
 
 
 class TestMerge(unittest.TestCase):

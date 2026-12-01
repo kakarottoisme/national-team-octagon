@@ -89,7 +89,7 @@ class ExpectedHoldings(unittest.TestCase):
         self.assertIn('html+=expected(preview||close)',src)
         self.assertNotIn("readJSON('data/holdings.json",src)
         self.assertIn('累计期货净收益的50%',src)
-        self.assertIn('非真实账户',src)
+        self.assertIn('未连接券商账户',src)
         self.assertIn('模拟执行合约 / 数量',src)
 
 if __name__=='__main__':unittest.main()
