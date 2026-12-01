@@ -18,6 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 class MOCollection(unittest.TestCase):
  def setUp(self):
   self.packet = json.loads((ROOT / 'data/ic_mo_strategy.json').read_bytes())
+  # New collection cases start before the day's saved preview execution.
+  if self.packet.get('simulation',{}).get('before_day'):
+   sim=self.packet['simulation'];sim['state']=copy.deepcopy(sim['before_day']['state']);sim['preview_executed']=None;sim['events']=[];sim['before_day']=None;sim['pending']=None
   self.now = dt.datetime.combine(u.next_session(dt.date.fromisoformat(self.packet['state']['date'])), dt.time(14,45,25), tzinfo=u.TZ)
   expiry = (self.now.date()+dt.timedelta(days=46)).isoformat()
   self.base = {'futures': {'IC2612': {'expiry': expiry, 'close': 6100, 'settle': 6100, 'volume': 1000}}, 'options': {}}

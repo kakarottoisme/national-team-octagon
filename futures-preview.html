@@ -253,6 +253,16 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 @media(min-width:700px){.ui-page .current-signal .icmo-strategies>.model+ .model{border-left:1px solid var(--line)}}
 @media(max-width:699px){.ui-page .current-signal .icmo-strategies>.model+ .model{border-top:1px solid var(--line)}}
 
+/* Signal timestamps and execution batches share the same compact card rhythm. */
+.ui-page .simulation-batches{border-top:1px solid var(--line);padding:12px 16px}
+.ui-page .simulation-batches h4,.ui-page .estimate-card h3{margin:0 0 10px;font-size:var(--type-body);line-height:var(--type-body-lh);color:var(--ink)}
+.ui-page .simulation-batches .tbx>table{min-width:0;table-layout:fixed}
+.ui-page .simulation-batches th,.ui-page .simulation-batches td{white-space:normal;overflow-wrap:anywhere;padding:8px 6px;text-align:left;font-size:13px}
+.ui-page .simulation-batches th:first-child{width:28%}.ui-page .simulation-batches th:nth-child(2){width:32%}
+@media(max-width:699px){.ui-page .simulation-batches th:first-child{width:27%}.ui-page .simulation-batches th:nth-child(2){width:30%}.ui-page .simulation-batches th:nth-child(3){width:13%}.ui-page .simulation-batches th:last-child{width:30%}.ui-page .simulation-batches td:last-child{white-space:nowrap;font-size:12px}}
+.ui-page .icmo-preview-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}
+.ui-page .icmo-table th:nth-child(-n+4){width:16%}.ui-page .icmo-table th:last-child{width:36%}
+.ui-page .estimate-grid{align-items:start}
 </style><link rel="stylesheet" href="dashboard-shell.css"></head><body data-ui-version="3" class="ui-page" data-ui-view="futures">
 <header class="top"><div class="wrap shell-head"><div class="brand"><span class="mark" aria-hidden="true"><img src="favicon.svg?v=ui-2" width="38" height="38" alt=""></span><div class="brand-copy"><h1>期指持仓</h1><div class="crumb" title="中信期货(代客) · CFFEX 前20会员">中信期货(代客) · CFFEX 前20会员</div></div></div><div class="ctl">
   <button type="button" onclick="openDrawer()">口径说明</button>
@@ -260,7 +270,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
  </div></div><div class="wrap nav-row"><nav class="view-tabs" aria-label="数据视图导航"><a class="view-tab" href="index.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 14V9m5 5V5m5 9V8m4 6V3"/></svg><span>资金观察</span></a><a class="view-tab" href="margin.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h10M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg><span>申赎两融</span></a><a class="view-tab" href="futures-preview.html" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3h7l4 4v10H6z"/><path d="M13 3v4h4M9 11h5M9 14.5h5"/></svg><span>期指持仓</span></a><a class="view-tab" href="risk-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c-2.8 2.8-2.8 10.2 0 13 2.8-2.8 2.8-10.2 0-13Z"/></svg><span>全球风险</span></a></nav></div></header>
 
 <main class="wrap">
-<div class="sec sec-first"><h2>当前信号</h2><span class="side" id="icmoStamp">读取最新 IC＋MO 数据…</span><div class="section-actions"><button type="button" onclick="uiPanel.open('icRules')">策略说明</button></div></div>
+<div class="sec sec-first"><h2>收盘信号</h2><span class="side" id="icmoStamp">读取最新 IC＋MO 数据…</span><div class="section-actions"><button type="button" onclick="uiPanel.open('icRules')">策略说明</button></div></div>
 <div id="icDynamic"><section class="panel"><div class="foot">加载收盘信号…</div></section></div>
 
 
@@ -300,7 +310,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 <section class="panel"><div class="tbx"><table><colgroup><col style="width:10%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:10%"><col style="width:10%"></colgroup>
 <thead><tr><th>品种</th><th>合约</th><th>多头</th><th>空头</th><th>多日变动</th><th>空日变动</th><th>多排名</th><th>空排名</th></tr></thead>
 <tbody id="tb"><tr><td colspan="8" style="text-align:center;color:var(--faint)">等待数据包…</td></tr>  </tbody></table></div></section>
-</main><div class="ui-mask" id="expectedHistory" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="expectedHistoryTitle"><div class="ui-modal-head"><h3 id="expectedHistoryTitle">预计持仓 · 本周期变仓记录</h3><button type="button" class="ui-close" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body" id="expectedHistoryBody"></div></section></div><div class="ui-mask" id="icRules" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="icRulesTitle"><div class="ui-modal-head"><div><h3 id="icRulesTitle">IC＋MO · 策略说明</h3></div><button type="button" class="ui-close" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body"><dl><dt>IC · ABCD</dt><dd>A：指数≤5000/5250/5500/6000/6500对应10/8/6/4/2手，高于6500仍给2手。B：MA250×1.01上穿2手，MA250×0.99下穿归零，区间沿用。C：到期换月时新近月年化贴水≥10%加2、&lt;3%减2、其他0，持至下次判定。D：重置后累计期货净收益的50%覆盖一手12%估算保证金才加1手，最多4，不包含Put盈亏；底仓为0或跌破下轨重置。</dd><dt>IC · 择约</dt><dd>真实四挂牌、剩余≥10自然日；优势≥3个百分点才离开近月或主动切换；持有约剩余≤3自然日强换。跨合约价差不是利润。</dd><dt>MO · 保护</dt><dd>只买MO Put，不卖Call、不卖Put。新约目标45自然日、5%虚值、Delta覆盖IC名义额75%；允许15–90天及档位偏差4个百分点。前日量≥500张、持仓≥100张，优先合格旧约；剩余≤10天滚动。</dd><dt>MO · 数量与预算</dt><dd>用IC名义额75%除以每张Put绝对Delta名义额取整（Delta绝对值计算下限0.1）。每日检查，差达当前与目标较大张数的10%取整、至少1张才调。保费预算15%前日模型权益、每手IC保费市值22万元；期权最多60张、市值≤权益20%、期权名义额≤权益4倍、净Delta≤权益2倍。</dd><dt>资金风控与成交</dt><dd>总仓最多10手、期货名义额≤前日模型权益2倍、15%保证金基准、10%现金缓冲；30%回撤冷却20交易日。MO单约买卖累计≤前日与成交日较小量1%，全日≤30张；未成交不假定已平。买入Put不收卖方保证金。</dd><dt>模型持仓不等于实际持仓</dt><dd>预计持仓来自2022-07-22起400万元连续研究模拟账户，按前日已知信号与次日收盘模拟成交。不倒改原IC历史，不写真实账户。目标与预计持仓差额不能代替你的真实持仓，盘中已成交须自行核对。</dd><dt>两个时点</dt><dd>14:45前看前日正式数据；14:45快照齐后显示盘中预判；尾盘同合约报价可用时更新。盘中MO Delta由真实权利金反解，注明估算，并非官方实时Delta。收盘后仅在指数/期货/官方MO链同日齐全时发布正式版，未齐保留旧时点。次日均线触发线滚动求解，单项变化条件不代表完全对冲。</dd></dl></div></section></div>
+</main><div class="ui-mask" id="expectedHistory" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="expectedHistoryTitle"><div class="ui-modal-head"><h3 id="expectedHistoryTitle">模拟执行仓位 · IC与MO变仓记录</h3><button type="button" class="ui-close" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body" id="expectedHistoryBody"></div></section></div><div class="ui-mask" id="icRules" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="icRulesTitle"><div class="ui-modal-head"><div><h3 id="icRulesTitle">IC＋MO · 策略说明</h3></div><button type="button" class="ui-close" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body"><dl><dt>IC · ABCD</dt><dd>A：指数≤5000/5250/5500/6000/6500对应10/8/6/4/2手，高于6500仍给2手。B：MA250×1.01上穿2手，MA250×0.99下穿归零，区间沿用。C：到期换月时新近月年化贴水≥10%加2、&lt;3%减2、其他0，持至下次判定。D：重置后累计期货净收益的50%覆盖一手12%估算保证金才加1手，最多4，不包含Put盈亏；底仓为0或跌破下轨重置。</dd><dt>IC · 择约</dt><dd>真实四挂牌、剩余≥10自然日；优势≥3个百分点才离开近月或主动切换；持有约剩余≤3自然日强换。跨合约价差不是利润。</dd><dt>MO · 保护</dt><dd>只买MO Put，不卖Call、不卖Put。新约目标45自然日、5%虚值、Delta覆盖IC名义额75%；允许15–90天及档位偏差4个百分点。前日量≥500张、持仓≥100张，优先合格旧约；剩余≤10天滚动。</dd><dt>MO · 数量与预算</dt><dd>用IC名义额75%除以每张Put绝对Delta名义额取整（Delta绝对值计算下限0.1）。每日检查，差达当前与目标较大张数的10%取整、至少1张才调。保费预算15%前日模型权益、每手IC保费市值22万元；期权最多60张、市值≤权益20%、期权名义额≤权益4倍、净Delta≤权益2倍。</dd><dt>资金风控与成交</dt><dd>总仓最多10手、期货名义额≤前日模型权益2倍、15%保证金基准、10%现金缓冲；30%回撤冷却20交易日。MO单约买卖累计≤前日与成交日较小量1%，全日≤30张；未成交不假定已平。买入Put不收卖方保证金。</dd><dt>模型持仓不等于实际持仓</dt><dd>模拟执行仓位继承旧研究批次，之后以保存的14:45预判快照模拟成交，收盘只复核和估值；目标有偏差才在次日开盘按差额校准。不倒改原IC历史，不写真实账户。</dd><dt>两个时点</dt><dd>收盘信号独立展示最新正式数据，不受预判更新影响。14:45预判信号独立展示最新保存快照，未更新保留旧日期。IC与MO按各自合约当时快照价模拟，记录实际行情时间；盘中Delta为权利金反解估算，收盘用官方Delta复核。两份目标不重复买入，收盘差额才次日开盘校准。</dd></dl></div></section></div>
 
 <div class="ui-mask" id="mask" hidden>
  <div class="ui-backdrop" onclick="uiPanel.close()"></div>
@@ -684,21 +694,13 @@ const leg=(name,value,body)=>`<article class="leg"><div class="leg-top"><span>${
 const formula=r=>`A${r.a} + B${r.b}${r.c<0?' − C'+Math.abs(r.c):' + C'+r.c} + D${r.d}`;
 const grid=[{max:5000,label:'≤ 5,000',lots:10},{max:5250,label:'5,000 &lt; 指数 ≤ 5,250',lots:8},{max:5500,label:'5,250 &lt; 指数 ≤ 5,500',lots:6},{max:6000,label:'5,500 &lt; 指数 ≤ 6,000',lots:4},{max:6500,label:'6,000 &lt; 指数 ≤ 6,500',lots:2},{max:Infinity,label:'&gt; 6,500',lots:2}];
 const aIndex=p=>grid.findIndex(g=>p<=g.max);const aLots=p=>grid[aIndex(p)].lots;
-function effectiveDate(s){return s?.snapshot?.date||null;}
-function selectRecord(p,clock){
- const close=p.close,preview=p.preview;
- const isToday=preview?.snapshot?.date===clock.date&&clock.time>='14:45:00'&&preview.published_at<=`${clock.date}T${clock.time}+08:00`;
- if(close?.snapshot?.date===clock.date&&clock.time>='15:00:00')return {record:close,phase:'close'};
- if(clock.time>='15:00:00')return {record:isToday?preview:close,phase:effectiveDate(close)===clock.date?'close':'waiting'};
- return {record:isToday?preview:close,phase:isToday?'preview':'before'};
-}
 function targetAt(r,spot){
  const p=r.snapshot,base=Math.max(0,Math.min(10,aLots(spot)+r.b+r.c));let d=r.d;if(spot<p.ma250*.99||base===0)d=0;d=Math.min(d,4,10-base);
  const maxLev=Math.floor(r.equity*2/(p.futures[r.ic_code]?.close*200));return Math.max(0,Math.min(base+d,r.cool?0:10,maxLev));
 }
 function nextA(r){const idx=aIndex(r.snapshot.index500);const down=grid.slice(0,idx).reverse().find(g=>g.lots!==r.a);const j=grid.findIndex((g,k)=>k>idx&&g.lots!==r.a);return [down?`≤ ${n(down.max)} → A${down.lots} / IC ${targetAt(r,down.max)} 手`:'',j>=0?`&gt; ${n(grid[j-1].max)} → A${grid[j].lots} / IC ${targetAt(r,grid[j-1].max+.0001)} 手`:''].filter(Boolean).join('<br>')||'无新的价格档位变化';}
 function nextB(r){
- const p=r.snapshot,h=PACK.index_history||[],same=h.at(-1)?.date===p.date;const last= h.slice(-250);const base=last.reduce((s,x)=>s+x.close,0)-(same?last[0]?.close:0);const upper=same?1.01*base/(250-1.01):p.ma250*1.01;const lower=same?.99*base/(250-.99):p.ma250*.99;
+ const p=r.snapshot,h=(PACK.index_history||[]).filter(x=>x.date<=p.date),same=h.at(-1)?.date===p.date;const last= h.slice(-250);const base=last.reduce((s,x)=>s+x.close,0)-(same?last[0]?.close:0);const upper=same?1.01*base/(250-1.01):p.ma250*1.01;const lower=same?.99*base/(250-.99):p.ma250*.99;
  return {upper,lower};
 }
 function moThreshold(r){
@@ -737,7 +739,7 @@ function orderReason(t,r){
   return reason(t.tag);
  }
  if(t.tag==='emergency_delever')return reason(t.tag);
- const old=Object.keys(PACK.state.futures||{})[0],next=Object.keys(r.ic_target||{})[0],oldLots=qty(PACK.state.futures),newLots=qty(r.ic_target),pieces=[];
+ const before=r.before_state||PACK.state,old=Object.keys(before.futures||{})[0],next=Object.keys(r.ic_target||{})[0],oldLots=qty(before.futures),newLots=qty(r.ic_target),pieces=[];
  if(old&&next&&old!==next){const ob=basis(r.snapshot,old),nb=basis(r.snapshot,next),days=r.snapshot.futures[old]?.days,forced=days!=null&&days<=3,advantage=ob!=null&&nb!=null&&(nb-ob)>=.03;
   if(t.quantity<0)return `${forced?'临近到期':advantage?'主动切换':'换约'}，平旧约换至 ${next}`;
   pieces.push(forced?'强制换月，开新约':advantage?`年化贴水多 ${n((nb-ob)*100,2)} 个百分点（门槛 3）`:'换约后开新约');
@@ -751,7 +753,7 @@ function orderReason(t,r){
  return pieces.join('；')||'按 IC 信号调整';
 }
 function putCosts(r){
- const p=r.snapshot,targets=Object.entries(r.mo_target||{}),old=PACK.state.options||{},adds=(r.trades||[]).filter(t=>t.asset==='option'&&t.quantity>0),cuts=(r.trades||[]).filter(t=>t.asset==='option'&&t.quantity<0&&t.tag!=='expiry_cash');
+ const p=r.snapshot,targets=Object.entries(r.mo_target||{}),old=r.before_state?.options||PACK.state.options||{},adds=(r.trades||[]).filter(t=>t.asset==='option'&&t.quantity>0),cuts=(r.trades||[]).filter(t=>t.asset==='option'&&t.quantity<0&&t.tag!=='expiry_cash');
  const buys=adds.reduce((a,t)=>a+t.quantity*(p.options[t.code]?.close??t.price)*100,0),sales=cuts.reduce((a,t)=>a+Math.abs(t.quantity)*(p.options[t.code]?.close??t.price)*100,0);
  let html=b('本次买卖现金',adds.length?`新买 ${adds.reduce((a,t)=>a+t.quantity,0)} 张 · 付 ${money(buys)}`:`本次无需买入 · 新增支出 0`,cuts.length?`计划卖平 ${cuts.reduce((a,t)=>a+Math.abs(t.quantity),0)} 张，回收约 ${money(sales)}，不是重新支付全仓权利金`:'新建、加仓才支付对应新增权利金；费用另计');
  const cashBlock=html;html='';
@@ -764,12 +766,16 @@ function putCosts(r){
  }
  return cashBlock+`<details><summary>查看保费、到期损失与空仓新建参考</summary>${html}<div class="hold-note">75% 是当时的名义 Delta 覆盖，不是保证补偿 IC 损失的 75%；IC 跟踪中证500，MO 跟踪中证1000，存在基差风险。贴水不是当月确定现金收益，不能保证覆盖滚动保险费。</div></details>`;
 }
-function moCard(r){const pi=r.put||{},p=r.snapshot,targets=Object.entries(r.mo_target||{}),sum=qty(r.mo_target),held=qty(PACK.state.options),code=pi.code,q=p.options[code],cur=projectExpected(r)?.coverage;
+function moCard(r){const pi=r.put||{},p=r.snapshot,targets=Object.entries(r.mo_target||{}),sum=qty(r.mo_target),held=qty(r.before_state?.options||PACK.state.options),code=pi.code,q=p.options[code],cur=projectExpected(r)?.coverage;
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div><div class="model-meta">${targets.map(([k,n])=>esc(k)+' × '+n).join('<br>')||'空仓'}</div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 目标 75%','持续持有 IC 时配置保护，不是等预测到下跌才买；合格旧约继续持有，剩余不超过10天滚动。')}${b('现状',`调整前 ${held} → 操作后目标 ${sum} 张`,q?`Delta ${n(q.delta,4)} · ${r.delta_kind==='official'?'官方收盘':'盘中隐波反解估算'}<br>操作后估算覆盖 ${pct(cur)}（75% 为理论目标，张数取整及预算可能使实际覆盖不足）`:esc(pi.reason||'IC 空仓，不新增 Put'))}${putCosts(r)}${b('下次变化','',q?moThreshold(r):'等待合格 Put；缺价不补造')}</div></section>`;
 }
-function orderTable(r,phase){const trades=r.trades||[],timed=phase==='before'||phase==='waiting';return `<div class="current-actions"><div class="current-actions-head"><h3>操作计划</h3><p>${phase==='close'?'下一个交易时段的剩余模型差额':phase==='preview'?'盘中预判 · 若实际持仓不同请重算':phase==='waiting'?'正式数据未齐，保留旧时点参考':'沿用上一交易日正式结果，先按规则观察'} · 相对模型调整前持仓，不是已核验真实账户</p></div>${trades.length?`<div class="tbx icmo-table"><table class="wrap-cells"><thead><tr><th>合约</th><th>操作 / 数量</th><th>调整前 → 操作后</th><th>原因</th></tr></thead><tbody>${trades.map(t=>{const prior=(t.asset==='future'?PACK.state.futures:PACK.state.options)[t.code]||0;return `<tr><td>${esc(t.code)}</td><td><b>${t.quantity>0?'买开':'卖平'} ${t.asset==='future'?'IC':'Put'} ${Math.abs(t.quantity)} ${t.asset==='future'?'手':'张'}</b></td><td>${prior} → ${prior+t.quantity}</td><td>${esc(orderReason(t,r))}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="foot">模拟持仓已到目标，或暂无合格可买合约；不把缺数据当零仓。</div>'}<div class="hold-note">${r.cool?'回撤冷却。':''}${r.delta_kind==='implied-intraday'?'盘中 Delta 由真实权利金反解，非官方实时报价；收盘用官方 Delta 再核对。 ':''}${r.order_note}。盘中真实成交未回填时，不重复照单下单。</div></div>`;}
+function orderTable(r,phase){
+ const trades=r.trades||[],before=r.before_state||PACK.state;let positions={future:{...(before.futures||{})},option:{...(before.options||{})}};
+ return `<div class="current-actions"><div class="current-actions-head"><h3>${phase==='preview'?'14:45预判信号':'收盘模拟买卖参考'}</h3><p>${esc(r.snapshot.date)} · 行情 ${esc(r.snapshot.asof.slice(11,19))} · ${phase==='preview'?'按保存的14:45附近快照模拟执行；不是当前实时下单指令':'按当天收盘价计算参考目标；只复核，不重复执行'} · IC与MO使用同一快照时点</p></div>${trades.length?`<div class="tbx icmo-table"><table class="wrap-cells"><thead><tr><th>合约</th><th>操作 / 数量</th><th>调整前 → 目标</th><th>模拟参考价</th><th>原因</th></tr></thead><tbody>${trades.map(t=>{const prior=positions[t.asset][t.code]||0;positions[t.asset][t.code]=prior+t.quantity;return `<tr><td>${esc(t.code)}</td><td><b>${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)} ${t.asset==='future'?'手':'张'}</b></td><td>${prior} → ${prior+t.quantity}</td><td>${n(t.price,2)}</td><td>${esc(orderReason(t,r))}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="foot">本次目标无可执行变动</div>'}<div class="hold-note">${r.delta_kind==='implied-intraday'?'Delta按当时权利金反解估算，非官方实时Delta；收盘用官方Delta复核。':'收盘信号保留独立目标和参考买卖，不写入14:45主执行仓位。'} 模拟价不等于实际成交。</div></div>`;
+}
 const reasons={current_plan:'本次建议操作（按快照价估算）',signal_or_risk:'IC 信号或资金约束',put_roll_or_flat:'到期滚动 / IC 归零',delta_trim:'Delta 减保',put_buy:'补足保护',put_value_cap:'单手保费上限',exposure_cap_reduce:'敞口上限',emergency_delever:'压力现金减仓',expiry_cash:'到期现金结算'};const reason=k=>reasons[k]||k;
 function projectExpected(r){
+ if(r.executed_holdings)return r.executed_holdings;
  const e=JSON.parse(JSON.stringify(r.expected||{ic:[],mo:[]})),p=r.snapshot,all={};
  for(const z of [...e.ic,...e.mo])all[z.code]=JSON.parse(JSON.stringify(z.batches||[]));
  for(const t of r.trades||[]){let rows=all[t.code]||(all[t.code]=[]);if(t.quantity>0){const q=(t.asset==='future'?p.futures:p.options)[t.code],price=q?.close??t.price;rows.push({date:r.valid_for||p.date,qty:t.quantity,price,source:'current_plan'});}else{let left=-t.quantity;while(left>0&&rows.length){const z=rows[0],n0=Math.min(z.qty,left);z.qty-=n0;left-=n0;if(!z.qty)rows.shift();}if(left)all[t.code]=[];}}
@@ -783,34 +789,36 @@ function projectExpected(r){
  }
  out.coverage=!unknown&&fn>0?on/fn:null;return out;
 }
-function expected(r){const e=projectExpected(r),ic=e.ic||[],mo=e.mo||[];const k=(title,value,note)=>`<div class="kpi"><div class="lb">${title}</div><div class="vl">${value}</div><div class="ft">${note}</div></div>`;
- const sum=(rows,key)=>rows.some(z=>z[key]==null)?null:rows.reduce((a,z)=>a+z[key],0);const single=(rows,key,d=2)=>rows.length===1?n(rows[0][key],d):rows.length?'分合约见下表':'—';
- const contracts=rows=>rows.map(z=>`${esc(z.code)}<small>${z.qty} ${z.code.startsWith('IC')?'手':'张'}</small>`).join('<br>')||'空仓';
- const pane=(type,rows)=>`<section class="panel estimate-card"><div class="kpis estimate-kpis">${k(type==='IC'?'IC 预计合约 / 手数':'MO 预计合约 / 张数',contracts(rows),'假设已按当前建议完成操作')}${k(type==='IC'?'剩余持仓均价':'剩余权利金均价',single(rows,'average'),'剩余批次加权，不含已平批次')}${k(type==='IC'?'本合约参考价格':'本合约参考权利金',single(rows,'mark',1),`${esc(r.snapshot.date)} · ${r.delta_kind==='official'?'收盘':'盘中快照'}`)}${k('持仓损益（估算）',money(sum(rows,'unrealized')),'价格差 × 数量 × '+(type==='IC'?200:100)+'，不等于账户当日浮盈')}${k(type==='IC'?'保证金（15%估算）':'期权市值',money(sum(rows,type==='IC'?'margin':'value')),type==='IC'?'逐合约估算':'买入 Put 已付权利金，不再计卖方保证金')}${k(type==='IC'?'最近建议变动':'操作后 Delta 覆盖',type==='IC'?esc((r.trades||[]).filter(t=>t.asset==='future').at(-1)?.date||PACK.state.date):pct(e.coverage),'按当前建议假设执行 · 未写入真实账本')}</div></section>`;
- const rows=[...ic,...mo].flatMap(x=>(x.batches||[]).map(z=>`<tr><td>${esc(x.code)}</td><td>${esc(z.date)}</td><td>${z.qty} ${x.code.startsWith('IC')?'手':'张'}</td><td>${n(z.price,2)}</td><td>${esc(reason(z.source))}</td></tr>`));
- return `<div class="sec"><h2>预计当前持仓 · IC＋MO</h2><span class="side">按当前建议操作后 · 成本与损益按 ${esc(r.snapshot.date)} 价格估算 · 不是实际成交确认</span><div class="section-actions"><button onclick="window.uiPanel.open('expectedHistory')">查看变仓记录</button></div></div><div class="estimate-grid">${pane('IC',ic)}${pane('MO',mo)}</div><div class="sec"><h2>剩余持仓批次</h2><span class="side">各合约减仓先进先出；当前建议中的买入以快照价估算，未写入实际成交或连续模型账本。</span></div><section class="panel"><div class="tbx estimate-batches"><table><thead><tr><th>合约</th><th>成本日期</th><th>剩余数量</th><th>估算开仓价</th><th>来源</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="5">空仓或批次未知</td></tr>'}</tbody></table></div></section>`;
+function expected(r){
+ const sim=PACK.simulation,e=sim?.holdings;if(!e)return '<section class="panel"><div class="foot">模拟执行仓位尚未初始化</div></section>';
+ const sum=(rows,key)=>rows.some(z=>z[key]==null)?null:rows.reduce((a,z)=>a+z[key],0);
+ const k=(title,value,note)=>`<div class="kpi"><div class="lb"><span>${title}</span></div><div class="vl"><span>${value}</span></div><div class="ft"><span>${note}</span></div></div>`;
+ const pane=(type,rows)=>{
+ const bs=rows.flatMap(x=>(x.batches||[]).map(z=>`<tr><td><span>${esc(x.code)}</span></td><td><span>${esc(z.asof?z.asof.replace('T',' ').slice(0,19):z.date)}${z.phase?'<br>'+esc(phaseName(z.phase)):''}</span></td><td><span>${z.qty} ${type==='IC'?'手':'张'}</span></td><td><span>${n(z.price,2)}</span></td></tr>`));
+ const contracts=rows.map(z=>`${esc(z.code)}<small>${z.qty} ${type==='IC'?'手':'张'}</small>`).join('<br>')||'空仓';
+ return `<section class="panel estimate-card"><div class="panel-head"><h3><span>${type==='IC'?'IC期货':'MO Put保护'}</span></h3></div><div class="kpis estimate-kpis">${k('模拟执行合约 / 数量',contracts,'只展示已写入模拟账本的仓位')}${k(type==='IC'?'剩余批次均价':'剩余权利金均价',rows.length===1?n(rows[0].average,2):rows.length?'分合约见批次':'—','FIFO剩余批次加权')}${k('最新估值参考',rows.length===1?n(rows[0].mark,2):rows.length?'分合约':'—',esc(e.asof?.replace('T',' ').slice(0,19)||''))}${k('持仓损益估算',money(sum(rows,'unrealized')),'不等于当日账户盈亏')}${k(type==='IC'?'保证金（15%估算）':'期权市值',money(sum(rows,type==='IC'?'margin':'value')),type==='IC'?'逐合约研究假设':'买入Put，无卖方保证金')}${k(type==='IC'?'最近模拟执行':'Delta覆盖',type==='IC'?esc(sim.events?.filter(x=>x.trades?.some(t=>t.asset==='future')).at(-1)?.asof?.replace('T',' ').slice(0,19)||sim.origin_asof):pct(e.coverage),'14:45执行；有偏差才次日开盘校准')}</div><div class="simulation-batches"><h4><span>${type}剩余持仓批次</span></h4><div class="tbx"><table class="wrap-cells"><thead><tr><th>合约</th><th>模拟成本时间</th><th>数量</th><th>模拟开仓价</th></tr></thead><tbody>${bs.join('')||'<tr><td colspan="4"><span>空仓或旧批次成本未知</span></td></tr>'}</tbody></table></div></div></section>`;
+ };
+ return `<div class="sec"><h2>模拟执行仓位</h2><span class="side">14:45主执行 · 收盘只复核 · 非真实账户</span><div class="section-actions"><button onclick="window.uiPanel.open('expectedHistory')">查看变仓记录</button></div></div><div class="estimate-grid">${pane('IC',e.ic||[])}${pane('MO',e.mo||[])}</div><div class="hold-note">${sim.pending?`收盘目标与模拟执行仓位有偏差，等待${esc(sim.pending.signal_date)}之后首个交易日开盘校准；只执行差额。`:'收盘复核无待执行差额。'} 旧研究批次按原成本继承，不补造历史14:45成交。</div>`;
 }
-function history(){const trades=(PACK.history||[]).flatMap(d=>d.trades).slice().reverse();document.getElementById('expectedHistoryBody').innerHTML=`<p>研究连续账户的模型估算成交记录，不是真实账户。每笔已扣模型费用，持仓成本按 FIFO 保留。</p><div class="tbx"><table><thead><tr><th>日期</th><th>合约</th><th>数量</th><th>模拟价</th><th>费用</th></tr></thead><tbody>${trades.map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(t.code)}</td><td>${t.quantity}</td><td>${n(t.price,1)}</td><td>${n(t.fee)}</td></tr>`).join('')}</tbody></table></div>`;}
-function render(){if(!PACK)return;const c=local(),chosen=selectRecord(PACK,c);let r=chosen.record;if(!r){host.innerHTML='<section class="panel"><div class="foot">组合数据尚未就绪。</div></section>';return;}
- const phase=chosen.phase,snap=r.snapshot;stamp.textContent=`${snap.date} ${snap.asof.slice(11,19)} · ${phase==='close'?'正式收盘':phase==='waiting'?'等待当天收盘，旧时点参考':phase==='before'?'上一交易日参考':'盘中预判'}${r.delta_kind==='implied-intraday'?' · Delta 为隐波反解估算':''}`;
- if(REC && (REC.date!==c.date || c.time>='15:00:00'))REC=null;
- host.innerHTML=`<section class="panel current-signal"><div class="icmo-strategies">${icCard(r,phase)}${moCard(r)}</div>${REC?`<div class="icmo-diff">${esc(REC.asof)} 盘中最新：中证500 ${n(REC.index500,3)} · 中证1000 ${n(REC.index1000,3)} · Put ${n(REC.premium,1)} 点。当前指令仍基于 ${esc(snap.asof.slice(11,19))} 已保存快照；若跨阈值，先按下次变化重核资金与合约，不把只更新价格当成完整新订单。</div>`:''}${orderTable(r,phase)}</section>${expected(r)}`;history();
+function phaseName(p){return ({preview:'14:45模拟执行',open_correction:'次日开盘校准',close_mark:'收盘估值/结算',close:'收盘参考',legacy:'旧研究记录',expiry:'到期现金结算'})[p]||p;}
+function history(){
+ const events=[...(PACK.simulation_legacy_history||PACK.history||[]).map(x=>({...x,phase:'legacy'})),...(PACK.simulation?.events||[])];
+ const trades=events.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:t.phase||d.phase,asof:t.asof||d.asof||t.date}))).reverse();
+ document.getElementById('expectedHistoryBody').innerHTML=`<p>IC与MO模拟变仓记录。14:45执行与开盘校准分别标记；收盘参考订单不当作执行成交。旧研究记录保留原日期和成本。</p><div class="tbx"><table class="wrap-cells"><thead><tr><th>时间</th><th>执行阶段</th><th>品种 / 合约</th><th>操作数量</th><th>模拟价</th><th>费用</th></tr></thead><tbody>${trades.map(t=>`<tr><td>${esc(t.asof.replace('T',' ').slice(0,19))}</td><td>${esc(phaseName(t.phase))}</td><td>${t.asset==='future'?'IC':'MO'}<br>${esc(t.code)}</td><td>${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}</td><td>${n(t.price,2)}</td><td>${n(t.fee)}</td></tr>`).join('')||'<tr><td colspan="6">暂无模拟变仓</td></tr>'}</tbody></table></div>`;
 }
-// JSONP is public market data; only documented fields are parsed. No account writes.
-function jsonpQuote(symbols){return new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.charset='gb2312';sc.src='https://hq.sinajs.cn/list='+symbols.join(',')+'&_='+Date.now();const timer=setTimeout(()=>{sc.remove();reject(Error('quote timeout'))},10000);sc.onload=()=>{clearTimeout(timer);const out={};for(const k of symbols)out[k]=window['hq_str_'+k]||'';sc.remove();resolve(out)};sc.onerror=()=>{clearTimeout(timer);sc.remove();reject(Error('quote unavailable'))};document.head.append(sc)})}
-function impliedDelta(S,K,days,p){if(Math.min(S,K,days,p)<=0)return null;const T=days/365,r=.02,disc=Math.exp(-r*T);if(p<=Math.max(0,K*disc-S)||p>=K*disc)return null;const erf=x=>{const z=Math.abs(x),t=1/(1+.3275911*z),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-z*z);return x<0?-y:y};const N=x=>(1+erf(x/Math.SQRT2))/2;const val=v=>{const a=v*Math.sqrt(T),d=(Math.log(S/K)+(r+.5*v*v)*T)/a;return K*disc*N(a-d)-S*N(-d)};let lo=.0001,hi=4;if(val(hi)<p)return null;for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(val(mid)<p)lo=mid;else hi=mid}const v=(lo+hi)/2;return N((Math.log(S/K)+(r+.5*v*v)*T)/(v*Math.sqrt(T)))-1;}
-async function tryLive(){
- const c=local();if(c.time<'14:45:00'||c.time>='15:00:00'||!PACK?.preview||PACK.preview.snapshot.date!==c.date)return;
- const epoch=++liveEpoch,base=PACK.preview,raw=base.snapshot,ic=base.ic_code,pk=base.put.code;if(!pk)return;const symbol='P_OP_'+pk.slice(0,2).toLowerCase()+pk.slice(2,6)+pk[7]+pk.slice(9);const vals=await jsonpQuote(['sh000905','sh000852','nf_'+ic,symbol]);
- const fresh=t=>t?.slice(0,10)===c.date&&Math.abs(Date.parse(c.date+'T'+c.time+'+08:00')-Date.parse(t.replace(' ','T')+'+08:00'))<=180000;
- const a=vals.sh000905.split(','),b0=vals.sh000852.split(','),f=vals['nf_'+ic].split(','),o=vals[symbol].split(',');const fi=f.findIndex(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));if(!fresh(a[30]+' '+a[31])||!fresh(b0[30]+' '+b0[31])||!fresh(f[fi]+' '+f[fi+1])||!fresh(o[32]))throw Error('late stale quotes');
- const index=+a[3],im=+b0[3],fp=+f[3],op=+o[2];if(![index,im,fp,op].every(x=>Number.isFinite(x)&&x>0))throw Error('bad late quotes');const delta=impliedDelta(im,raw.options[pk].strike,raw.options[pk].days,op);if(delta==null)throw Error('invalid late Delta');
- // Late live data updates the observation line only; do not invent capacity/funding-approved fills.
- // Same-held-contract-only live recalc; any pending rolling or multi-contract holding stays server plan.
- if(Object.keys(PACK.state.options).some(k=>k!==pk)||Object.keys(PACK.state.futures).some(k=>k!==ic))return;
- if(epoch===liveEpoch){REC={date:c.date,asof:c.time,index500:index,index1000:im,premium:op,delta};render()}
+function render(){
+ if(!PACK)return;
+ const signature=JSON.stringify([PACK.generation,PACK.close?.published_at,PACK.preview?.published_at,PACK.simulation?.asof]);
+ if(host.dataset?.renderedSignature===signature)return;
+ if(host.dataset)host.dataset.renderedSignature=signature;
+ const close=PACK.close,preview=PACK.preview;
+ stamp.textContent=close?`${close.snapshot.date} ${close.snapshot.asof.slice(11,19)} · 收盘信号`:'暂无收盘信号';
+ let html=close?`<section class="panel current-signal" data-signal="close"><div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>${orderTable(close,'close')}</section>`:'<section class="panel"><div class="foot">暂无收盘信号</div></section>';
+ html+=`<div class="sec"><h2>14:45预判信号</h2><span class="side">${preview?esc(preview.snapshot.date+' '+preview.snapshot.asof.slice(11,19))+' · 保留最新有效快照':'暂无已保存预判，不用收盘信号替代'}</span></div>`;
+ if(preview)html+=`<section class="panel current-signal" data-signal="preview"><div class="icmo-preview-targets">${b('IC目标',esc(Object.entries(preview.ic_target||{}).map(([k,v])=>k+' × '+v+'手').join('；')||'空仓'),formula(preview))}${b('MO Put目标',esc(Object.entries(preview.mo_target||{}).map(([k,v])=>k+' × '+v+'张').join('；')||'空仓'),'按保存的预判快照计算')}</div>${orderTable(preview,'preview')}</section>`;
+ html+=expected(preview||close);host.innerHTML=html;history();
 }
-window.reloadIC=async()=>{try{const candidate=await window.readJSON('data/ic_mo_strategy.json?t='+Date.now());if(candidate.schema!=='ic-mo-model-1'||!candidate.state||!candidate.close)throw Error('invalid combination data');PACK=candidate;REC=null;render();tryLive().catch(()=>{});}catch(e){if(!PACK)host.innerHTML='<section class="panel"><div class="foot">组合数据未就绪，未显示过期或示例交易指令。</div></section>';else render();}};
+window.reloadIC=async()=>{try{const candidate=await window.readJSON('data/ic_mo_strategy.json?t='+Date.now());if(candidate.schema!=='ic-mo-model-1'||!candidate.state||!candidate.close)throw Error('invalid combination data');PACK=candidate;REC=null;render();}catch(e){if(!PACK)host.innerHTML='<section class="panel"><div class="foot">组合数据未就绪，未显示过期或示例交易指令。</div></section>';else render();}};
 setInterval(()=>{if(!document.hidden)render()},30000);window.refresh();
 })();
 

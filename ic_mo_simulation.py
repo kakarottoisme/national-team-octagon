@@ -1,0 +1,158 @@
+"""One persisted simulation: saved 14:45 execution, close review, next-open differences.
+The legacy daily research account is preserved separately; no brokerage/order APIs.
+"""
+import copy, datetime as dt
+from ic_mo_engine import step, replay_costs, CFG
+
+VERSION='preview-primary-1'
+
+def mark(state,snap,settle_expiry=False):
+ s=copy.deepcopy(state)
+ for k,n in s['futures'].items():
+  q=snap['futures'].get(k)
+  if not q or not q.get('close') or q['close']<=0:raise ValueError('simulation held IC reference missing '+k)
+  pnl=n*(q['close']-s['fprev'][k])*200;s['cash']+=pnl;s['cumf']+=pnl
+ s['fprev']={k:snap['futures'][k]['close'] for k in s['futures']}
+ expiry=[]
+ for k,n in list(s['options'].items()):
+  q=snap['options'].get(k)
+  if not q:raise ValueError('simulation held MO reference missing '+k)
+  if settle_expiry and q['days']==0:
+   expiry.append({'date':snap['date'],'asset':'option','code':k,'quantity':-n,'price':q['settle'],'fee':n*2,'tag':'expiry_cash','phase':'expiry','asof':snap['asof']})
+   s['cash']+=n*q['settle']*100-n*2;del s['options'][k]
+ value=0
+ for k,n in s['options'].items():
+  q=snap['options'][k];price=q['close'] if q.get('close') and q.get('volume') else q.get('settle')
+  if price is None:raise ValueError('simulation MO mark missing '+k)
+  value+=n*price*100
+ s['equity']=s['cash']+value;s['date']=snap['date']
+ if expiry:s['batches']=fifo(s.get('batches',{}),expiry)
+ return s,expiry
+
+def fifo(batches,trades):
+ out=copy.deepcopy(batches)
+ for t in trades:
+  rows=out.setdefault(t['code'],[]);qty=t['quantity']
+  if qty>0:rows.append({'date':t['date'],'qty':qty,'price':t['price'],'source':t['tag'],'asof':t.get('asof'),'phase':t.get('phase','legacy'),'signal_date':t.get('signal_date',t['date'])})
+  else:
+   left=-qty
+   if sum(b['qty'] for b in rows)<left:raise ValueError('simulation FIFO oversell '+t['code'])
+   while left:
+    count=min(left,rows[0]['qty']);rows[0]['qty']-=count;left-=count
+    if rows[0]['qty']==0:rows.pop(0)
+  if not rows:out.pop(t['code'],None)
+ return out
+
+def event(sim,state,trades,phase,snap):
+ sim['state']=state;sim['asof']=snap['asof'];sim['snapshot']=snap
+ sim['events'].append({'date':snap['date'],'asof':snap['asof'],'phase':phase,'trades':trades,'equity':state['equity']})
+
+def initialize(packet):
+ if packet.get('simulation',{}).get('version')==VERSION:return False
+ state=copy.deepcopy(packet['state'])
+ packet['simulation']={'version':VERSION,'origin':'legacy_simulation_carry','origin_asof':state['date'],'state':state,'events':[], 'before_day':None,'preview_executed':None,'reviewed_date':None,'pending':None,'asof':packet['previous_signal']['asof'],'snapshot':copy.deepcopy(packet['previous_signal'])}
+ packet['legacy_close_before_migration']=copy.deepcopy(packet.get('close'))
+ packet['simulation_legacy_history']=copy.deepcopy(packet.get('history',[]))
+ packet.setdefault('signal_history',[])
+ return True
+
+def record(state,snap,phase):
+ after,tr=step(state,snap,snap,snap['date'],False,settle_expiry=phase=='close')
+ trades=tr['trades']
+ for t in trades:t.update(signal_date=snap['date'],phase=phase,asof=snap['asof'])
+ after['batches']=fifo(state.get('batches',{}),trades)
+ return after,{**tr,'snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'模拟参考成交，非真实账户；收盘信号只复核，差额次日开盘校准'}
+
+def archive(packet,rec,phase):
+ compact={k:copy.deepcopy(v) for k,v in rec.items() if k not in ('expected','before_state')}
+ compact['snapshot_meta']={k:copy.deepcopy(rec['snapshot'].get(k)) for k in ('date','asof','index500','index1000','delta_kind','sources')}
+ key=(rec['snapshot']['date'],phase)
+ packet['signal_history']=[x for x in packet.get('signal_history',[]) if (x['snapshot_meta']['date'],x['phase'])!=key]+[compact]
+
+def preview(packet,snap,holdings,published_at):
+ sim=packet['simulation'];day=snap['date']
+ if sim['preview_executed']==day:return False
+ if sim['reviewed_date'] and sim['reviewed_date']>=day:raise ValueError('cannot execute preview after close review')
+ if sim.get('pending'):raise ValueError('previous correction unresolved; preview execution paused')
+ before=copy.deepcopy(sim['state']);sim['before_day']={'date':day,'state':before}
+ after,rec=record(before,snap,'preview');rec['expected']=holdings(before,snap);rec['published_at']=published_at
+ packet['preview']=rec;archive(packet,rec,'preview');event(sim,after,rec['trades'],'preview',snap);sim['preview_executed']=day
+ return True
+
+def import_saved_preview(packet,holdings):
+ sim=packet['simulation'];r=packet.get('preview')
+ if not r or not r.get('snapshot'):return False
+ snap=r['snapshot'];day=snap['date']
+ if day<=sim['state']['date'] or sim['preview_executed']==day:return False
+ # Only a real archived quote can be imported; never invent old 14:45 data.
+ if sim['state']['date']!=r.get('state_date'):return False
+ return preview(packet,snap,holdings,r['published_at'])
+
+def review(packet,snap,holdings,published_at):
+ sim=packet['simulation'];day=snap['date']
+ if sim['reviewed_date']==day:return False
+ if sim.get('pending'):raise ValueError('prior next-open correction must be processed before close review')
+ before=sim['before_day']['state'] if sim.get('before_day',{} ) and sim['before_day']['date']==day else copy.deepcopy(sim['state'])
+ _,rec=record(before,snap,'close');rec['expected']=holdings(before,snap);rec['published_at']=published_at
+ actual,expiry=mark(sim['state'],snap,True);actual['peak']=max(actual['peak'],actual['equity'])
+ event(sim,actual,expiry,'close_mark',snap)
+ same=actual['futures']==rec['ic_target'] and actual['options']==rec['mo_target']
+ rec['review']={'matches_preview_position':same,'preview_available':sim['preview_executed']==day,'execution':'review_only','correction_next_open':not same}
+ packet['close']=rec;archive(packet,rec,'close');sim['reviewed_date']=day
+ if not same:sim['pending']={'signal_date':day,'ic_target':copy.deepcopy(rec['ic_target']),'mo_target':copy.deepcopy(rec['mo_target']),'record':{k:rec[k] for k in ('a','b','c','d','cinfo','cool','d_pnl')}}
+ return True
+
+def correct(packet,snap):
+ """Frozen close target, opening reference fills only, reduced for capacity/risk.
+ No new signal or option selection from future end-of-day data.
+ """
+ sim=packet['simulation'];pending=sim.get('pending')
+ if not pending or snap['date']<=pending['signal_date']:return False
+ if any(x['phase']=='open_correction' and x['date']==snap['date'] for x in sim['events']):return False
+ s,_=mark(sim['state'],snap);trades=[];used={};blocked=[]
+ # Missing opening prices must not be used for marking or risk estimates.
+ for asset,key in [('future','ic_target'),('option','mo_target')]:
+  for k in pending[key]:
+   q=snap['futures' if asset=='future' else 'options'].get(k)
+   if not q or not q.get('close') or q['close']<=0:
+    sim['correction_status']={'date':snap['date'],'complete':False,'blocked':[k+':missing_open']};return False
+ def quote(asset,k):return snap['futures' if asset=='future' else 'options'].get(k)
+ def fill(asset,k,dn):
+  pack=s['futures' if asset=='future' else 'options'];q=quote(asset,k)
+  if not q or not q.get('close') or q['close']<=0:blocked.append(k+':missing_open');return
+  count=abs(dn)
+  if asset=='option':count=min(count,max(0,30-sum(used.values())),max(0,int(q.get('volume',0)*.01)-used.get(k,0)))
+  if dn<0:count=min(count,pack.get(k,0))
+  if dn>0:
+   while count:
+    new=copy.deepcopy(s);fp=new['futures' if asset=='future' else 'options'];fp[k]=fp.get(k,0)+count
+    fee=count*(120 if asset=='option' else 20);cash=s['cash']-fee-(count*q['close']*100 if asset=='option' else 0)
+    fn=sum(n*quote('future',c)['close']*200 for c,n in new['futures'].items());ov=sum(n*quote('option',c)['close']*100 for c,n in new['options'].items());eq=cash+ov
+    margin=sum(n*quote('future',c).get('settle',quote('future',c)['close'])*200*.15 for c,n in new['futures'].items())
+    de=fn+sum(n*quote('option',c).get('delta',0)*snap['index1000']*100 for c,n in new['options'].items());og=sum(new['options'].values())*snap['index1000']*100
+    if eq>0 and fn<=eq*2 and margin<=eq*.55 and cash-margin>=eq*.1 and cash-margin-fn*.1>=eq*.1 and ov<=eq*.2 and og<=eq*4 and abs(de)<=eq*2 and sum(new['futures'].values())<=10 and sum(new['options'].values())<=60:
+     # The original option budget and per-IC reference-value limit remain active.
+     if asset!='option' or (ov<=eq*.15 and ov<=sum(new['futures'].values())*220000):break
+    count-=1
+  if count<count_requested[0]:blocked.append(k+':capacity_or_risk')
+  if not count:return
+  qty=count if dn>0 else -count;fee=count*(120 if asset=='option' else 20 if dn>0 else 50)
+  s['cash']-=fee+(qty*q['close']*100 if asset=='option' else 0)
+  if asset=='future':s['cumf']-=fee
+  pack[k]=pack.get(k,0)+qty
+  if not pack[k]:del pack[k]
+  if asset=='option':used[k]=used.get(k,0)+count
+  trades.append({'date':snap['date'],'signal_date':pending['signal_date'],'asof':snap['asof'],'phase':'open_correction','asset':asset,'code':k,'quantity':qty,'price':q['close'],'fee':fee,'tag':'open_correction'})
+ # Sells before buys and exact differences, never a second full target order.
+ for sign in (-1,1):
+  for asset,key,target_key in [('future','futures','ic_target'),('option','options','mo_target')]:
+   for k in sorted(set(s[key])|set(pending[target_key])):
+    gap=pending[target_key].get(k,0)-s[key].get(k,0)
+    if gap*sign>0:count_requested=[abs(gap)];fill(asset,k,gap)
+ s['batches']=fifo(s.get('batches',{}),trades);s['fprev']={k:snap['futures'][k]['close'] for k in s['futures']};s,_=mark(s,snap)
+ for k in ('b','c','d','cinfo','cool'):s[k]=copy.deepcopy(pending['record'][k])
+ event(sim,s,trades,'open_correction',snap)
+ done=s['futures']==pending['ic_target'] and s['options']==pending['mo_target']
+ sim['correction_status']={'date':snap['date'],'complete':done,'blocked':blocked}
+ if done:sim['pending']=None
+ return True

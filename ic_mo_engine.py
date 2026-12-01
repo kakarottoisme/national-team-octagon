@@ -23,7 +23,7 @@ def select_put(chain,spot):
   candidates.append((score,-q['volume'],k))
  return min(candidates)[2] if candidates else None
 
-def step(state,signal,quotes,execution_date,apply=True):
+def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True):
  """Signals known before execution. Same snapshot is allowed only for labelled preview planning."""
  s=copy.deepcopy(state);c=CFG; cash=s['cash'];cumf=s['cumf'];fut=s['futures'];opts=s['options'];used={};trades=[];attempts=[];fees=0
  fq=quotes['futures'];chain=quotes['options'];sigq=signal['futures'];sigchain=signal['options'];spot=signal['index500'];im=quotes['index1000'];sp=signal['index1000'];fm=c['futures_margin']
@@ -72,7 +72,7 @@ def step(state,signal,quotes,execution_date,apply=True):
   if target and k:fut[k]=target
  # Expiry cash uses official settlement, never assumes intrinsic or a sell fill.
  for k,n in list(opts.items()):
-  if chain[k]['days']==0:
+  if settle_expiry and chain[k]['days']==0:
    cash+=n*chain[k]['settle']*100-n*2;add_trade('option',k,-n,chain[k]['settle'],n*2,'expiry_cash');del opts[k]
  peak=max(s['peak'],eq());dd=1-eq()/peak;cool=s['cool']
  if cool:

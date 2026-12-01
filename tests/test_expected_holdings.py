@@ -85,11 +85,11 @@ class ExpectedHoldings(unittest.TestCase):
         self.assertEqual(run(cutoff)[-1],by['2026-11-19'])
     def test_ui_estimate_is_not_real_account(self):
         src=PAGE.read_text()
-        self.assertIn('预计当前持仓',src);self.assertIn('先进先出',src)
-        self.assertIn('${expected(r)}',src)
+        self.assertIn('模拟执行仓位',src);self.assertIn('FIFO',src)
+        self.assertIn('html+=expected(preview||close)',src)
         self.assertNotIn("readJSON('data/holdings.json",src)
         self.assertIn('累计期货净收益的50%',src)
-        self.assertIn('不是已核验真实账户',src)
-        self.assertIn('IC 预计合约 / 手数',src)
+        self.assertIn('非真实账户',src)
+        self.assertIn('模拟执行合约 / 数量',src)
 
 if __name__=='__main__':unittest.main()

@@ -8,6 +8,7 @@ from market_calendar import TZ,is_trading_day
 from backend_io import write_json_atomic
 import ic_strategy as legacy
 from ic_mo_engine import step,replay_costs,implied_put_delta,CFG
+import ic_mo_simulation as simulation
 ROOT=Path(__file__).resolve().parent
 CSV_URL='http://www.cffex.com.cn/sj/hqsj/rtj/{ym}/{dd}/{ymd}_1.csv'
 INDEX1000=legacy.INDEX_URL.replace('sh000905','sh000852')
@@ -194,12 +195,50 @@ def recommendation(state,snap):
  pi=tr['put'];code=tr['ic_code'];q=snap['futures'].get(code);batches=state.get('batches',{})
  return {**tr,'ic_target':s['futures'],'mo_target':s['options'],'delta_kind':snap['delta_kind'],'snapshot':snap,'expected':holdings(state,snap),'valid_for':nex.isoformat(),'basis':'model_estimate','order_note':'相对连续模拟账户的预计持仓；真实仓位或未成交不同必须另算','state_date':state['date']}
 
+def opening_snapshot(base,day,*,official=None,get=None,now=None):
+ """Only known prior Delta/volume and actual today's opening reference prices."""
+ get=get or fetch;ds=day.isoformat();codes=set(base['futures'])|set(base['options']);prices={}
+ if official is not None:
+  for asset in ('futures','options'):
+   for k,q in official[asset].items():prices[k]=q.get('open')
+ else:
+  syms={k:'nf_'+k if k.startswith('IC') else 'P_OP_'+k[:2].lower()+k[2:6]+k[7]+k[9:] for k in codes}
+  raw=get(LIVE_URL+','.join(syms.values()))
+  for k,sym in syms.items():
+   arr=quote_parse(raw,sym)
+   if k.startswith('IC'):
+    i=next(i for i,v in enumerate(arr) if re.fullmatch(r'\d{4}-\d{2}-\d{2}',v));stamp=dt.datetime.fromisoformat(arr[i]+'T'+arr[i+1]).replace(tzinfo=TZ);price=float(arr[0])
+   else:stamp=dt.datetime.fromisoformat(arr[32]).replace(tzinfo=TZ);price=float(arr[9])
+   if stamp.date()!=day or stamp.time()<dt.time(9,30) or now and not -10<=(now-stamp).total_seconds()<=180:raise ValueError('opening reference stale '+k)
+   prices[k]=price
+ snap=copy.deepcopy(base);snap.update(date=ds,asof=ds+'T09:30:00+08:00',delta_kind='previous-close-estimate')
+ for asset in ('futures','options'):
+  for k,q in snap[asset].items():
+   q['close']=prices.get(k) or 0.;q['days']=(dt.date.fromisoformat(q['expiry'])-day).days
+   # Previous close settlement/Delta/volume are the only known opening risk inputs.
+ return snap
+
+def enrich_record(rec,state,snap):
+ rec['expected']=holdings(state,snap)
+ return rec
+
 def run(root,mode,now=None,get=None):
- fixed_now=now is not None
- custom_get=get
- get=get or fetch
- now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat()
- if state['date']<date:
+ fixed_now=now is not None;custom_get=get;get=get or fetch
+ now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat();changed=False
+ if mode=='preview' and (not is_trading_day(now.date()) or not dt.time(14,45)<=now.time()<dt.time(15,0)):return {'state':'skip_window'}
+ if mode=='open' and (not is_trading_day(now.date()) or not dt.time(9,30)<=now.time()<dt.time(10,0)):return {'state':'skip_window'}
+ if simulation.initialize(packet):
+  # Keep the old daily research state/history intact as a migration origin.
+  snap=packet['previous_signal'];_,rec=simulation.record(state,snap,'close');rec['published_at']=packet.get('close',{}).get('published_at',now.isoformat(timespec='seconds'));rec['expected']=holdings(state,snap)
+  rec['review']={'execution':'migration_reference_only','correction_next_open':False};packet['close']=rec;simulation.archive(packet,rec,'close');packet['simulation']['reviewed_date']=snap['date'];changed=True
+  simulation.import_saved_preview(packet,holdings)
+ sim=packet['simulation']
+ if mode=='open':
+  pending=sim.get('pending')
+  if pending:
+   if next_session(dt.date.fromisoformat(pending['signal_date']))!=now.date():raise ValueError('missed next-open correction; no later-date substitution')
+   base=packet['previous_signal'];snap=opening_snapshot(base,now.date(),get=get,now=now);changed=simulation.correct(packet,snap) or changed
+ elif mode!='migrate' and state['date']<date:
   with ThreadPoolExecutor(max_workers=2) as pool:r0,r1=list(pool.map(get,[legacy.INDEX_URL,INDEX1000]))
   ix=index_series(r0);im=index_series(r1);hist={v['date']:v['close'] for v in packet['index_history']};hist.update({d:p for d,p in ix.items() if d<=date})
   day=dt.date.fromisoformat(state['date'])+dt.timedelta(days=1)
@@ -212,27 +251,31 @@ def run(root,mode,now=None,get=None):
     ymd=ds.replace('-','');u=CSV_URL.format(ym=ymd[:6],dd=ymd[6:],ymd=ymd)
     raw,snap,meta=fetch_official_snapshot(u,ds,ix[ds],im[ds],math.fsum(prices)/250,get=custom_get)
     snap['sources']=[{'url':u,'sha256':hashlib.sha256(raw).hexdigest(),**{k:meta[k] for k in ('collected_at','status','content_type','last_modified') if k in meta}},{'url':legacy.INDEX_URL,'sha256':hashlib.sha256(r0).hexdigest()},{'url':INDEX1000,'sha256':hashlib.sha256(r1).hexdigest()}]
+    if sim.get('pending'):
+     if next_session(dt.date.fromisoformat(sim['pending']['signal_date']))!=day:raise ValueError('missing next-open historical reference; cannot substitute later price')
+     simulation.correct(packet,opening_snapshot(packet['previous_signal'],day,official=snap))
+     if sim.get('pending'):raise ValueError('next-open correction blocked by missing price/capacity/risk')
+    # Old research account continues separately for audit, never used for new primary positions.
     new,tr=step(state,packet['previous_signal'],snap,ds);new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
-    packet['close']=recommendation(state,snap);packet['close']['published_at']=now.isoformat(timespec='seconds');packet['latest']=ds
+    simulation.review(packet,snap,holdings,now.isoformat(timespec='seconds'));packet['latest']=ds;changed=True
    day+=dt.timedelta(days=1)
- if mode=='close' and packet.get('close') and state['date']==date and packet['state']['date']==json.loads(rawold)['state']['date']:
-  return {'state':'already_current','date':date,'mode':mode}
  if mode=='preview':
-  if not is_trading_day(now.date()) or not dt.time(14,45)<=now.time()<dt.time(15,0):return {'state':'skip_window'}
-  if packet['state']['date']!=completed_day(now).isoformat():raise ValueError('previous close gap')
-  snap=live_snapshot(packet['previous_signal'],now,get=get,clock=None if fixed_now else lambda:dt.datetime.now(TZ));history=packet['index_history'];snap['ma250']=(sum(x['close'] for x in history[-249:])+snap['index500'])/250
-  if not fixed_now:now=dt.datetime.fromisoformat(snap['sources'][0]['collected_at'])
-  rec=recommendation(state,snap);rec['date']=now.date().isoformat();rec['published_at']=now.isoformat(timespec='seconds');rec['valid_for']=now.date().isoformat();packet['preview']=rec
-  if any(k not in snap['options'] for k in state['options']):raise ValueError('held MO live quote unavailable')
- elif not packet.get('close'):
-  packet['close']=recommendation(state,packet['previous_signal']);packet['close']['published_at']=now.isoformat(timespec='seconds');packet['latest']=state['date']
- packet['updated']=now.isoformat(timespec='seconds');packet['generation']=packet.get('generation',0)+1
+  if sim['preview_executed']==now.date().isoformat():
+   if not changed:return {'state':'already_current','date':now.date().isoformat(),'mode':mode}
+  else:
+   if packet['state']['date']!=completed_day(now).isoformat():raise ValueError('previous close gap')
+   snap=live_snapshot(packet['previous_signal'],now,get=get,clock=None if fixed_now else lambda:dt.datetime.now(TZ));history=packet['index_history'];snap['ma250']=(sum(x['close'] for x in history[-249:])+snap['index500'])/250
+   if any(k not in snap['options'] for k in sim['state']['options']):raise ValueError('held MO live quote unavailable')
+   if not fixed_now:now=dt.datetime.fromisoformat(snap['sources'][0]['collected_at'])
+   changed=simulation.preview(packet,snap,holdings,now.isoformat(timespec='seconds')) or changed
+ if not changed:return {'state':'already_current','date':date,'mode':mode}
+ packet['simulation']['holdings']=holdings(sim['state'],sim['snapshot']);packet['updated']=now.isoformat(timespec='seconds');packet['generation']=packet.get('generation',0)+1
  if target.read_bytes()!=rawold:raise ValueError('concurrent write')
  write_json_atomic(target,packet,ensure_ascii=False,separators=(',',':'),allow_nan=False)
  return {'state':'updated','date':packet.get('latest'),'mode':mode}
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--mode',choices=['close','preview'],default='close');p.add_argument('--root',type=Path,default=ROOT);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--mode',choices=['close','preview','open','migrate'],default='close');p.add_argument('--root',type=Path,default=ROOT);a=p.parse_args()
  try:r=run(a.root,a.mode);print(json.dumps(r,ensure_ascii=False));return 0
  except Exception as e:print(json.dumps({'state':'failed_keep_previous','reason':str(e)},ensure_ascii=False));return 1
 if __name__=='__main__':sys.exit(main())
