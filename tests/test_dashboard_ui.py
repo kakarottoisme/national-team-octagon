@@ -65,8 +65,10 @@ class DashboardContract(unittest.TestCase):
 
     def test_brand_and_favicons_are_shared(self):
         self.assertEqual(len({repr(p.icons) for p in self.parsed.values()}), 1)
-        for text in self.sources.values():
-            self.assertIn('src="favicon.svg?v=ui-2" width="38" height="38"', text)
+        expected_titles={"index.html":"资金观察","margin.html":"申赎两融","futures-preview.html":"期指持仓","risk-preview.html":"全球风险"}
+        for name,text in self.sources.items():
+            self.assertIn('src="logo-mark.png?v=lk-1" width="38" height="38" alt="捞金自由看板"', text)
+            self.assertIn(f'<title>捞金自由看板 · {expected_titles[name]}</title>',text)
             self.assertIn('data-ui-version="3"', text)
             self.assertNotIn('rel="icon" type="image/png" sizes="64x64" href="data:', text)
 

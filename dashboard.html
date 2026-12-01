@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>投资观察看板</title><link rel="icon" href="favicon.svg"><style>html,body{margin:0;height:100%;overflow:hidden;background:#f5f6f8}.page-frame{position:fixed;top:0;left:-200vw;display:block;width:100%;height:100vh;height:100dvh;border:0;visibility:hidden;pointer-events:none}.page-frame.active{left:0;visibility:visible;pointer-events:auto;z-index:1}</style></head><body><script>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>捞金自由看板</title><link rel="icon" href="favicon.svg?v=lk-1"><style>html,body{margin:0;height:100%;overflow:hidden;background:#f5f6f8}.page-frame{position:fixed;top:0;left:-200vw;display:block;width:100%;height:100vh;height:100dvh;border:0;visibility:hidden;pointer-events:none}.page-frame.active{left:0;visibility:visible;pointer-events:auto;z-index:1}</style></head><body><script>
 'use strict';
 const names=['index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html'];
 const frames=Object.create(null),switchStats=[];let active='',desired='',clickStarted=0;
@@ -7,7 +7,7 @@ const version=requestedVersion&&/^[A-Za-z0-9_-]{1,64}$/.test(requestedVersion)?r
 const pageRevisions={'index.html':'subtitle-dot-20261201','margin.html':'subtitle-dot-20261201','futures-preview.html':'mo-gate-reference-20261201','risk-preview.html':'subtitle-dot-20261201','market-cycle.html':'subtitle-dot-20261201'};
 function mount(name){
  if(frames[name])return frames[name];
- const frame=document.createElement('iframe');frame.className='page-frame';frame.title='投资观察看板';frame.dataset.page=name;frame.setAttribute('aria-hidden','true');frame.inert=true;
+ const frame=document.createElement('iframe');frame.className='page-frame';frame.title='捞金自由看板';frame.dataset.page=name;frame.setAttribute('aria-hidden','true');frame.inert=true;
  const entry={frame,ready:false,loads:0,width:0,height:0};frames[name]=entry;
  frame.addEventListener('load',()=>{entry.loads++;signalVisibility(entry,active===name)});document.body.append(frame);
  const url=new URL(name,location.href);url.search=location.search;url.searchParams.set('view','embedded');url.searchParams.set('v',requestedVersion===version?version:pageRevisions[name]||version);frame.src=url.href;

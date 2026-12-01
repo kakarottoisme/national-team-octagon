@@ -8,7 +8,7 @@
 
 ## 这是什么
 
-GitHub Pages 上的投资观察看板。公开行情写成 JSON，页面只读这些文件。没有下单、没有数据库、没有登录。主人在工位上看，界面保持白底蓝灰，不要做成红绿交易软件。
+GitHub Pages 上的捞金自由看板。公开行情写成 JSON，页面只读这些文件。没有下单、没有数据库、没有登录。主人在工位上看，界面保持白底蓝灰，不要做成红绿交易软件。
 
 线上地址：`https://kakarottoisme.github.io/national-team-octagon/`  
 `main` 一推，Pages 就重新发布。定时任务也只认 `main` 上的工作流。
