@@ -63,7 +63,7 @@ function icCard(r,phase){
  else if(limit!=null&&r.d>=limit)dNext=`已达本腿上限 ${limit} 手；底仓为0或指数跌破下轨 → 0 手`;
  else if(!known(r.d_need))dNext=missing('下一档盈利门槛');
  else dNext=[below?`指数 ≥ ${n(tb.lower,2)} 且累计净盈利再增 ${money(r.d_need)} → ${r.d+1} 手`:`累计净盈利再增 ${money(r.d_need)} → ${r.d+1} 手`,!below&&r.d>0?'底仓为0或指数跌破下轨 → 0 手':''].filter(Boolean).join('<br>');
- return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div><div class="model-meta">${esc(r.ic_code)} · ${note}</div></header><div class="leg-row icmo-legs">
+ return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div></header><div class="leg-row icmo-legs">
  ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow)+b('变化条件','',nextA(r)))}
  ${leg('B 趋势',legAmount(r.b),b('规则','','指数 > 上轨 → 2 手<br>指数 < 下轨 → 0 手<br>两轨之间（含边界）沿用<br>上轨 / 下轨 = MA250 × 1.01 / 0.99')+b('当前判定',bNow,bDetail)+b('变化条件','',bNext))}
  ${leg('C 换月贴水',legAmount(r.c),b('规则','','到期换月时，按新近月年化贴水判定<br>≥10% → 2 手（计入底仓）；&lt;3% → 2 手（扣除底仓）；其余 → 0 手<br>保持至下次到期换月')+b('当前判定',cNow,cDetail)+b('变化条件','',nextC(p)))}
@@ -121,7 +121,7 @@ function putCosts(r){
 }
 const qtyByTrades=ts=>ts.reduce((a,t)=>a+Math.abs(t.quantity),0);
 function moCard(r){const pi=r.put||{},p=r.snapshot,targets=Object.entries(r.mo_target||{}),sum=qty(r.mo_target),held=qty(r.before_state?.options||PACK.state.options),code=pi.code,q=p.options[code],cur=projectExpected(r)?.coverage;
- return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div><div class="model-meta">${targets.map(([k,n])=>esc(k)+' × '+n).join('<br>')||'空仓'}</div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 75%','隐波 &lt;30% 才新增；旧约剩余≤10天换约。')}${b('买入门槛','',moGate(r))}${b('现状',`调整前 ${held} → 操作后目标 ${sum} 张`,q?`Delta ${n(q.delta,4)}${r.delta_kind==='official'?'':'（估算）'} · 目标覆盖 ${pct(cur)}`:esc(pi.reason||'IC 空仓，不新增 Put'))}${putCosts(r)}${b('下次变化','',q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%；缺数不补造')}</div></section>`;
+ return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 75%','隐波 &lt;30% 才新增；旧约剩余≤10天换约。')}${b('买入门槛','',moGate(r))}${b('现状',`调整前 ${held} → 操作后目标 ${sum} 张`,q?`Delta ${n(q.delta,4)}${r.delta_kind==='official'?'':'（估算）'} · 目标覆盖 ${pct(cur)}`:esc(pi.reason||'IC 空仓，不新增 Put'))}${putCosts(r)}${b('下次变化','',q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%；缺数不补造')}</div></section>`;
 }
 function orderTable(r,phase){
  const trades=r.trades||[],before=r.before_state||PACK.state;let positions={future:{...(before.futures||{})},option:{...(before.options||{})}};
