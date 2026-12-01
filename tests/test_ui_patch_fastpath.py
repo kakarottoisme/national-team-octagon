@@ -9,6 +9,10 @@ class QuickPath(unittest.TestCase):
         for path in ['index.html','dashboard.html','dashboard-shell.css','tests/test_chart_readout.py','docs/DESIGN.md','AGENTS.md']:
             self.assertTrue(q.allowed(path),path)
 
+    def test_documentation_only_does_not_run_page_tests(self):
+        self.assertEqual(q.select_tests(['AGENTS.md','docs/DESIGN.md']),[])
+        self.assertNotEqual(q.select_tests(['AGENTS.md','index.html']),[])
+
     def test_related_tests_only_for_page_change(self):
         selected=q.select_tests(['index.html'])
         self.assertIn('tests.test_chart_readout',selected)

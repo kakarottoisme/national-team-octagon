@@ -49,6 +49,11 @@ def changed_paths(base):
 
 
 def select_tests(paths):
+    # Documentation-only changes cannot affect rendered pages or strategy state.
+    # Do not rerun page/model suites solely to publish execution instructions.
+    if all(p in {'AGENTS.md','BACKEND.md','AUTOMATION.md'} or
+           (p.startswith('docs/') and p.endswith('.md')) for p in paths):
+        return []
     modules=list(COMMON)
     for p in paths:
         modules.extend(PAGE_TESTS.get(p,[]))
