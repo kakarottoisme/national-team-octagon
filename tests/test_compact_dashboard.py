@@ -19,7 +19,7 @@ class CompactDashboard(unittest.TestCase):
    for script in parser.scripts:
     r=subprocess.run(['node','--check','-'],input=script,text=True,capture_output=True)
     self.assertEqual(r.returncode,0,name+': '+r.stderr)
-  panel=(ROOT/'ic_mo_panel.js').read_text();html=(ROOT/'futures-preview.html').read_text();self.assertNotIn(panel,html);self.assertIn('src="ic_mo_panel.js?v=restore-strategy-rules-20261202"',html)
+  panel=(ROOT/'ic_mo_panel.js').read_text();html=(ROOT/'futures-preview.html').read_text();self.assertNotIn(panel,html);self.assertIn('src="ic_mo_panel.js?v=history-tabs-20261202"',html)
  def test_chart_legend_separated_from_axis_units(self):
   future=(ROOT/'futures-preview.html').read_text()
   self.assertEqual(future.count("legend:{type:'scroll',top:0,left:12,right:12"),2)

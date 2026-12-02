@@ -202,27 +202,65 @@ function expected(r){
  const amount=type==='IC'?money(displayedMargin(rows)):`${money(sum(rows,'value'))} <small>（Delta ${pct(e.coverage)}）</small>`;
  return `<section class="model icmo-model simulation-pane"><header class="model-h"><div class="model-total"><span class="k">${type==='IC'?'IC持仓':'MO Put持仓'}</span><b>${count}</b><small>${type==='IC'?'手':'张'}</small></div><div class="model-meta"><span>${codes}</span></div></header><div class="kpis simulation-kpis">${k('持仓均价',rows.length===1?n(rows[0].average,2):rows.length?'分合约':'—')}${k('最新价',rows.length===1?n(rows[0].mark,2):rows.length?'分合约':'—')}${k('持仓损益',money(sum(rows,'unrealized')))}${k(type==='IC'?'保证金（12%）':'期权市值',amount)}</div><div class="simulation-batches"><h4><span>持仓批次</span></h4><div class="tbx"><table class="wrap-cells"><thead><tr><th>合约</th><th>开仓时间</th><th>数量</th><th>开仓价</th></tr></thead><tbody>${bs.join('')||'<tr><td colspan="4"><span>空仓</span></td></tr>'}</tbody></table></div></div></section>`;
  };
- return `<div class="sec"><h2>当前持仓</h2><span class="side">${esc(date)}${time?' · '+esc(time):''}</span><div class="section-actions"><button onclick="window.icmoOpenHistory()">查看变仓记录</button></div></div><section class="panel current-signal simulation-position"><div class="icmo-strategies">${pane('IC',e.ic||[])}${pane('MO',e.mo||[])}</div></section>`;
+ return `<div class="sec"><h2>当前持仓</h2><span class="side">${esc(date)}${time?' · '+esc(time):''}</span><div class="section-actions"><button onclick="window.icmoOpenHistory()">查看持仓历史</button></div></div><section class="panel current-signal simulation-position"><div class="icmo-strategies">${pane('IC',e.ic||[])}${pane('MO',e.mo||[])}</div></section>`;
 }
 function phaseName(p){return ({backtest_close:'历史收盘代理',history_rebase:'新规则历史承接',preview:'盘中执行',open_correction:'次日开盘校准',close_mark:'收盘估值/结算',close:'收盘参考',legacy:'旧研究记录',expiry:'到期现金结算'})[p]||p;}
-function history(){
- if(PACK.history_refresh){versionedHistory();return;}
- const events=[...(PACK.simulation_legacy_history||PACK.history||[]).map(x=>({...x,phase:'legacy'})),...(PACK.simulation?.events||[])];
- const trades=events.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:t.phase||d.phase,asof:t.asof||d.asof||t.date}))).reverse();
- document.getElementById('expectedHistoryBody').innerHTML=`<p>IC与MO变仓记录 · 盘中执行与开盘校准</p><div class="tbx"><table class="wrap-cells"><thead><tr><th>时间</th><th>执行阶段</th><th>品种 / 合约</th><th>操作数量</th><th>参考价</th><th>费用</th></tr></thead><tbody>${trades.map(t=>`<tr><td>${esc(t.asof.replace('T',' ').slice(0,19))}</td><td>${esc(phaseName(t.phase))}</td><td>${t.asset==='future'?'IC':'MO'}<br>${esc(t.code)}</td><td>${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}</td><td>${n(t.price,2)}</td><td>${n(t.fee)}</td></tr>`).join('')||'<tr><td colspan="6">暂无变仓</td></tr>'}</tbody></table></div>`;
+// Current-rule archive only. Each history view owns its page and date selection.
+let HISTORY=null,HISTORY_KEY='',HISTORY_LOADING=null,HISTORY_ROWS=[],HISTORY_TRADES=[];
+const HISTORY_SIZE=100,HISTORY_VIEW={tab:'trades',daily:0,trades:0,date:''};
+function history(){return versionedHistory();}
+function historyPager(tab,count){
+ const total=Math.max(1,Math.ceil(count/HISTORY_SIZE)),page=HISTORY_VIEW[tab];
+ return `<nav class="section-actions history-pager" aria-label="${tab==='daily'?'逐日净资产与持仓':'变仓记录'}分页"><button id="historyPrev" type="button" onclick="window.icmoHistoryPage('${tab}',${page-1})" ${page===0?'disabled':''}><span>上一页</span></button><label for="historyPageSelect"><span>页码</span><select id="historyPageSelect" aria-label="${tab==='daily'?'逐日':'变仓'}页码" onchange="window.icmoHistoryPage('${tab}',Number(this.value))">${Array.from({length:total},(_,i)=>`<option value="${i}" ${i===page?'selected':''}>第 ${i+1}/${total}页</option>`).join('')}</select></label><button id="historyNext" type="button" onclick="window.icmoHistoryPage('${tab}',${page+1})" ${page+1>=total?'disabled':''}><span>下一页</span></button></nav>`;
 }
-let HISTORY=null,HISTORY_KEY='';
-async function versionedHistory(version='new',page=0,dayPage=0){
- const h=PACK.history_refresh,key=version==='new'?h.path:h.old_path;
- const body=document.getElementById('expectedHistoryBody');
- if(!HISTORY||HISTORY_KEY!==key){
-  body.innerHTML='<p>读取已归档的新规则历史…</p>';
-  try{HISTORY=await window.readJSON(key+'?v='+encodeURIComponent(h.generated_at));HISTORY_KEY=key;}catch(e){body.innerHTML='<p>历史读取失败，未用旧结果替代新规则</p>';return;}
+function renderHistory(){
+ const body=document.getElementById('expectedHistoryBody'),daily=HISTORY_VIEW.tab==='daily';
+ const tab=HISTORY_VIEW.tab,rows=daily?HISTORY_ROWS:HISTORY_TRADES,total=Math.max(1,Math.ceil(rows.length/HISTORY_SIZE));
+ HISTORY_VIEW[tab]=Math.max(0,Math.min(total-1,HISTORY_VIEW[tab]));
+ const page=HISTORY_VIEW[tab],slice=rows.slice(page*HISTORY_SIZE,(page+1)*HISTORY_SIZE),m=HISTORY.metrics||{};
+ const holdings=p=>esc(Object.entries(p||{}).map(([code,count])=>code+' × '+count).join('；')||'空仓');
+ const head=daily?['日期','净资产','IC','MO Put','近ATM隐波']:['日期','口径','合约','操作数量','参考价','费用'];
+ const cells=daily?slice.map(x=>`<tr data-date="${esc(x.date)}" ${x.date===HISTORY_VIEW.date?'class="history-selected"':''}><td><span>${esc(x.date)}</span></td><td><span>${money(x.equity)}</span></td><td><span>${holdings(x.futures)}</span></td><td><span>${holdings(x.options)}</span></td><td><span>${pct(x.atm_iv?.value)}</span></td></tr>`).join(''):slice.map(t=>`<tr><td><span>${esc(t.date)}</span></td><td><span>${t.phase==='backtest_close'?'收盘代理':'盘中执行'}</span></td><td><span>${esc(t.code)}</span></td><td><span>${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}</span></td><td><span>${n(t.price,2)}</span></td><td><span>${n(t.fee)}</span></td></tr>`).join('');
+ body.innerHTML=`<div class="section-actions history-tabs" role="tablist" aria-label="持仓历史视图"><button id="historyDailyTab" type="button" role="tab" aria-selected="${daily}" aria-controls="historyPanel" tabindex="${daily?0:-1}" onclick="window.icmoHistoryTab('daily')"><span>逐日净资产与持仓</span></button><button id="historyTradesTab" type="button" role="tab" aria-selected="${!daily}" aria-controls="historyPanel" tabindex="${daily?-1:0}" onclick="window.icmoHistoryTab('trades')"><span>变仓记录</span></button></div><p class="history-meta">当前规则 · ${esc(HISTORY_ROWS.at(-1)?.date||'—')}—${esc(HISTORY_ROWS[0]?.date||'—')} · ${HISTORY_ROWS.length}日</p><p class="history-meta">期末净资产 ${money(m.terminal_equity)} · 年化 ${pct(m.cagr)} · 最大回撤 ${pct(m.mdd)} · 夏普 ${n(m.sharpe,3)} · 卡玛 ${n(m.calmar,3)}</p><section id="historyPanel" role="tabpanel" aria-labelledby="${daily?'historyDailyTab':'historyTradesTab'}">${daily?`<div class="section-actions history-date"><label for="historyDateSelect"><span>查看日期</span><select id="historyDateSelect" aria-label="查看逐日日期" onchange="window.icmoHistoryDate(this.value)"><option value="">选择日期跳转</option>${HISTORY_ROWS.map(x=>`<option value="${esc(x.date)}" ${x.date===HISTORY_VIEW.date?'selected':''}>${esc(x.date)}</option>`).join('')}</select></label></div>`:''}<p class="history-count" role="status">${daily?'逐日记录':'变仓记录'} ${rows.length}${daily?'日':'笔'} · 第 ${page+1}/${total}页</p>${historyPager(tab,rows.length)}<div class="tbx history-table"><table class="wrap-cells" aria-label="${daily?'逐日净资产与持仓':'变仓记录'}"><thead><tr>${head.map(x=>`<th><span>${x}</span></th>`).join('')}</tr></thead><tbody>${cells||`<tr><td colspan="${head.length}"><span>${daily?'暂无逐日数据':'暂无变仓记录'}</span></td></tr>`}</tbody></table></div></section>`;
+}
+async function versionedHistory(){
+ const body=document.getElementById('expectedHistoryBody'),h=PACK?.history_refresh;
+ if(!h?.path){body.innerHTML='<p>当前规则历史尚未就绪</p>';return;}
+ const key=h.path+'?v='+encodeURIComponent(h.generated_at);
+ if(HISTORY_KEY!==key){
+  body.innerHTML='<p>读取当前规则历史…</p>';
+  if(!HISTORY_LOADING||HISTORY_LOADING.key!==key){
+   const promise=window.readJSON(key).then(data=>{if(!Array.isArray(data.rows)||data.rule_version!==PACK.rule_version)throw Error('invalid current-rule history');return data;});
+   HISTORY_LOADING={key,promise};
+  }
+  const loading=HISTORY_LOADING;
+  try{
+   const data=await loading.promise;if(HISTORY_LOADING!==loading)return;
+   HISTORY=data;HISTORY_KEY=key;
+   const ascending=[...HISTORY.rows].sort((a,b)=>a.date.localeCompare(b.date));
+   HISTORY_ROWS=ascending.slice().reverse();HISTORY_TRADES=ascending.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:d.phase,date:t.date||d.date}))).reverse();
+  }catch(e){body.innerHTML='<p>当前规则历史读取失败</p><button type="button" onclick="window.icmoHistory()"><span>重试</span></button>';return;}
+  finally{if(HISTORY_LOADING===loading)HISTORY_LOADING=null;}
  }
- const rows=[...HISTORY.rows].sort((a,b)=>a.date.localeCompare(b.date));const all=rows.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:d.phase,asof:d.date,iv:d.atm_iv?.value}))).reverse();const size=100,total=Math.max(1,Math.ceil(all.length/size));page=Math.max(0,Math.min(total-1,page));const dayTotal=Math.ceil(rows.length/100);dayPage=Math.max(0,Math.min(dayTotal-1,dayPage));const m=HISTORY.metrics;
- body.innerHTML=`<div class="section-actions"><button onclick="window.icmoHistory('new',0)">${version==='new'?'当前 · ':''}新规则IV30</button><button onclick="window.icmoHistory('old',0)">${version==='old'?'当前 · ':''}旧规则无门槛</button></div><p>${h.start}—${h.end} · ${rows.length}日</p><p>期末净资产 ${money(m.terminal_equity)} · 年化 ${pct(m.cagr)} · 最大回撤 ${pct(m.mdd)} · 夏普 ${n(m.sharpe,3)} · 卡玛 ${n(m.calmar,3)}</p><details><summary>查看逐日净资产与持仓</summary><div class="tbx"><table class="wrap-cells"><thead><tr><th>日期</th><th>净资产</th><th>IC</th><th>MO Put</th><th>近ATM隐波</th></tr></thead><tbody>${rows.slice().reverse().slice(dayPage*100,(dayPage+1)*100).map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.equity)}</td><td>${esc(Object.entries(x.futures).map(([k,n])=>k+' × '+n).join('；')||'空仓')}</td><td>${esc(Object.entries(x.options).map(([k,n])=>k+' × '+n).join('；')||'空仓')}</td><td>${pct(x.atm_iv?.value)}</td></tr>`).join('')}</tbody></table></div><p>逐日历史第 ${dayPage+1}/${dayTotal}页</p><div class="section-actions"><button onclick="window.icmoHistory('${version}',${page},${dayPage-1})" ${dayPage===0?'disabled':''}>较新日期</button><button onclick="window.icmoHistory('${version}',${page},${dayPage+1})" ${dayPage+1===dayTotal?'disabled':''}>较早日期</button></div></details><p>变仓记录 ${all.length}笔 · 第 ${page+1}/${total}页</p><div class="tbx"><table class="wrap-cells"><thead><tr><th>日期</th><th>口径</th><th>合约</th><th>操作数量</th><th>参考价</th><th>费用</th></tr></thead><tbody>${all.slice(page*size,(page+1)*size).map(t=>`<tr><td>${esc(t.date)}</td><td>${t.phase==='backtest_close'?'收盘代理':'盘中执行'}</td><td>${esc(t.code)}</td><td>${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}</td><td>${n(t.price,2)}</td><td>${n(t.fee)}</td></tr>`).join('')}</tbody></table></div><div class="section-actions"><button onclick="window.icmoHistory('${version}',${page-1})" ${page===0?'disabled':''}>上一页</button><button onclick="window.icmoHistory('${version}',${page+1})" ${page+1===total?'disabled':''}>下一页</button></div>`;
+ renderHistory();
 }
 window.icmoHistory=versionedHistory;
+window.icmoHistoryTab=tab=>{
+ if(!['daily','trades'].includes(tab)||!HISTORY)return;
+ HISTORY_VIEW.tab=tab;renderHistory();document.getElementById(tab==='daily'?'historyDailyTab':'historyTradesTab')?.focus?.();document.getElementById('expectedHistoryBody').scrollTop=0;
+};
+window.icmoHistoryPage=(tab,page)=>{
+ if(tab!==HISTORY_VIEW.tab||!Number.isInteger(page)||!HISTORY)return;
+ HISTORY_VIEW[tab]=page;if(tab==='daily')HISTORY_VIEW.date='';renderHistory();document.getElementById('historyPageSelect')?.focus?.();document.getElementById('expectedHistoryBody').scrollTop=0;
+};
+window.icmoHistoryDate=date=>{
+ const index=HISTORY_ROWS.findIndex(x=>x.date===date);if(index<0)return;
+ HISTORY_VIEW.date=date;HISTORY_VIEW.daily=Math.floor(index/HISTORY_SIZE);HISTORY_VIEW.tab='daily';renderHistory();document.getElementById('historyDateSelect')?.focus?.();document.querySelector?.('#historyPanel tr.history-selected')?.scrollIntoView({block:'nearest'});
+};
+document.addEventListener?.('keydown',event=>{
+ if(!['historyDailyTab','historyTradesTab'].includes(event.target.id)||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+ event.preventDefault();window.icmoHistoryTab(event.key==='Home'?'daily':event.key==='End'?'trades':HISTORY_VIEW.tab==='daily'?'trades':'daily');
+});
 window.icmoOpenHistory=()=>{window.uiPanel.open('expectedHistory');history();};
 function render(){
  if(!PACK)return;
