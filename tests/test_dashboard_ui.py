@@ -157,6 +157,17 @@ class DashboardContract(unittest.TestCase):
         self.assertIn("--type-sec-meta:13px", css)
         self.assertIn("--type-ctrl-h:36px", css)
 
+    def test_calendar_compact_legend_in_summary(self):
+        source = self.sources['index.html']
+        self.assertNotIn('涨跌幅见格内', source)
+        self.assertIn('.calendar-card{padding:12px;gap:6px;align-self:start}', source)
+        self.assertIn('slots=Math.ceil((offset+count)/7)*7', source)
+        self.assertNotIn('for(let i=0;i<42;i++)', source)
+        calendar = source.split('function renderCalendar(cur,follow=false){',1)[1].split('function table(cur)',1)[0]
+        self.assertIn("document.getElementById('calendarSummary').innerHTML=", calendar)
+        self.assertIn("+'<div class=\"calendar-scale\"", calendar)
+        self.assertIn('成交额热度：浅色少、深色多', calendar)
+
     def test_funds_calendar_selects_shared_date_and_preserves_history(self):
         source = self.sources['index.html']
         self.assertIn('id="calendarDays"', source)

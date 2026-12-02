@@ -271,7 +271,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 /* Calendar is the first card; history summary spans the entire grid. */
 #g>.c.sum{grid-column:1/-1}
 .ui-page[data-ui-view="funds"] .c.sum .t{min-height:0}
-.calendar-card{padding:12px;gap:8px}
+.calendar-card{padding:12px;gap:6px;align-self:start}
 .calendar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .calendar-head .nm{font-weight:600;color:var(--ink)}
 .calendar-date{font-size:12px;color:var(--muted)}
@@ -285,10 +285,9 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 .ui-page button.calendar-day:disabled{opacity:1;color:#a1a8b2;background:#fafbfc;cursor:default}
 .ui-page button.calendar-day[aria-pressed="true"]{border:2px solid var(--accent);background:var(--heat);color:var(--ink);font-weight:600}
 .ui-page button.calendar-day:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--accent)}
-.calendar-scale{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);flex-wrap:wrap}
-.calendar-scale i{width:40px;height:7px;border-radius:3px;background:linear-gradient(90deg,#f4f7fc,#b2c8e3)}
-.calendar-scale span:last-child{margin-left:auto}
-.calendar-summary{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;border-top:1px solid var(--line-2);padding-top:8px;margin-top:auto}
+.calendar-summary .calendar-scale{display:flex;flex-direction:row;align-items:center;align-self:end;gap:4px;min-height:22px;margin:0;white-space:nowrap;font-size:10px;color:var(--muted)}
+.calendar-summary .calendar-scale i{display:block;flex:0 0 40px;height:5px;border-radius:3px;background:linear-gradient(90deg,#f4f7fc,#b2c8e3)}
+.calendar-summary{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;border-top:1px solid var(--line-2);padding-top:6px;margin-top:0}
 .calendar-summary>div{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:11px;color:var(--muted)}
 .calendar-summary b{font-size:13px;color:var(--ink);font-weight:500;white-space:nowrap}
 /* Compact tooltip rows; appended to body, not clipped by chart/card overflow. */
@@ -322,7 +321,6 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
   <div class="calendar-tools"><button type="button" id="calendarPrev" aria-label="上个月"><span>‹</span></button><select id="calendarMonth" aria-label="日历月份"></select><button type="button" id="calendarNext" aria-label="下个月"><span>›</span></button></div>
   <div class="calendar-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
   <div class="calendar-days" id="calendarDays" role="group" aria-label="选择交易日期"></div>
-  <div class="calendar-scale"><span>成交额</span><span>少</span><i></i><span>多</span><span>涨跌幅见格内</span></div>
   <div class="calendar-summary" id="calendarSummary" aria-live="polite"></div>
  </section>
 </div>
@@ -609,13 +607,13 @@ function renderCalendar(cur,follow=false){
  if(!calendarMonth)return;
  const [year,month]=calendarMonth.split('-').map(Number),offset=(new Date(year,month-1,1).getDay()+6)%7,count=new Date(year,month,0).getDate();
  const max=Math.max(0,...dates.map(d=>uiNumber(H[d]?.['总成交额'])??0));
- for(let i=0;i<42;i++){
+ for(let i=0,slots=Math.ceil((offset+count)/7)*7;i<slots;i++){
   const day=i-offset+1;if(day<1||day>count){box.insertAdjacentHTML('beforeend','<span aria-hidden="true"></span>');continue}
   const date=calendarMonth+'-'+String(day).padStart(2,'0'),h=H[date],value=uiNumber(h?.['总成交额']),pct=uiNumber(h?.['上证涨跌幅']),label=pct==null?'':(pct>0?'+':'')+pct.toFixed(2)+'%';
   const b=document.createElement('button');b.type='button';b.className='calendar-day';b.dataset.date=date;b.disabled=!h;b.style.setProperty('--heat',heatColor(value,max));b.setAttribute('aria-pressed',String(date===cur));b.setAttribute('aria-label',date+(h?' · 成交额合计 '+pointNumber(value,2,' 亿')+' · 上证涨跌幅 '+pointNumber(pct,2,'%'):' · 无数据'));b.title=b.getAttribute('aria-label');b.innerHTML='<span>'+day+'</span><span class="day-pct">'+uiEsc(label)+'</span>';b.onclick=()=>chooseCalendarDate(date);box.appendChild(b);
  }
  const h=H[cur]||{},rows=[['成交额合计',pointNumber(h['总成交额'],2,' 亿')],['上证'+(cur===TODAY&&marketState()!=='休市（已收盘）'?'现值':'收盘'),pointNumber(h['上证收盘'],2,' 点')],['上证涨跌幅',pointNumber(h['上证涨跌幅'],2,'%')]];
- document.getElementById('calendarSummary').innerHTML=rows.map(([name,value])=>'<div><span>'+name+'</span><b>'+uiEsc(value)+'</b></div>').join('');
+ document.getElementById('calendarSummary').innerHTML=rows.map(([name,value])=>'<div><span>'+name+'</span><b>'+uiEsc(value)+'</b></div>').join('')+'<div class="calendar-scale" aria-label="成交额热度：浅色少、深色多"><span>成交额</span><span>少</span><i aria-hidden="true"></i><span>多</span></div>';
 }
 function table(cur){renderCalendar(cur,calendarCurrentDate!==cur);kpi(cur)}
 function moveCalendarMonth(step){const months=calendarMonths(Object.keys(H).sort()),next=months[months.indexOf(calendarMonth)+step];if(next){calendarMonth=next;renderCalendar(calendarCurrentDate)}}
