@@ -22,6 +22,10 @@ from index_quotes import INDEX_UNIVERSE
 ROOT=Path(__file__).resolve().parent
 
 
+class ArchiveSnapshotUnavailable(ValueError):
+    """No complete preserved candidate; not a failure of an existing valid archive."""
+
+
 def positive(value):
     if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or value<=0:
         raise ValueError('Invalid price or previous close')
@@ -109,7 +113,7 @@ def from_git(root, date):
             return summary,minutes
         except (ValueError,TypeError,KeyError,OverflowError):
             continue
-    raise ValueError('没有可验证的当日完整Git收盘快照，未补档；缺点不补0、不借用其他日期')
+    raise ArchiveSnapshotUnavailable('没有可验证的当日完整Git收盘快照，未补档；缺点不补0、不借用其他日期')
 
 
 def prior_archive_time(root, date):
@@ -125,7 +129,12 @@ def latest_revision(root, date, summary, minutes):
     """Read-only newer valid snapshot check; no source call and no fabricated times."""
     prior=minutes.get('archive_observed_at') or minutes.get('archive_provenance',{}).get('snapshot_updated') or prior_archive_time(root,date)
     if not prior:return None
-    candidate,packet=from_git(root,date)
+    try:
+        candidate,packet=from_git(root,date)
+    except ArchiveSnapshotUnavailable:
+        # Caller validates the stored pair separately. A missing optional newer
+        # snapshot must not mark that valid pair as missing or trigger a rewrite.
+        return None
     newer=dt.datetime.fromisoformat(packet['archive_observed_at']).replace(tzinfo=None)
     older=dt.datetime.fromisoformat(prior).replace(tzinfo=None)
     from archive import observation_values

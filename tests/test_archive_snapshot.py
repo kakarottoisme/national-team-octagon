@@ -103,6 +103,29 @@ class RestoreSnapshot(unittest.TestCase):
             summary,minutes=r.from_git('/tmp','2026-11-20')
             self.assertEqual(summary,valid['estimates']);self.assertEqual(minutes['archive_provenance']['source_commit'],'good')
 
+    def test_missing_optional_newer_snapshot_preserves_valid_existing_pair(self):
+        summary,minutes=r.build(self.sample(),'2026-11-20',{'source_url':'https://example.com/preserved'})
+        minutes['archive_observed_at']='2026-11-20T15:02:00+08:00'
+        before=copy.deepcopy((summary,minutes))
+        with patch.object(r,'from_git',side_effect=r.ArchiveSnapshotUnavailable('no complete candidate')):
+            self.assertIsNone(r.latest_revision('/tmp','2026-11-20',summary,minutes))
+        self.assertEqual((summary,minutes),before)
+
+    def test_revision_lookup_does_not_hide_auth_transport_or_schema_error(self):
+        summary,minutes=r.build(self.sample(),'2026-11-20',{'source_url':'https://example.com/preserved'})
+        minutes['archive_observed_at']='2026-11-20T15:02:00+08:00'
+        for error in (ValueError('schema error'),RuntimeError('transport unconfirmed')):
+            with patch.object(r,'from_git',side_effect=error):
+                with self.assertRaises(type(error)):r.latest_revision('/tmp','2026-11-20',summary,minutes)
+
+    def test_missing_required_snapshot_still_rejects_recovery(self):
+        def fake(cmd,**kw):
+            if cmd[3]=='rev-parse':return b'false\n'
+            if cmd[3]=='log':return b''
+            raise AssertionError(cmd)
+        with patch.object(r.subprocess,'check_output',side_effect=fake):
+            with self.assertRaises(r.ArchiveSnapshotUnavailable):r.from_git('/tmp','2026-11-20')
+
     def test_source_retry_crossing_close_window_stops_quote_requests(self):
         import archive
         from urllib.error import URLError
