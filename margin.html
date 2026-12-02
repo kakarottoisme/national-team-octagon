@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="dashboard-tabs.js?v=cleanup-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 申赎两融</title>
+<script src="dashboard-tabs.js?v=design-audit-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 申赎两融</title>
 <script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js'"></script>
 <script>/* Shared safe primitives: no data assumptions or account mutations. */
 window.uiEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -216,9 +216,7 @@ const main=document.querySelector('main');main.id=main.id||'mainContent';main.ta
 const skip=document.createElement('a');skip.href='#'+main.id;skip.className='skip-link';skip.textContent='跳到主要内容';document.body.prepend(skip);
 const status=document.getElementById('st');if(status){status.setAttribute('role','status');status.setAttribute('aria-live','polite')}
 function update(){syncPressed();document.querySelectorAll('.tbx').forEach(el=>{el.tabIndex=0;el.setAttribute('role','region');el.setAttribute('aria-label','数据明细，可横向滚动');if(!el.previousElementSibling?.classList.contains('scroll-hint')){const hint=document.createElement('div');hint.className='scroll-hint';hint.textContent='左右滑动查看全部列';el.before(hint)}});document.querySelectorAll('.ch').forEach(el=>{el.setAttribute('role','img');el.setAttribute('aria-label','数据走势图；精确值请使用日期选择与明细')})}
-const observedCharts=new WeakSet();const chartResize=new ResizeObserver(entries=>{for(const {target} of entries){const c=window.echarts?.getInstanceByDom(target);if(c&&target.clientWidth>0)requestAnimationFrame(()=>c.resize({width:target.clientWidth,height:target.clientHeight}));}});
-function observeCharts(){document.querySelectorAll('.ch,#curveN,#curveR,.spark-card>div:last-child').forEach(el=>{if(!observedCharts.has(el)){observedCharts.add(el);chartResize.observe(el)}})}
-update();observeCharts();new MutationObserver(()=>{update();observeCharts()}).observe(main,{childList:true,subtree:true});
+window.dashboardObserveContent(main,update);
 if(!window.echarts)pageNotice('图表组件未加载，图形暂不可用；文字和表格仍可阅读。请联网刷新。');
 })();</script><script>
 /* ===== Exact benchmark mapping; index display never changes share-flow calculations ===== */

@@ -96,12 +96,16 @@
  font-weight:400;color:var(--muted);white-space:normal;overflow:visible;
 }
 .ui-page .top .ctl{min-width:0;height:var(--shell-ctl-h);flex-wrap:nowrap;align-items:center;overflow:hidden}
+.ui-page .top .ctl button{font-size:var(--type-ctrl-size);line-height:var(--type-ctrl-lh);font-weight:500}
+.ui-page .panel-head .t{font-size:var(--type-sec-title);line-height:var(--type-sec-title-lh);font-weight:600}
 .ui-page .top .nav-row{
  display:block;box-sizing:border-box;height:var(--shell-nav-h);min-height:var(--shell-nav-h);max-height:var(--shell-nav-h);
  padding-top:0;padding-bottom:12px;overflow:hidden;
 }
 .ui-page .view-tabs{height:54px;box-sizing:border-box}
-.ui-page .view-tab{height:44px;max-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-page .view-tab{height:44px;max-height:44px;font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-page .view-tab[aria-current="page"]{font-weight:600}
+.ui-page .scroll-hint[hidden]{display:none}
 /* Shared navigation icon contract: every view uses the same size and breakpoint. */
 .ui-page .view-tab{gap:6px}
 .ui-page .view-tab svg{display:none;width:16px;height:16px;flex:none}

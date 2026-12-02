@@ -39,6 +39,6 @@ console.log('unified same row structure, both true times, two asset suggestions,
   self.assertIn('.signal-advice-lines{padding:0 16px 12px;display:grid;gap:8px}',page)
   self.assertNotIn('.signal-advice-table',page)
   self.assertIn('overflow-wrap:anywhere;font-size:var(--type-body)',page)
-  self.assertIn('ic_mo_panel.js?v=advice-lines-20261202',page)
-  self.assertIn("'futures-preview.html':'advice-lines-20261202'",(ROOT/'dashboard.html').read_text())
+  self.assertIn('ic_mo_panel.js?v=restore-strategy-rules-20261202',page)
+  self.assertIn("'futures-preview.html':'design-audit-20261202'",(ROOT/'dashboard.html').read_text())
 if __name__=='__main__':unittest.main()

@@ -35,4 +35,19 @@ const addEventListener=(k,f)=>listeners[k]=f,setTimeout=(f,ms)=>{timers.push({f,
   self.assertIn('Promise.all([loadHist(),loadBaseline(),loadLive()])',text)
   self.assertNotIn('await Promise.all(candidates.map',text)
   tabs=(ROOT/'dashboard-tabs.js').read_text();self.assertNotIn('#tb tr',tabs);self.assertNotIn('14000',tabs)
+ def test_content_observer_filters_canvas_and_only_resizes_changes(self):
+  src=(ROOT/'dashboard-tabs.js').read_text();code=src[src.index('  window.dashboardObserveContent='):src.index('  const early=')]
+  stub=r'''const assert=require('assert'),window={echarts:{getInstanceByDom:()=>chart}},listeners={},queue=[];let callback,resizeCallback,updates=0,resizes=0;const addEventListener=(k,f)=>listeners[k]=f,requestAnimationFrame=f=>queue.push(f);class MutationObserver{constructor(f){callback=f}observe(){}disconnect(){}}class ResizeObserver{constructor(f){resizeCallback=f}observe(){}disconnect(){}}const hint={classList:{contains:()=>true},hidden:false};const table={previousElementSibling:hint,scrollWidth:100,clientWidth:100},target={clientWidth:100,clientHeight:100},chart={getWidth:()=>100,getHeight:()=>100,resize(){resizes++}},main={querySelectorAll:s=>s==='.tbx'?[table]:[]};'''
+  checks=r'''window.dashboardObserveContent(main,()=>updates++);queue.shift()();assert.equal(updates,1);assert.equal(hint.hidden,true);callback([{target:{closest:()=>({})}}]);assert.equal(queue.length,0);callback([{target:{closest:()=>null}}]);callback([{target:{closest:()=>null}}]);assert.equal(queue.length,1);queue.shift()();assert.equal(updates,2);resizeCallback([{target}]);assert.equal(resizes,0);target.clientWidth=120;table.scrollWidth=200;resizeCallback([{target}]);assert.equal(resizes,1);assert.equal(hint.hidden,false);'''
+  self.node(stub+code+checks)
+ def test_market_refresh_skips_unchanged_rebuild_and_date_lookup_equivalence(self):
+  src=(ROOT/'market-cycle.html').read_text();self.assertIn('if(unchanged){renderStatus(DATA.markets[market]);return}',src)
+  self.assertNotIn('all.findIndex(x=>x.date===r.date)',src)
+  self.assertIn('const i=dateIndices.get(r.date)',src)
+  self.node(r'''const assert=require('assert'),all=Array.from({length:500},(_,i)=>({date:'day'+i,close:100+Math.sin(i)*10})),rows=all.slice(-252),map=new Map(all.map((r,i)=>[r.date,i]));for(const n of [20,50,200]){const old=rows.map(r=>{const i=all.findIndex(x=>x.date===r.date);return i>=n-1?all.slice(i-n+1,i+1).reduce((s,r)=>s+r.close,0)/n:null}),next=rows.map(r=>{const i=map.get(r.date);return i>=n-1?all.slice(i-n+1,i+1).reduce((s,r)=>s+r.close,0)/n:null});assert.deepStrictEqual(old,next)}''')
+ def test_shared_type_and_observer_entry_all_pages(self):
+  css=(ROOT/'dashboard-shell.css').read_text();self.assertIn('font-size:14px;line-height:20px;font-weight:500',css);self.assertIn('.scroll-hint[hidden]{display:none}',css)
+  for page in ('index.html','margin.html','futures-preview.html','risk-preview.html'):
+   src=(ROOT/page).read_text();self.assertIn('window.dashboardObserveContent(main,update)',src);self.assertNotIn('new MutationObserver(()=>{update();observeCharts()})',src)
+  text=(ROOT/'market-cycle.html').read_text();self.assertGreater(text.rfind('dashboard-shell.css'),text.index('</style>'))
 if __name__=='__main__':unittest.main()
