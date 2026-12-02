@@ -27,7 +27,7 @@ seedFundsSkeleton(new Date(2027,1,2));assert.equal((els.calendarDays.innerHTML.m
   self.assertNotIn('seedFundsSkeleton(',refresh);self.assertNotIn("classList.add('funds-loading')",refresh)
   self.assertNotIn('charts[i].clear()',refresh)
   self.assertIn("classList.remove('funds-loading')",refresh)
-  self.assertIn("'index.html':'design-audit-20261202'",(ROOT/'dashboard.html').read_text())
+  self.assertIn("'index.html':'individual-axis-20261202'",(ROOT/'dashboard.html').read_text())
  def test_baseline_load_never_renders_intermediate_history_and_summary_is_authoritative(self):
   s=(ROOT/'index.html').read_text()
   code=s[s.index('async function loadBaseline()'):s.index('function barIdx(')]
@@ -38,8 +38,8 @@ seedFundsSkeleton(new Date(2027,1,2));assert.equal((els.calendarDays.innerHTML.m
   refresh=s[s.index('async function refresh()'):s.index('/* Loading placeholders')]
   self.assertIn('const o={...LIVE.estimates}',refresh)
   self.assertNotIn("o['合计']=count?+sum.toFixed(2)",refresh)
-  self.assertIn('pctAxis,o[E[i][0]]',refresh)
-  self.assertIn('pctAxis,h[e[0]]',refresh)
+  self.assertIn('drawEtf(i,m,o[E[i][0]])',refresh)
+  self.assertIn('index_minutes:m.index_minutes},h[e[0]]',refresh)
   self.assertIn('const est=uiNumber(summaryValue)',s)
 
  def test_all_eight_cards_compressed_and_no_repeat_legend(self):

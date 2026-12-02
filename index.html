@@ -292,7 +292,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
     <div class="mstep"><i>3</i><b>同时点倍数</b> —— 今天热不热、比平时热多少。1 倍左右算平常，明显放大才叫活跃。</div>
     <div class="mstep"><i>4</i><b>已归档天数</b> —— 七组 ETF 分时完整保存了多少天。</div>
    </div>
-   <div class="mf"><div class="fn">大额分钟成交额</div><div class="fd"><span class="lf">成交是不是集中在「单分钟超过 1 亿」的那几分钟。</span>单分钟成交额 &gt; 1 亿的那些分钟，把它们的成交额加起来。阈值一改数字就变，所以这是阈值口径，不是总量口径。<em>≠ 大单，≠ 机构痕迹</em></div></div><div class="mf"><div class="fn">主动净买入（推算）</div><div class="fd"><span class="lf">方向：主动买更猛，还是主动卖更猛。</span>逐笔成交落在卖方报价（外盘）还是买方报价（内盘），据此推算主动买减主动卖。它只是方向线索，一二级套利与做市双边报价会稀释它。<em>≠ 资金净流入，≠ ETF 申赎，不含大宗与协议转让，不代表任何机构身份</em></div></div><div class="mf"><div class="fn">同时点倍数</div><div class="fd"><span class="lf">今天热不热、比平时热多少。</span>按固定成分合并当日成交额，除以前20个完整交易日的同一时刻合并成交额均值。1 倍左右算平常，明显放大才叫活跃；11:30 的半天不会直接拿去跟全天均额比。卡片说明只给出「合计额 ÷ 20 日同时点基准」，分子分母与倍数对应。<em>≠ 买卖力量对比，也不能说明是谁在成交</em></div></div><div class="mf"><div class="fn">已归档天数</div><div class="fd"><span class="lf">本地存档攒了几天，决定「历史对比」能看多长。</span>仅统计已保存且七组 ETF 分时完整的日期，1分钟或5分钟按各自完整时段核验。只有日成交额汇总或空分时文件的日期不计入。<em>不把日线回补覆盖天数当成分时归档天数</em></div></div><div class="mf"><div class="fn">尾盘占比</div><div class="fd"><span class="lf">收盘后才有：最后半小时成交是不是异常放大。</span>14:30–15:00 的成交额占全天多少，并与 20 日同一区间均值对照；盘中显示「—」，因为收盘前分母（全天）还没定。<em>≠ 尾盘抢筹或砸盘</em></div></div><div class="mf"><div class="fn">七组合计成交额</div><div class="fd"><span class="lf">不再是单独一张卡，现在是倍数卡的分子。</span>这 7 组 ETF 在二级市场一共成交了多少钱（截至所标时刻）。<em>≠ 申购赎回金额，≠ 资金净流入，≠ 机构买入量</em></div></div><div class="mf"><div class="fn">上证收盘</div><div class="fd"><span class="lf">大盘背景，放在热力日历的选中日摘要和下方通栏历史图中。</span>上证综指当日收盘点位与涨跌幅，与 ETF 名单没有对应关系。<em>不作为 ETF 资金判断的依据</em></div></div><div class="mf"><div class="fn">图内元素</div><div class="fd"><span class="lf">分时图里的线、柱分别是什么。</span>涨跌幅线 = 相对昨收的涨跌幅%，<em>不是价格本身</em>；七图共用同日涨跌幅尺度，零线居中，上下对称，按最大绝对涨跌幅留10%空间后向外取整，最小范围为±0.5%；价格只在悬浮框展示；蓝柱 = 单分钟成交额 &gt; 1 亿的分钟，<em>只标「这一分钟大」，不标买卖方向</em>；MACD(12,26,9) = 价格动量辅助线，<em>不做买卖信号</em>。</div></div>
+   <div class="mf"><div class="fn">大额分钟成交额</div><div class="fd"><span class="lf">成交是不是集中在「单分钟超过 1 亿」的那几分钟。</span>单分钟成交额 &gt; 1 亿的那些分钟，把它们的成交额加起来。阈值一改数字就变，所以这是阈值口径，不是总量口径。<em>≠ 大单，≠ 机构痕迹</em></div></div><div class="mf"><div class="fn">主动净买入（推算）</div><div class="fd"><span class="lf">方向：主动买更猛，还是主动卖更猛。</span>逐笔成交落在卖方报价（外盘）还是买方报价（内盘），据此推算主动买减主动卖。它只是方向线索，一二级套利与做市双边报价会稀释它。<em>≠ 资金净流入，≠ ETF 申赎，不含大宗与协议转让，不代表任何机构身份</em></div></div><div class="mf"><div class="fn">同时点倍数</div><div class="fd"><span class="lf">今天热不热、比平时热多少。</span>按固定成分合并当日成交额，除以前20个完整交易日的同一时刻合并成交额均值。1 倍左右算平常，明显放大才叫活跃；11:30 的半天不会直接拿去跟全天均额比。卡片说明只给出「合计额 ÷ 20 日同时点基准」，分子分母与倍数对应。<em>≠ 买卖力量对比，也不能说明是谁在成交</em></div></div><div class="mf"><div class="fn">已归档天数</div><div class="fd"><span class="lf">本地存档攒了几天，决定「历史对比」能看多长。</span>仅统计已保存且七组 ETF 分时完整的日期，1分钟或5分钟按各自完整时段核验。只有日成交额汇总或空分时文件的日期不计入。<em>不把日线回补覆盖天数当成分时归档天数</em></div></div><div class="mf"><div class="fn">尾盘占比</div><div class="fd"><span class="lf">收盘后才有：最后半小时成交是不是异常放大。</span>14:30–15:00 的成交额占全天多少，并与 20 日同一区间均值对照；盘中显示「—」，因为收盘前分母（全天）还没定。<em>≠ 尾盘抢筹或砸盘</em></div></div><div class="mf"><div class="fn">七组合计成交额</div><div class="fd"><span class="lf">不再是单独一张卡，现在是倍数卡的分子。</span>这 7 组 ETF 在二级市场一共成交了多少钱（截至所标时刻）。<em>≠ 申购赎回金额，≠ 资金净流入，≠ 机构买入量</em></div></div><div class="mf"><div class="fn">上证收盘</div><div class="fd"><span class="lf">大盘背景，放在热力日历的选中日摘要和下方通栏历史图中。</span>上证综指当日收盘点位与涨跌幅，与 ETF 名单没有对应关系。<em>不作为 ETF 资金判断的依据</em></div></div><div class="mf"><div class="fn">图内元素</div><div class="fd"><span class="lf">分时图里的线、柱分别是什么。</span>涨跌幅线 = 相对昨收的涨跌幅%，<em>不是价格本身</em>；七图分别按各自当日有效涨跌幅最小值与最大值自适应，上下留10%空间并取易读刻度，不共用最大波动、不强制对称；横轴取各自已有时间首尾；分钟成交额从零到本图最大值留空间，1亿参考线只在轴内展示；价格只在悬浮框展示；蓝柱 = 单分钟成交额 &gt; 1 亿的分钟，<em>只标「这一分钟大」，不标买卖方向</em>；MACD(12,26,9) = 价格动量辅助线，<em>不做买卖信号</em>。</div></div>
    <div class="mmore">
     <h4>成分合计</h4><p>上证50：510050；沪深300：510300,510310,510330,159919；中证A500：159352,563220,159353；中证500：510500,159922,512500,510580；中证1000：512100,159845,560010,159629；创业板：159915,159952,159949,159977；科创50：588000,588080。创业板统一包含创业板50（159949）；固定清单，不按当天成交占比动态增删。上证180属于独立指数，不并入上证50。ETF交易额之和不代表去重资金流。</p><h4>公式</h4>
     <ul>
@@ -437,20 +437,19 @@ function etfPercentSeries(m){
  const pre=uiNumber(m?.pre)>0?uiNumber(m.pre):(uiNumber(prices[0])>0?uiNumber(prices[0]):null);
  return prices.map(value=>{const price=uiNumber(value);return pre&&price>0?+((price/pre-1)*100).toFixed(3):null});
 }
-function sharedPctAxis(series,date){
- const day=String(date||'').replace(/-/g,'');let maxAbs=0;
- for(const m of series){
-  if(!m||(day&&m.date&&String(m.date).replace(/-/g,'')!==day))continue;
-  for(const v of etfPercentSeries(m))if(v!=null)maxAbs=Math.max(maxAbs,Math.abs(v));
- }
- // Same-day seven-chart scale: 10% headroom, round outward, at least ±0.5%.
- const needed=Math.max(0.5,maxAbs*1.1),step=0.5;
- const limit=+(Math.ceil((needed-1e-10)/step)*step).toFixed(8);
- return {min:-limit,max:limit,interval:limit/2};
+function adaptiveValueAxis(values,minSpan=0.1,fromZero=false){
+ const valid=values.map(uiNumber).filter(v=>v!=null);
+ if(!valid.length)return {min:fromZero?0:-minSpan/2,max:fromZero?minSpan:minSpan/2,interval:minSpan/4};
+ const low=fromZero?0:Math.min(...valid),high=Math.max(...valid),span=Math.max(high-low,minSpan),pad=span*0.1;
+ const rawStep=(span+2*pad)/4,unit=10**Math.floor(Math.log10(rawStep)),scaled=rawStep/unit;
+ const step=[1,2,2.5,5,10].find(v=>v>=scaled)*unit;
+ const min=fromZero?0:Math.floor((low-pad)/step+1e-10)*step,max=Math.ceil((high+pad)/step-1e-10)*step;
+ return {min:+min.toFixed(10),max:+Math.max(max,min+step).toFixed(10),interval:+step.toFixed(10)};
 }
+function etfPctAxis(m){return adaptiveValueAxis(etfPercentSeries(m),0.1)}
 /* ===== End shared ETF percentage axis ===== */
-function drawEtf(i,m,pctAxis=sharedPctAxis([m]),summaryValue=null){const [n,code]=E[i];if(!m||!Array.isArray(m.t)||!Array.isArray(m.p)||!Array.isArray(m.a)||!m.p.length){noMin(i,null);return null}document.getElementById("n"+i).style.display="none";const t=m.t.map(s=>s.slice(0,2)+":"+s.slice(2)),p=m.p,a=m.a;
- const pct=etfPercentSeries(m);
+function drawEtf(i,m,summaryValue=null){const [n,code]=E[i];if(!m||!Array.isArray(m.t)||!Array.isArray(m.p)||!Array.isArray(m.a)||!m.p.length){noMin(i,null);return null}document.getElementById("n"+i).style.display="none";const t=m.t.map(s=>s.slice(0,2)+":"+s.slice(2)),p=m.p,a=m.a;
+ const pct=etfPercentSeries(m),pctAxis=etfPctAxis(m),amountAxis=adaptiveValueAxis(a,0.01,true);
  const cr=coverageRatio(a);
  cr.lastT=t.length?(''+t[t.length-1]).slice(0,5):null;
  cr.incomplete=cr.incomplete||(t.length!==a.length);
@@ -458,7 +457,7 @@ function drawEtf(i,m,pctAxis=sharedPctAxis([m]),summaryValue=null){const [n,code
  const last=pct.length?pct[pct.length-1]:null;
  const tm=view==='live'?sameTime(code,(m.amt!=null?m.amt:cr.total),t.length?t[t.length-1]:null):null;
  document.getElementById("t"+i).innerHTML=head(n,E[i][2].length+' 只合计',est,last,(m.interval_minutes||1)===1?cr.ratio:null,(m.interval_minutes||1)===1?cr:null,tm,m.interval_minutes||1);
- const ax=k=>({type:"category",data:t,gridIndex:k,axisLabel:{show:k==2,fontSize:10,color:V.axis,margin:6,hideOverlap:true},axisTick:{show:false},axisLine:{show:k==2,lineStyle:{color:V.base}}});
+ const ax=k=>({type:"category",data:t,min:0,max:t.length-1,gridIndex:k,axisLabel:{show:k==2,showMinLabel:true,showMaxLabel:true,fontSize:10,color:V.axis,margin:6,hideOverlap:true},axisTick:{show:false},axisLine:{show:k==2,lineStyle:{color:V.base}}});
  const ya=(k,extra)=>Object.assign({gridIndex:k,splitNumber:2,splitLine:{show:false},axisLabel:{fontSize:10,color:V.axis},axisLine:{show:false},axisTick:{show:false}},extra);
  if(!charts[i]){document.getElementById("n"+i).style.display="flex";document.getElementById("n"+i).textContent="图表组件未加载";return est}
  const tooltip=compactHover(charts[i],t,[indexPointField(i,m,t,n),{name:'主ETF价格',data:p,format:v=>pointNumber(v,3)},{name:'主ETF涨跌幅',data:pct,format:v=>pointNumber(v,2,'%')},{name:(m.interval_minutes||1)+'分钟成交额合计',data:a,format:v=>pointNumber(v,4,' 亿')}]);
@@ -466,12 +465,12 @@ function drawEtf(i,m,pctAxis=sharedPctAxis([m]),summaryValue=null){const [n,code
   grid:[{top:6,height:"52%",left:44,right:8},{top:"62%",height:"16%",left:44,right:8},{top:"82%",height:"9%",left:44,right:8}],
   xAxis:[ax(0),ax(1),ax(2)],yAxis:[
    ya(0,{scale:true,...pctAxis,splitNumber:4,splitLine:{show:true,lineStyle:{color:V.grid}},axisLabel:{fontSize:10,color:V.axis,showMinLabel:true,showMaxLabel:true,formatter:v=>v.toFixed(2)+"%"}}),
-   // 每个标的按当前分钟成交额自适应上限，留10%呼吸空间；零基线和1亿参考线保留。
-   ya(1,{min:0,max:extent=>Math.max(extent.max,1)*1.1,axisLabel:{fontSize:10,color:V.axis,formatter:v=>Number(v.toFixed(2))+"亿",showMinLabel:false,showMaxLabel:false}}),
+   // Each card uses its own amount range; the 1亿 line never stretches a quiet chart.
+   ya(1,{...amountAxis,axisLabel:{fontSize:10,color:V.axis,formatter:v=>Number(v.toFixed(2))+"亿",showMinLabel:false,showMaxLabel:false}}),
    ya(2,{axisLabel:{show:false}})],
   series:[{name:"涨跌幅%",type:"line",data:pct,showSymbol:false,lineStyle:{color:V.line,width:1.4},
-    markLine:{symbol:"none",silent:true,label:{show:false},lineStyle:{color:V.zero,type:"solid",width:1},data:[{yAxis:0}]}},
-  {name:"成交额(亿)",type:"bar",xAxisIndex:1,yAxisIndex:1,barCategoryGap:"15%",data:a.map(v=>({value:uiNumber(v),itemStyle:{color:(m.interval_minutes||1)===1&&v>1?V.barHi:V.barLo}})),markLine:{symbol:"none",silent:true,label:{show:false},lineStyle:{color:V.thr,type:"dashed",width:1},data:(m.interval_minutes||1)===1?[{yAxis:1}]:[]}},
+    markLine:{symbol:"none",silent:true,label:{show:false},lineStyle:{color:V.zero,type:"solid",width:1},data:pctAxis.min<=0&&pctAxis.max>=0?[{yAxis:0}]:[]}},
+  {name:"成交额(亿)",type:"bar",xAxisIndex:1,yAxisIndex:1,barCategoryGap:"15%",data:a.map(v=>({value:uiNumber(v),itemStyle:{color:(m.interval_minutes||1)===1&&v>1?V.barHi:V.barLo}})),markLine:{symbol:"none",silent:true,label:{show:false},lineStyle:{color:V.thr,type:"dashed",width:1},data:(m.interval_minutes||1)===1&&amountAxis.max>=1?[{yAxis:1}]:[]}},
   {name:"MACD",type:"bar",xAxisIndex:2,yAxisIndex:2,data:mac.map(v=>({value:+v.toFixed(5),itemStyle:{color:v>=0?V.macP:V.macN}}))},
   {name:"DIF",type:"line",xAxisIndex:2,yAxisIndex:2,data:dif.map(v=>+v.toFixed(5)),showSymbol:false,lineStyle:{color:V.dif,width:1}},
   {name:"DEA",type:"line",xAxisIndex:2,yAxisIndex:2,data:dea.map(v=>+v.toFixed(5)),showSymbol:false,lineStyle:{color:V.dea,width:1}}]},true);
@@ -620,9 +619,9 @@ async function refresh(){
    const ms=E.map(e=>LIVE.etfs?.[e[1]]),raw=String(LIVE.date||ms.find(x=>x?.date)?.date||'');
    if(!raw)throw new Error('行情缺少日期');
    TODAY=raw.includes('-')?raw:raw.slice(0,4)+'-'+raw.slice(4,6)+'-'+raw.slice(6);
-   const o={...LIVE.estimates};let count=0;const pctAxis=sharedPctAxis(ms,TODAY);
+   const o={...LIVE.estimates};let count=0;
    if(!LIVE.estimates||uiNumber(o['合计'])==null||E.some(e=>uiNumber(o[e[0]])==null))throw new Error('权威成交额摘要缺失');
-   ms.forEach((m,i)=>{drawEtf(i,m,pctAxis,o[E[i][0]]);if(m?.p?.length)count++});
+   ms.forEach((m,i)=>{drawEtf(i,m,o[E[i][0]]);if(m?.p?.length)count++});
    const ix=rows.findIndex(x=>x[0]===TODAY);if(ix>=0&&uiNumber(rows[ix][2])!=null){o['上证收盘']=+rows[ix][2];if(ix>0&&rows[ix-1][2]>0)o['上证涨跌幅']=+((rows[ix][2]/rows[ix-1][2]-1)*100).toFixed(2)}
    H[TODAY]={...H[TODAY],...o};fillSel();drawSum();table(TODAY);
    const localToday=bj().toISOString().slice(0,10);const stale=TODAY!==localToday;
@@ -635,8 +634,7 @@ async function refresh(){
    const h=H[d]||{};fillSel();sel.value=d;
    if(view!==requestView)return;
    HIST_MINUTES=m;
-   const pctAxis=sharedPctAxis(E.map(e=>m?.etfs?.[e[1]]),m?.date||d);
-   E.forEach((e,i)=>{const x=m?.etfs?.[e[1]];x?drawEtf(i,{...x,date:m.date||d,index_minutes:m.index_minutes},pctAxis,h[e[0]]):noMin(i,h[e[0]])});
+   E.forEach((e,i)=>{const x=m?.etfs?.[e[1]];x?drawEtf(i,{...x,date:m.date||d,index_minutes:m.index_minutes},h[e[0]]):noMin(i,h[e[0]])});
    bn.style.display=!m?'block':'none';bn.textContent=d+'：分时未存档';
    drawSum();table(d);chartStatusSnapshot={view:d};renderMarketStatus();
   }
