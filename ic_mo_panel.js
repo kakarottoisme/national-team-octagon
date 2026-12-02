@@ -132,7 +132,8 @@ function putCosts(r){
 }
 const qtyByTrades=ts=>ts.reduce((a,t)=>a+Math.abs(t.quantity),0);
 function moCard(r){const pi=r.put||{},p=r.snapshot,targets=Object.entries(r.mo_target||{}),sum=qty(r.mo_target),held=qty(r.before_state?.options||PACK.state.options),code=pi.code,q=p.options[code],cur=projectExpected(r)?.coverage;
- return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 75%','隐波 &lt;30% 才新增；旧约剩余≤10天换约。')}${b('买入门槛','',moGate(r))}${b('现状',`调整前 ${held} → 操作后目标 ${sum} 张`,q?`Delta ${n(q.delta,4)} · 目标覆盖 ${pct(cur)}`:esc(pi.reason||'IC 空仓，不新增 Put'))}${putCosts(r)}${b('下次变化','',q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%')}</div></section>`;
+ const heldState=r.before_state?.options||PACK.state?.options,validState=!!r.mo_target&&!!heldState&&Object.values(r.mo_target).every(v=>known(v)&&v>=0)&&Object.values(heldState).every(v=>known(v)&&v>=0)&&/^\d{4}-\d{2}-\d{2}$/.test(p.date||'');
+ return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 75%','隐波 &lt;30% 才新增；旧约剩余≤10天换约。')}${b('买入门槛','',moGate(r))}${b('现状',`调整前 ${held} → 操作后目标 ${sum} 张`,q?`Delta ${n(q.delta,4)} · 目标覆盖 ${pct(cur)}`:esc(pi.reason||'IC 空仓，不新增 Put'),validState)}${putCosts(r)}${b('下次变化','',q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%')}</div></section>`;
 }
 function previewIdleReason(r,asset){
  const before=r.before_state,targets=asset==='future'?r.ic_target:r.mo_target,held=asset==='future'?before?.futures:before?.options;

@@ -46,4 +46,9 @@ assert.equal(JSON.stringify(pack),saved);for(const r of [base,negative,zero,init
   p=subprocess.run(['node','-e',script],cwd=ROOT,capture_output=True,text=True)
   self.assertEqual(p.returncode,0,p.stdout+p.stderr)
 
+ def test_mo_valid_current_result_matches_ic_emphasis(self):
+  code=r'''const fs=require('fs'),vm=require('vm'),assert=require('assert');let src=fs.readFileSync('ic_mo_panel.js','utf8').replace('setInterval(()=>{if(!document.hidden)render()},30000);window.refresh();','globalThis.verify={set:p=>PACK=p,moCard};');const c={Intl,Date,console,document:{getElementById:()=>({})},window:{uiEsc:s=>String(s??'')}};vm.createContext(c);vm.runInContext(src,c);const pack=JSON.parse(fs.readFileSync('data/ic_mo_strategy.json')),original=JSON.stringify(pack);c.verify.set(pack);const now=r=>c.verify.moCard(r).match(/<div class="k">现状<\/div>([\s\S]*?)<\/div><\/div>/)[1];for(const phase of ['close','preview']){assert(now(pack[phase]).includes('v judgment-hit'));const zero=structuredClone(pack[phase]);zero.mo_target={};zero.before_state={...zero.before_state,options:{}};assert(now(zero).includes('v judgment-hit'));const invalid=structuredClone(pack[phase]);invalid.mo_target=null;assert(!now(invalid).includes('judgment-hit'));const bad=structuredClone(pack[phase]);bad.mo_target={'bad':null};assert(!now(bad).includes('judgment-hit'));const rendered=c.verify.moCard(pack[phase]);assert(rendered.includes('<div class="v">45 天'));assert(!rendered.includes('<div class="v judgment-hit">45 天'));}assert.equal(JSON.stringify(pack),original);const css=fs.readFileSync('futures-preview.html','utf8');assert(css.includes('.current-signal{--icmo-match-color:#3f6baf}'));assert(css.includes('.icmo-put-body .blk .v.judgment-hit'));'''
+  out=subprocess.run(['node','-'],input=code,cwd=ROOT,text=True,capture_output=True)
+  self.assertEqual(out.returncode,0,out.stderr)
+
 if __name__=='__main__':unittest.main()

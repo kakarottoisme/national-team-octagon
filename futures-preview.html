@@ -105,9 +105,10 @@ select{max-width:100%}
 .lv{width:100%;border-collapse:collapse;font-size:12px;line-height:18px}
 .lv td{padding:1px 0;color:var(--ink-2)}
 .lv td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.ui-page .current-signal{--icmo-match-color:#3f6baf}
 .icmo-legs{--icmo-match-color:#3f6baf}
 .lv tr.on td{color:var(--icmo-match-color,#3f6baf);font-weight:600}
-.ui-page .icmo-legs .blk .v.judgment-hit,.ui-page .icmo-legs .blk .s .rule-hit{color:var(--icmo-match-color);font-weight:600}
+.ui-page .icmo-legs .blk .v.judgment-hit,.ui-page .icmo-put-body .blk .v.judgment-hit,.ui-page .icmo-legs .blk .s .rule-hit{color:var(--icmo-match-color);font-weight:600}
 .rail{position:relative;height:28px;margin-top:6px}
 .rail .line{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:2px;background:#e6e8ec}
 .rail .mk{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:10px;line-height:12px;color:var(--muted);white-space:nowrap}
@@ -542,7 +543,7 @@ window.uiPanel=(()=>{
 (()=>{const key='dashboard-view:'+location.pathname.split('/').at(-1);const allowed=['date','product','window','metric','signal','group','range','index'];const save=()=>{const q=new URLSearchParams(location.search),out=new URLSearchParams();allowed.forEach(k=>{if(q.has(k))out.set(k,q.get(k))});try{sessionStorage.setItem(key,out.toString())}catch(e){}};addEventListener('pagehide',save);document.querySelectorAll('.view-tab').forEach(a=>a.addEventListener('click',()=>{save();const u=new URL(a.href);try{const saved=new URLSearchParams(sessionStorage.getItem('dashboard-view:'+u.pathname.split('/').at(-1))||'');allowed.forEach(k=>{if(saved.has(k))u.searchParams.set(k,saved.get(k))})}catch(e){}a.href=u.href}));})();
 /* ===== End unified dashboard UI behavior ===== */
 </script>
-<script src="ic_mo_panel.js?v=restore-strategy-rules-20261202"></script><script>/* Responsive table affordance, keyboard path and readable canvas labels. */
+<script src="ic_mo_panel.js?v=mo-emphasis-20261202"></script><script>/* Responsive table affordance, keyboard path and readable canvas labels. */
 (()=>{
 const main=document.querySelector('main');main.id=main.id||'mainContent';main.tabIndex=-1;
 const skip=document.createElement('a');skip.href='#'+main.id;skip.className='skip-link';skip.textContent='跳到主要内容';document.body.prepend(skip);
