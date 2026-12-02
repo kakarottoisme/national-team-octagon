@@ -48,6 +48,9 @@ def build(snapshot, date, provenance):
             if isinstance(a,bool) or not isinstance(a,(int,float)) or not math.isfinite(a) or a<0:raise ValueError('Invalid minute amount; no clamping or omission')
         summary[name]=estimated_large_minutes(amounts)
     summary['合计']=round(sum(summary.values()),2)
+    if snapshot.get('group_version')=='etf-groups-v1':
+        summary['总成交额']=round(sum(r['amt'] for r in snapshot['etfs'].values()),4)
+        summary['各组成交额']={name:snapshot['etfs'][code]['amt'] for name,code in ETF_UNIVERSE}
     kline=snapshot['sse'];i=next((i for i,r in enumerate(kline) if r[0]==date),None)
     if i is None or i==0:raise ValueError('Missing same-day SSE close or previous reference')
     if kline[i-1][0]>=date:raise ValueError('Invalid SSE previous reference')
@@ -56,6 +59,7 @@ def build(snapshot, date, provenance):
     # Preserve the original observation; never replace missing estimates with zeros.
     if snapshot.get('estimates')!=summary:raise ValueError('Recomputed summary differs from preserved live estimates')
     minutes={'date':date,'etfs':copy.deepcopy(snapshot['etfs']),'archive_provenance':copy.deepcopy(provenance)}
+    if snapshot.get('group_version')=='etf-groups-v1':minutes.update(group_version='etf-groups-v1',members=copy.deepcopy(snapshot.get('members',{})))
     indices={}
     for _,code in INDEX_UNIVERSE:
         if code not in snapshot.get('index_minutes',{}):raise ValueError('Incomplete index universe')
@@ -97,6 +101,7 @@ def from_git(root, date):
         try:
             snapshot=json.loads(raw)
             if canonical_date(snapshot.get('date',''))!=date:continue
+            if date>='2026-12-02' and snapshot.get('group_version')!='etf-groups-v1':continue
             provenance={'kind':'preserved_live_snapshot','source_commit':commit,'source_url':'https://github.com/kakarottoisme/national-team-octagon/commit/'+commit,'snapshot_updated':snapshot['updated'],'snapshot_sha256':hashlib.sha256(raw).hexdigest(),'note':'Newest validated complete same-day close snapshot; no quote fetch or interpolation'}
             summary,minutes=build(snapshot,date,provenance)
             return summary,minutes

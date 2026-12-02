@@ -55,6 +55,7 @@ def complete_close(doc,day):
 
 
 def valid_base(base,day):
+    if base.get('group_version')!='etf-groups-v1':return False
     if str(base.get('generated_at',''))[:10]>day:return False
     for c in CODES:
         b=(base.get('codes') or {}).get(c) or {}
@@ -70,6 +71,10 @@ def build_close(doc,base=None):
     for c in CODES:
         m=doc['etfs'][c];total+=m['amt']
         ob,os=m.get('ob'),m.get('os');n=m.get('net_buy')
+        if doc.get('group_version')=='etf-groups-v1' and m.get('members') and finite(n):
+            legs=[doc.get('members',{}).get(code,{}) for code in m['members']]
+            if all(finite(x.get('net_buy')) for x in legs) and abs(sum(x['net_buy'] for x in legs)-n)<.001:net.append(n)
+            continue
         if finite(ob) and finite(os) and ob>=0 and os>=0 and ob+os>0 and finite(n):
             expected=(ob-os)/(ob+os)*m['amt']
             if abs(expected-n)<=.000501:net.append(n)
@@ -93,6 +98,7 @@ def main():
     days=dict(existing) # A shallow daily checkout must never delete prior verified history.
     for d,(rev,doc,sha) in sorted(chosen.items()):
         if d in days:continue
+        if doc.get('group_version')!='etf-groups-v1':continue
         b=bases.get(d);row=build_close(doc,b[1] if b else None)
         if row['net_buy_yi'] is None and row['same_time_ratio'] is None:continue
         row['source']={'snapshot_commit':rev,'snapshot_sha256':sha,'snapshot_updated':doc['updated'],

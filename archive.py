@@ -21,15 +21,14 @@ def g(url):
 def build_archive(fetch=None):
     """Return (date, summary, minutes) without touching the filesystem."""
     fetch = fetch or g
-    minutes, summary, date = {}, {}, None
-    for name, code in E:
-        raw = fetch(f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={code}")["data"][code]
-        parsed = parse_minutes(raw, code)
-        date = parsed["date"]
-        minutes[code] = {key: parsed[key] for key in ("t", "p", "a", "pre")}
-        summary[name] = estimated_large_minutes(parsed["a"])
+    from etf_groups import collect, VERSION
+    minutes, members = collect(fetch)
+    summary = {name:estimated_large_minutes(minutes[code]['a']) for name,code in E}
+    date = next(iter(minutes.values()))['date']
     iso_date = iso_market_date(date)
     summary["合计"] = round(sum(summary.values()), 2)
+    summary['总成交额']=round(sum(r['amt'] for r in minutes.values()),4)
+    summary['各组成交额']={name:minutes[code]['amt'] for name,code in E}
     kline = fetch("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=sh000001,day,,,40,qfq")["data"]["sh000001"]
     kline = kline.get("day") or kline.get("qfqday")
     indices = [i for i, row in enumerate(kline) if row[0] == iso_date]
@@ -38,7 +37,7 @@ def build_archive(fetch=None):
         close, previous = float(kline[i][2]), float(kline[i-1][2])
         summary["上证收盘"] = close
         summary["上证涨跌幅"] = round((close / previous - 1) * 100, 2)
-    return iso_date, summary, {"date": iso_date, "etfs": minutes}
+    return iso_date, summary, {"date": iso_date, "etfs": minutes, "members": members, "group_version": VERSION}
 
 
 def add_index_minutes(minutes, directory, fetch=None):
@@ -101,6 +100,8 @@ def validate_complete(summary, minutes, date):
     if set(minutes.get('etfs', {})) != {code for _,code in E}:
         raise ValueError('七ETF存档不完整')
     calculated = {}
+    if date>='2026-12-02' and minutes.get('group_version')!='etf-groups-v1':
+        raise ValueError('ETF分组版本未更新，不能将旧单标的归档冒充合计')
     for name, code in E:
         row = minutes['etfs'][code]
         if (not set(required).issubset(row.get('t', [])) or

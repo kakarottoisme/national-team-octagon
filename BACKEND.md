@@ -5,7 +5,7 @@
 
 ### 资金观察
 `index.html` 读 `data/live.json`、`data/history.json`、`data/minutes/YYYY-MM-DD.json`，以及 `preview-data/turnover-baseline.json` / `turnover-history.json`。ETF 列表固定为上证50、沪深300、中证A500、中证500、中证1000、创业板、科创50。
-- `fetch_live.py`：腾讯七 ETF 分时和上证日线；腾讯上证失败时东财兜底；只生成 live
+- `fetch_live.py`：七固定成分组共22只ETF。`etf_groups.py`双腾讯minute入口（web失败用ifzq同路径），不使用不明单位的m1字段；全部同日、同分钟严格对齐后合计。上证180不并上证50；创业板50纳入创业板，仅说明中写。价格/涨跌幅/MACD保持主ETF，成交额/分钟大额为成分合计。net_buy必须组内全部可得才相加，否则null。成员原序列随live及新归档保存。原调度和其他Tab不变。
 - `index_quotes.py`：仅供悬浮展示的七个对应指数分时。`fetch_live.main` 可选附加 `index_minutes`，8秒超时并行、单源失败不阻断ETF。前端严格同日同分钟匹配，不反推指数
 - `archive.py`：收盘后抓取当天ETF分时，追加 history；默认一起保存同日完整指数1分钟记录，来源失败时保留已存完整指数或同日live缓存，不拿其他日期替代。`include_indices=False`保留旧字节输出
 - `restore_archive_snapshot.py`：人工恢复工具及2026-11-23授权的日终晚到兜底共用门禁，不抓行情。指定已存在的Git提交或 `from_git(root,date)` 自动发现当日最新完整快照；浅克隆仅补目标日历史。严格验证同日15:00后快照、七ETF完整原始分钟/非负成交额、七指数完整1分钟端点及上证同日收盘/前日基准；日度估算现算并与原快照一致后才允许追加。已有日期不覆盖，保存来源提交与SHA256；原ETF t/p/a/pre及指数端点不改、不插值。人工用法 `python3 restore_archive_snapshot.py --snapshot-commit <SHA> --date <YYYY-MM-DD>` 先检查，明确恢复后加 `--apply`。只写history.json和该日期minutes。日更由ashare_tasks.archive_mode区分原15:10–15:30实时源和同日15:30后Git快照；晚到成功经Pages文件核验后静默。不改15:12调度和其他采集权限。
@@ -103,3 +103,11 @@ python3 etf_share_flows.py
 `tests/fixtures/backend_compatibility.json` 从整理前脚本录制11场景（正常、空分钟、缺 quote、零外内盘、负方向、坏quote、错日期、无匹配日、qfqday、首日、兜底），逐字节锁定 JSON。兼容文件也锁定 IC 非 I/O 函数、六个核心前端哈希。
 
 本地单文件预览及其包装测试不是线上仓库依赖，后台发布不带它。发布只包含明确的脚本/共享模块/文档/测试，不能把账户、数据快照、备份、缓存或测试素材一起上传。当前公开站点是 GitHub Pages，不另部署到其他域名。
+
+## 2026-12-02 ETF固定成分合计
+
+权威清单 `backend_common.ETF_GROUPS`：上证50 1、沪深300 4、A500 3、中证500 4、中证1000 4（含原名单159629）、创业板4、科创50 2，总22。不是全市场ETF全集，不按当天占比动态增删。
+
+`etf_group_backfill.py`恢复完整60分钟的逐日成交额；5分钟只作历史端点成交额，不伪造1分钟大额/方向；5分钟缺bar仅当独立同日60分钟总额精确核至1元以内才认零成交，价格不插值。原22日期单ETF数据和基准字节留于`archive/etf-single-v1/`。同日前20个完整共同日期合计构建历史日倍数，滚动5分钟基准不能用于之前的观察日。
+
+`preview-tools/turnover_baseline.py`、`turnover_history.py`调用统一生成器，仅各写原授权文件，其他任务窗口不动。正式 `index.html`使用7组合计，历史日表改展示总成交额；没有可复原1分钟的历史大额保持null。单ETF主图价格不与成分价格求和。

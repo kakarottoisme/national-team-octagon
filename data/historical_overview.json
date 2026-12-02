@@ -1,294 +1,2546 @@
 {
+ "schema": "historical-overview-1",
  "days": {
-  "2026-11-10": {
-   "net_buy_yi": -39.519,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 515.668,
-   "same_time_ratio": 0.6837298416810815,
-   "source": {
-    "baseline_commit": "27f5602e73606f4e3c48252329e781ad99cc3d5d",
-    "baseline_last_day": "2026-11-09",
-    "baseline_sha256": "4b3601edb427509495a260582e6d5eb527252a6b7569fe35d59403c69a467c9e",
-    "snapshot_commit": "9f899a726698f37e3d8d98d5c70c821fb503096e",
-    "snapshot_sha256": "87ae3f612fef9d19707f2ab54d38a313a7c410009613933bbd18acb7d6d4be93",
-    "snapshot_updated": "2026-11-10 15:02:45",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/9f899a726698f37e3d8d98d5c70c821fb503096e"
-   },
+  "2025-11-14": {
    "time": "15:00",
-   "total_amt_yi": 352.5776
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 242.5182,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-17": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 247.8214,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-18": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 270.6189,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-19": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 269.0725,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-20": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 251.1134,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-21": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 488.1726,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-24": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 335.4839,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-25": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 364.5971,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-26": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 319.4319,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-27": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 247.793,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-11-28": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 210.0311,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-01": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 227.4944,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-02": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 194.0271,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-03": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 195.5757,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-04": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 209.0864,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-05": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 284.6389,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-08": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 342.4039,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 284.2929,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-10": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 274.5765,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-11": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 261.585,
+   "same_time_ratio": null,
+   "same_time_den_yi": null,
+   "same_time_covered": 0,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-12": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 332.757,
+   "same_time_ratio": 1.2055681840166652,
+   "same_time_den_yi": 276.01673999999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-15": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 258.8572,
+   "same_time_ratio": 0.9227477204826258,
+   "same_time_den_yi": 280.52868,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-16": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 345.5668,
+   "same_time_ratio": 1.229423018966775,
+   "same_time_den_yi": 281.08047,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-17": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 404.5848,
+   "same_time_ratio": 1.4204537185994774,
+   "same_time_den_yi": 284.82786500000003,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-18": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 293.6889,
+   "same_time_ratio": 1.0071515607426906,
+   "same_time_den_yi": 291.60348,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-19": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 308.5316,
+   "same_time_ratio": 1.0503837925460382,
+   "same_time_den_yi": 293.732255,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-22": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 372.2937,
+   "same_time_ratio": 1.3074396206317043,
+   "same_time_den_yi": 284.750205,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-23": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 329.1904,
+   "same_time_ratio": 1.1486430150846316,
+   "same_time_den_yi": 286.590695,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-24": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 332.4278,
+   "same_time_ratio": 1.167149005780345,
+   "same_time_den_yi": 284.82036,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-25": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 294.1736,
+   "same_time_ratio": 1.0304881082927917,
+   "same_time_den_yi": 285.470155,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-26": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 401.9082,
+   "same_time_ratio": 1.3965368434536554,
+   "same_time_den_yi": 287.789185,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-29": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 376.006,
+   "same_time_ratio": 1.2643827973511872,
+   "same_time_den_yi": 297.38304,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-30": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 326.827,
+   "same_time_ratio": 1.0722367366119763,
+   "same_time_den_yi": 304.80862,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2025-12-31": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 368.4395,
+   "same_time_ratio": 1.1829864775606724,
+   "same_time_den_yi": 311.448615,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-05": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 440.6921,
+   "same_time_ratio": 1.3767678307165658,
+   "same_time_den_yi": 320.09180499999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-06": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 460.1201,
+   "same_time_ratio": 1.3872740995481412,
+   "same_time_den_yi": 331.67208999999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-07": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 435.1486,
+   "same_time_ratio": 1.278171599238235,
+   "same_time_den_yi": 340.44615,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-08": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 373.9066,
+   "same_time_ratio": 1.0835253630075525,
+   "same_time_den_yi": 345.083385,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 465.8562,
+   "same_time_ratio": 1.3326775832539082,
+   "same_time_den_yi": 349.56407,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-12": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 518.8333,
+   "same_time_ratio": 1.444702781574667,
+   "same_time_den_yi": 359.128055,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-13": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 511.1748,
+   "same_time_ratio": 1.3741610100925434,
+   "same_time_den_yi": 371.99047,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-14": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 794.4396,
+   "same_time_ratio": 2.0856285304801623,
+   "same_time_den_yi": 380.91136,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-15": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1304.9237,
+   "same_time_ratio": 3.2007705943979854,
+   "same_time_den_yi": 407.69048000000004,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-16": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1566.4356,
+   "same_time_ratio": 3.4377416455630434,
+   "same_time_den_yi": 455.658325,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-19": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1046.7417,
+   "same_time_ratio": 2.037450000205839,
+   "same_time_den_yi": 513.750865,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-20": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1025.4757,
+   "same_time_ratio": 1.8597554979270579,
+   "same_time_den_yi": 551.403505,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-21": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1596.2734,
+   "same_time_ratio": 2.718214508416686,
+   "same_time_den_yi": 587.25071,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-22": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1116.2282,
+   "same_time_ratio": 1.7213797903012353,
+   "same_time_den_yi": 648.449695,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-23": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1700.2552,
+   "same_time_ratio": 2.4720140765595944,
+   "same_time_den_yi": 687.8015849999999,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-26": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1598.2194,
+   "same_time_ratio": 2.113507391774101,
+   "same_time_den_yi": 756.192955,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-27": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1077.9267,
+   "same_time_ratio": 1.3123118335071442,
+   "same_time_den_yi": 821.395245,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-28": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 2108.9669,
+   "same_time_ratio": 2.4660621433793373,
+   "same_time_den_yi": 855.1961699999999,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-29": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1060.3733,
+   "same_time_ratio": 1.1258478664648377,
+   "same_time_den_yi": 941.8442150000001,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-01-30": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 565.1324,
+   "same_time_ratio": 0.5775370113726572,
+   "same_time_den_yi": 978.52153,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-02": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 767.6645,
+   "same_time_ratio": 0.7767083561753433,
+   "same_time_den_yi": 988.3561750000001,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-03": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 492.9198,
+   "same_time_ratio": 0.4906115731238249,
+   "same_time_den_yi": 1004.704795,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-04": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 478.2313,
+   "same_time_ratio": 0.4752161580248868,
+   "same_time_den_yi": 1006.34478,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-05": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 415.5523,
+   "same_time_ratio": 0.4120503193600362,
+   "same_time_den_yi": 1008.4989149999999,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-06": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 432.4288,
+   "same_time_ratio": 0.4279010929552222,
+   "same_time_den_yi": 1010.5812,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 352.2899,
+   "same_time_ratio": 0.3491787764621146,
+   "same_time_den_yi": 1008.9098299999999,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-10": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 267.2353,
+   "same_time_ratio": 0.2670796833516983,
+   "same_time_den_yi": 1000.58266,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-11": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 253.2715,
+   "same_time_ratio": 0.2562476408184726,
+   "same_time_den_yi": 988.385685,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-12": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 298.6945,
+   "same_time_ratio": 0.3107105209788699,
+   "same_time_den_yi": 961.3272800000001,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-13": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 475.9713,
+   "same_time_ratio": 0.522462167561481,
+   "same_time_den_yi": 911.01582,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-24": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 291.776,
+   "same_time_ratio": 0.34066377023768935,
+   "same_time_den_yi": 856.492605,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-25": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 432.7732,
+   "same_time_ratio": 0.528581621183033,
+   "same_time_den_yi": 818.74432,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-26": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 406.6464,
+   "same_time_ratio": 0.5153233577515214,
+   "same_time_den_yi": 789.109195,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-02-27": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 352.6909,
+   "same_time_ratio": 0.48338464933448366,
+   "same_time_den_yi": 729.627845,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-02": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 488.3664,
+   "same_time_ratio": 0.7062921510357828,
+   "same_time_den_yi": 691.45098,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-03": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 497.693,
+   "same_time_ratio": 0.7889162883212719,
+   "same_time_den_yi": 630.85654,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-04": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 380.1861,
+   "same_time_ratio": 0.6602399228022454,
+   "same_time_den_yi": 575.83022,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-05": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 382.1541,
+   "same_time_ratio": 0.7064588427483486,
+   "same_time_den_yi": 540.94319,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-06": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 275.9795,
+   "same_time_ratio": 0.6070786448514203,
+   "same_time_den_yi": 454.60254999999995,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 388.0751,
+   "same_time_ratio": 0.934258818478933,
+   "same_time_den_yi": 415.38286,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-10": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 334.7928,
+   "same_time_ratio": 0.8235377564206547,
+   "same_time_den_yi": 406.529995,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-11": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 301.9732,
+   "same_time_ratio": 0.7845774549431351,
+   "same_time_den_yi": 384.88640999999996,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-12": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 265.2548,
+   "same_time_ratio": 0.7067071193332706,
+   "same_time_den_yi": 375.33908,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-13": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 250.3784,
+   "same_time_ratio": 0.6865508375045558,
+   "same_time_den_yi": 364.690255,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-16": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 317.2329,
+   "same_time_ratio": 0.8900247217165618,
+   "same_time_den_yi": 356.43156,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-17": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 344.4858,
+   "same_time_ratio": 0.9823596718715006,
+   "same_time_den_yi": 350.671765,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-18": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 378.7214,
+   "same_time_ratio": 1.0811913707361587,
+   "same_time_den_yi": 350.28156,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-19": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 373.8732,
+   "same_time_ratio": 1.0506309907242923,
+   "same_time_den_yi": 355.855865,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-20": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 438.9163,
+   "same_time_ratio": 1.2128580841560719,
+   "same_time_den_yi": 361.88595,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-23": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 518.0334,
+   "same_time_ratio": 1.4042763802062495,
+   "same_time_den_yi": 368.89704,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-24": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 417.2823,
+   "same_time_ratio": 1.1247496951786906,
+   "same_time_den_yi": 371.00014500000003,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-25": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 412.4559,
+   "same_time_ratio": 1.0932486836011013,
+   "same_time_den_yi": 377.27546,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-26": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 265.6603,
+   "same_time_ratio": 0.7060558814453622,
+   "same_time_den_yi": 376.259595,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-27": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 297.702,
+   "same_time_ratio": 0.8063209722567591,
+   "same_time_den_yi": 369.21029,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-30": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 294.5916,
+   "same_time_ratio": 0.8038828814030596,
+   "same_time_den_yi": 366.460845,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-03-31": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 331.2881,
+   "same_time_ratio": 0.928570634747355,
+   "same_time_den_yi": 356.772105,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-01": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 308.6627,
+   "same_time_ratio": 0.8858116010630563,
+   "same_time_den_yi": 348.45186,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-02": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 303.4494,
+   "same_time_ratio": 0.8798805157881672,
+   "same_time_den_yi": 344.87568999999996,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-03": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 221.6304,
+   "same_time_ratio": 0.6500560339781326,
+   "same_time_den_yi": 340.94045500000004,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-07": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 254.6453,
+   "same_time_ratio": 0.752891731195099,
+   "same_time_den_yi": 338.223,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-08": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 525.9836,
+   "same_time_ratio": 1.5864310194213864,
+   "same_time_den_yi": 331.55151,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 345.7332,
+   "same_time_ratio": 1.0135502793005386,
+   "same_time_den_yi": 341.11105000000003,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-10": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 357.1372,
+   "same_time_ratio": 1.0403093163234796,
+   "same_time_den_yi": 343.29904999999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-13": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 302.3249,
+   "same_time_ratio": 0.8690164857217519,
+   "same_time_den_yi": 347.89317,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-14": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 301.2617,
+   "same_time_ratio": 0.8595431382525794,
+   "same_time_den_yi": 350.490495,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-15": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 342.14,
+   "same_time_ratio": 0.9784040343967326,
+   "same_time_den_yi": 349.691935,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-16": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 358.6141,
+   "same_time_ratio": 1.0258584400479045,
+   "same_time_den_yi": 349.57464500000003,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-17": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 360.8108,
+   "same_time_ratio": 1.035119331227353,
+   "same_time_den_yi": 348.56928000000005,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-20": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 425.6466,
+   "same_time_ratio": 1.223417158892533,
+   "same_time_den_yi": 347.91616,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-21": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 351.4246,
+   "same_time_ratio": 1.012014090316223,
+   "same_time_den_yi": 347.252675,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-22": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 431.5099,
+   "same_time_ratio": 1.2731826225564693,
+   "same_time_den_yi": 338.922235,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-23": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 469.7055,
+   "same_time_ratio": 1.3829770648585533,
+   "same_time_den_yi": 339.633615,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-24": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 440.7756,
+   "same_time_ratio": 1.2869507315112598,
+   "same_time_den_yi": 342.496095,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-27": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 448.4494,
+   "same_time_ratio": 1.2767175097663541,
+   "same_time_den_yi": 351.25185999999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-28": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 440.8049,
+   "same_time_ratio": 1.2285901112472077,
+   "same_time_den_yi": 358.78923,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-29": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 524.3775,
+   "same_time_ratio": 1.4323344725351534,
+   "same_time_den_yi": 366.099895,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-04-30": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 625.8423,
+   "same_time_ratio": 1.6655622882784076,
+   "same_time_den_yi": 375.754365,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-06": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 736.8165,
+   "same_time_ratio": 1.8814897638383594,
+   "same_time_den_yi": 391.61334500000004,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-07": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 563.3498,
+   "same_time_ratio": 1.363113343755603,
+   "same_time_den_yi": 413.2817,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-08": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 536.8528,
+   "same_time_ratio": 1.2474282745262906,
+   "same_time_den_yi": 430.36767,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-11": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 659.3262,
+   "same_time_ratio": 1.4833718052373093,
+   "same_time_den_yi": 444.478045,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-12": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 490.8946,
+   "same_time_ratio": 1.088107835798089,
+   "same_time_den_yi": 451.145175,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-13": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 514.152,
+   "same_time_ratio": 1.1216150967692213,
+   "same_time_den_yi": 458.40324499999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-14": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 518.3146,
+   "same_time_ratio": 1.11165720117116,
+   "same_time_den_yi": 466.253985,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-15": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 603.8142,
+   "same_time_ratio": 1.2657159793848687,
+   "same_time_den_yi": 477.05347,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-18": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 401.8045,
+   "same_time_ratio": 0.816375322176891,
+   "same_time_den_yi": 492.181095,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-19": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 501.1049,
+   "same_time_ratio": 1.0119971891351136,
+   "same_time_den_yi": 495.16432000000003,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-20": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 461.0927,
+   "same_time_ratio": 0.9179831302649236,
+   "same_time_den_yi": 502.28886,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-21": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 572.2609,
+   "same_time_ratio": 1.1280456665189345,
+   "same_time_den_yi": 507.302955,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-22": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 531.1347,
+   "same_time_ratio": 1.032063642474073,
+   "same_time_den_yi": 514.6336699999999,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-25": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 652.5733,
+   "same_time_ratio": 1.2462746422531221,
+   "same_time_den_yi": 523.619175,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-26": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 450.5706,
+   "same_time_ratio": 0.8427041424781376,
+   "same_time_den_yi": 534.6723450000001,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-27": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 482.1962,
+   "same_time_ratio": 0.9034703126534056,
+   "same_time_den_yi": 533.7156,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-28": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 380.0814,
+   "same_time_ratio": 0.7093894821526249,
+   "same_time_den_yi": 535.78663,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-05-29": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 469.9525,
+   "same_time_ratio": 0.8827583494229172,
+   "same_time_den_yi": 532.36823,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-01": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 426.09,
+   "same_time_ratio": 0.798182013036055,
+   "same_time_den_yi": 533.82561,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-02": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 437.1888,
+   "same_time_ratio": 0.8265825550103885,
+   "same_time_den_yi": 528.911235,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-03": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 458.0996,
+   "same_time_ratio": 0.8818450563195525,
+   "same_time_den_yi": 519.47856,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-04": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 319.7605,
+   "same_time_ratio": 0.6325093617460199,
+   "same_time_den_yi": 505.54271499999993,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-05": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 390.6202,
+   "same_time_ratio": 0.7917496895036265,
+   "same_time_den_yi": 493.36325,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-08": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 490.024,
+   "same_time_ratio": 1.008172753338421,
+   "same_time_den_yi": 486.05162,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 384.529,
+   "same_time_ratio": 0.8051504637348321,
+   "same_time_den_yi": 477.58651,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-10": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 308.5366,
+   "same_time_ratio": 0.6533079728865099,
+   "same_time_den_yi": 472.26823,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-11": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 289.0717,
+   "same_time_ratio": 0.6257133039931431,
+   "same_time_den_yi": 461.98746,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-12": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 366.1154,
+   "same_time_ratio": 0.8126411276134395,
+   "same_time_den_yi": 450.525315,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-15": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 580.9916,
+   "same_time_ratio": 1.32452832231871,
+   "same_time_den_yi": 438.64037500000006,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-16": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 422.8567,
+   "same_time_ratio": 0.9447206324275486,
+   "same_time_den_yi": 447.59973,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-17": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 468.6434,
+   "same_time_ratio": 1.0562469984492682,
+   "same_time_den_yi": 443.68732,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-18": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 468.7925,
+   "same_time_ratio": 1.0556847602812434,
+   "same_time_den_yi": 444.06485499999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-22": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 566.5262,
+   "same_time_ratio": 1.29081170153161,
+   "same_time_den_yi": 438.891435,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-23": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 700.4194,
+   "same_time_ratio": 1.5894744125421945,
+   "same_time_den_yi": 440.66101,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-24": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 703.5962,
+   "same_time_ratio": 1.5880621500371799,
+   "same_time_den_yi": 443.053315,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-25": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 709.9981,
+   "same_time_ratio": 1.558022692310136,
+   "same_time_den_yi": 455.704595,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-26": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 424.8277,
+   "same_time_ratio": 0.9095108745509395,
+   "same_time_den_yi": 467.09469,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-29": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 579.5111,
+   "same_time_ratio": 1.2347572588832931,
+   "same_time_den_yi": 469.33200500000004,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-06-30": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 534.6142,
+   "same_time_ratio": 1.1259541146711682,
+   "same_time_den_yi": 474.80993500000005,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-01": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 450.0408,
+   "same_time_ratio": 0.9371239642946908,
+   "same_time_den_yi": 480.236145,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-02": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 565.6049,
+   "same_time_ratio": 1.1761902680893082,
+   "same_time_den_yi": 480.878745,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-03": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 563.6404,
+   "same_time_ratio": 1.1591480757145838,
+   "same_time_den_yi": 486.25401,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-06": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 407.1962,
+   "same_time_ratio": 0.8169281367672441,
+   "same_time_den_yi": 498.448005,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-07": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 388.7866,
+   "same_time_ratio": 0.7786995031743965,
+   "same_time_den_yi": 499.27680499999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-08": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 447.9248,
+   "same_time_ratio": 0.9063360256403422,
+   "same_time_den_yi": 494.21493499999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 592.9388,
+   "same_time_ratio": 1.1921130066871273,
+   "same_time_den_yi": 497.384725,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-10": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 520.5059,
+   "same_time_ratio": 1.0173983207175905,
+   "same_time_den_yi": 511.604835,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-13": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 662.2461,
+   "same_time_ratio": 1.2658176409647721,
+   "same_time_den_yi": 523.176545,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-14": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 682.9972,
+   "same_time_ratio": 1.2695514513207369,
+   "same_time_den_yi": 537.98308,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-15": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 480.2849,
+   "same_time_ratio": 0.8843668124908117,
+   "same_time_den_yi": 543.08336,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-16": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 599.2755,
+   "same_time_ratio": 1.097665105114843,
+   "same_time_den_yi": 545.95477,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-17": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1006.5911,
+   "same_time_ratio": 1.8219292738214583,
+   "same_time_den_yi": 552.4863750000001,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-20": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1142.2303,
+   "same_time_ratio": 1.9714825928202224,
+   "same_time_den_yi": 579.376305,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-21": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1012.4669,
+   "same_time_ratio": 1.6647993721273153,
+   "same_time_den_yi": 608.16151,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-22": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 695.0419,
+   "same_time_ratio": 1.1142708270133337,
+   "same_time_den_yi": 623.7638850000001,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-23": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 419.0979,
+   "same_time_ratio": 0.6723465124765662,
+   "same_time_den_yi": 623.33617,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-24": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 465.5144,
+   "same_time_ratio": 0.7646536786112335,
+   "same_time_den_yi": 608.79116,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-27": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 470.1921,
+   "same_time_ratio": 0.7697650210229027,
+   "same_time_den_yi": 610.825495,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-28": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 680.3196,
+   "same_time_ratio": 1.1238273281046556,
+   "same_time_den_yi": 605.359545,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-29": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 728.3839,
+   "same_time_ratio": 1.1889171052561671,
+   "same_time_den_yi": 612.644815,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-30": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 790.0982,
+   "same_time_ratio": 1.2610056751449503,
+   "same_time_den_yi": 626.56197,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-07-31": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 838.2819,
+   "same_time_ratio": 1.3143610323537116,
+   "same_time_den_yi": 637.786635,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-03": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 451.4926,
+   "same_time_ratio": 0.6929848568738723,
+   "same_time_den_yi": 651.51871,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-04": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 575.5849,
+   "same_time_ratio": 0.8804579749794996,
+   "same_time_den_yi": 653.73353,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-05": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 624.8815,
+   "same_time_ratio": 0.9424016369709994,
+   "same_time_den_yi": 663.073445,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-06": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 518.9306,
+   "same_time_ratio": 0.7723086252008569,
+   "same_time_den_yi": 671.92128,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-07": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 487.9814,
+   "same_time_ratio": 0.7302696187863752,
+   "same_time_den_yi": 668.22087,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-10": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 378.6704,
+   "same_time_ratio": 0.5680669696949036,
+   "same_time_den_yi": 666.594645,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-11": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 331.6613,
+   "same_time_ratio": 0.5083587330326397,
+   "same_time_den_yi": 652.41586,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-12": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 330.7269,
+   "same_time_ratio": 0.5209535907562532,
+   "same_time_den_yi": 634.849065,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-13": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 398.3665,
+   "same_time_ratio": 0.6349773821689748,
+   "same_time_den_yi": 627.371165,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-14": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 318.6043,
+   "same_time_ratio": 0.5161040472775381,
+   "same_time_den_yi": 617.3257150000001,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-17": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 367.7087,
+   "same_time_ratio": 0.6307978430380681,
+   "same_time_den_yi": 582.926375,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-18": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 358.8321,
+   "same_time_ratio": 0.6593750560168293,
+   "same_time_den_yi": 544.200295,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-19": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 620.7702,
+   "same_time_ratio": 1.2135829559496625,
+   "same_time_den_yi": 511.518555,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-20": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 393.2637,
+   "same_time_ratio": 0.7744384620733429,
+   "same_time_den_yi": 507.80496999999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-21": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 335.5862,
+   "same_time_ratio": 0.6625417861716,
+   "same_time_den_yi": 506.51326,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-24": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 427.8063,
+   "same_time_ratio": 0.8555837668270581,
+   "same_time_den_yi": 500.01685,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-25": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 384.2332,
+   "same_time_ratio": 0.7717113536366799,
+   "same_time_den_yi": 497.89756,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-26": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 393.6277,
+   "same_time_ratio": 0.8148068890386461,
+   "same_time_den_yi": 483.09324,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-27": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 363.2032,
+   "same_time_ratio": 0.778811988958722,
+   "same_time_den_yi": 466.35542999999996,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-28": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 308.5267,
+   "same_time_ratio": 0.6933017877233868,
+   "same_time_den_yi": 445.01068,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-08-31": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 342.1113,
+   "same_time_ratio": 0.8174254829341246,
+   "same_time_den_yi": 418.52292,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-01": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 352.9657,
+   "same_time_ratio": 0.8545270688733798,
+   "same_time_den_yi": 413.053855,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-02": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 345.6455,
+   "same_time_ratio": 0.8599796237036957,
+   "same_time_den_yi": 401.92289500000004,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-03": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 296.2586,
+   "same_time_ratio": 0.7636296624021025,
+   "same_time_den_yi": 387.961095,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-04": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 419.2523,
+   "same_time_ratio": 1.1125841547204511,
+   "same_time_den_yi": 376.827495,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-07": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 448.427,
+   "same_time_ratio": 1.2009581161883263,
+   "same_time_den_yi": 373.39104000000003,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-08": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 332.3429,
+   "same_time_ratio": 0.8818294854259141,
+   "same_time_den_yi": 376.87887,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 268.7912,
+   "same_time_ratio": 0.7131386703481533,
+   "same_time_den_yi": 376.91295,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-10": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 255.9607,
+   "same_time_ratio": 0.6847234656104291,
+   "same_time_den_yi": 373.816165,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-11": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 455.9797,
+   "same_time_ratio": 1.2434819453586707,
+   "same_time_den_yi": 366.695875,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-14": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 302.0039,
+   "same_time_ratio": 0.8084381218677692,
+   "same_time_den_yi": 373.56464500000004,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-15": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 333.6909,
+   "same_time_ratio": 0.9011867673277697,
+   "same_time_den_yi": 370.279405,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-16": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 425.0787,
+   "same_time_ratio": 1.1519050424981718,
+   "same_time_den_yi": 369.022345,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-17": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 322.727,
+   "same_time_ratio": 0.8983660042205472,
+   "same_time_den_yi": 359.23777,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-18": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 388.676,
+   "same_time_ratio": 1.0926737464508927,
+   "same_time_den_yi": 355.710935,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-21": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 335.2277,
+   "same_time_ratio": 0.9354353869377885,
+   "same_time_den_yi": 358.365425,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-22": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 393.0428,
+   "same_time_ratio": 1.1111174717779686,
+   "same_time_den_yi": 353.736495,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-23": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 314.4015,
+   "same_time_ratio": 0.8876960451762852,
+   "same_time_den_yi": 354.17697499999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-24": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 350.4256,
+   "same_time_ratio": 1.0005994449163202,
+   "same_time_den_yi": 350.215665,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-28": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 437.1596,
+   "same_time_ratio": 1.250539563146334,
+   "same_time_den_yi": 349.57678500000003,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-29": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 306.7093,
+   "same_time_ratio": 0.8615225768670702,
+   "same_time_den_yi": 356.00843,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-09-30": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 329.5133,
+   "same_time_ratio": 0.9302022737065184,
+   "same_time_den_yi": 354.23833,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-08": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 373.1121,
+   "same_time_ratio": 1.0567780711414883,
+   "same_time_den_yi": 353.06570999999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 580.8285,
+   "same_time_ratio": 1.6387260838986586,
+   "same_time_den_yi": 354.43904,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-12": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 338.0721,
+   "same_time_ratio": 0.9170107696084495,
+   "same_time_den_yi": 368.667535,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-13": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 475.4,
+   "same_time_ratio": 1.3038641924239154,
+   "same_time_den_yi": 364.608525,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-14": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 388.1574,
+   "same_time_ratio": 1.0606634505799757,
+   "same_time_den_yi": 365.957175,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-15": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 803.4459,
+   "same_time_ratio": 2.1788487473420193,
+   "same_time_den_yi": 368.74789999999996,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-16": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 637.8211,
+   "same_time_ratio": 1.612774542045529,
+   "same_time_den_yi": 395.480635,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-19": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 477.4545,
+   "same_time_ratio": 1.1516759307824325,
+   "same_time_den_yi": 414.573655,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-20": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 608.4218,
+   "same_time_ratio": 1.4637931268641777,
+   "same_time_den_yi": 415.64739499999996,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-21": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 483.2938,
+   "same_time_ratio": 1.121413828381666,
+   "same_time_den_yi": 430.96828999999997,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-22": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 932.4166,
+   "same_time_ratio": 2.126627729894851,
+   "same_time_den_yi": 438.44843499999996,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-23": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1043.1371,
+   "same_time_ratio": 2.2490354081224524,
+   "same_time_den_yi": 463.81533,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-26": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 821.965,
+   "same_time_ratio": 1.6444699288117268,
+   "same_time_den_yi": 499.835835,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-27": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 553.972,
+   "same_time_ratio": 1.0622659583014418,
+   "same_time_den_yi": 521.500285,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-28": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 583.4113,
+   "same_time_ratio": 1.095736682709238,
+   "same_time_den_yi": 532.4375,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-29": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 707.6016,
+   "same_time_ratio": 1.3056441813049648,
+   "same_time_den_yi": 541.955925,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-10-30": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 696.4806,
+   "same_time_ratio": 1.2401368315888046,
+   "same_time_den_yi": 561.61593,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-11-02": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 887.2248,
+   "same_time_ratio": 1.532555142286996,
+   "same_time_den_yi": 578.91868,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-11-03": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1405.8595,
+   "same_time_ratio": 2.3375593846809117,
+   "same_time_den_yi": 601.42194,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-11-04": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1149.3346,
+   "same_time_ratio": 1.7510216080043333,
+   "same_time_den_yi": 656.37945,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-11-05": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 885.1614,
+   "same_time_ratio": 1.2692842340774904,
+   "same_time_den_yi": 697.370515,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-11-06": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 647.472,
+   "same_time_ratio": 0.895568738958958,
+   "same_time_den_yi": 722.97298,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-11-09": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 455.184,
+   "same_time_ratio": 0.6267117848007013,
+   "same_time_den_yi": 726.305155,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
+  },
+  "2026-11-10": {
+   "time": "15:00",
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 505.3821,
+   "same_time_ratio": 0.6902611209355323,
+   "same_time_den_yi": 732.16075,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-11": {
-   "net_buy_yi": 10.717,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 516.251,
-   "same_time_ratio": 0.7810940802051717,
-   "source": {
-    "baseline_commit": "124e20a741dfcd98f9e12896ff6553a5f2240779",
-    "baseline_last_day": "2026-11-10",
-    "baseline_sha256": "59cdc5db0f63ca1bd58b92c7557fc0817388c11a1bcd2bf1f8324e7d55778cd6",
-    "snapshot_commit": "90ed050dd299b027384971d5767417a1356f37c0",
-    "snapshot_sha256": "ae296e218b4fe084864d61281fb628455af0452e3cd8f4fdcb1f4bac215c2960",
-    "snapshot_updated": "2026-11-11 15:00:32",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/90ed050dd299b027384971d5767417a1356f37c0"
-   },
    "time": "15:00",
-   "total_amt_yi": 403.2406
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 585.0345,
+   "same_time_ratio": 0.797419261818544,
+   "same_time_den_yi": 733.659855,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-12": {
-   "net_buy_yi": -63.482,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 522.72,
-   "same_time_ratio": 0.9686838077747167,
-   "source": {
-    "baseline_commit": "5efb7384a7d5b84e342a9f7d1dc03202c2e086a7",
-    "baseline_last_day": "2026-11-11",
-    "baseline_sha256": "79965b34852ff6447a3c88f816a06b3764614c8fecaff23cdc1051de6618fb59",
-    "snapshot_commit": "73fec8ba2d25c9e1f4a52c3abf34fe9a560d7980",
-    "snapshot_sha256": "8a6c4c07f6ee27bc24238c1f1668a4188614552f2952ee373fdf20cce1ca5479",
-    "snapshot_updated": "2026-11-12 15:00:06",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/73fec8ba2d25c9e1f4a52c3abf34fe9a560d7980"
-   },
    "time": "15:00",
-   "total_amt_yi": 506.3504
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 695.9115,
+   "same_time_ratio": 0.9359892770407293,
+   "same_time_den_yi": 743.50371,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-13": {
-   "net_buy_yi": -79.513,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 525.209,
-   "same_time_ratio": 0.8576945558815635,
-   "source": {
-    "baseline_commit": "10eb32ddf9c6aa89046bd4ca2733bbf9ca96e22e",
-    "baseline_last_day": "2026-11-12",
-    "baseline_sha256": "e9f3bf48e37ddc6621123b065ae4db2f38f40eccda962d58b3ba63148db35c22",
-    "snapshot_commit": "0a8a2ff38abed054f24ae083b10394ed0480bd14",
-    "snapshot_sha256": "e9d64f2565f63ddd39fb6378afa1459e3acba9ca7d01e718ed32b3c11348d01c",
-    "snapshot_updated": "2026-11-13 15:00:40",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/0a8a2ff38abed054f24ae083b10394ed0480bd14"
-   },
    "time": "15:00",
-   "total_amt_yi": 450.4689
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 627.0912,
+   "same_time_ratio": 0.8495708848148202,
+   "same_time_den_yi": 738.12699,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-16": {
-   "net_buy_yi": -1.578,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 523.134,
-   "same_time_ratio": 0.843735448279026,
-   "source": {
-    "baseline_commit": "131cecc944705f2bf1b5ba15a937e2551113d455",
-    "baseline_last_day": "2026-11-13",
-    "baseline_sha256": "c6252df7b2bfab2b42f439d6bc65541be837dcc5502ce3425c83f01acd466495",
-    "snapshot_commit": "cf7a76631cb54d08e149522feb6db13addfc1487",
-    "snapshot_sha256": "ab8a487df6dcdaf32b296731de7638b21fac6c9a9810fb556c8c54bad023321d",
-    "snapshot_updated": "2026-11-16 15:00:04",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/cf7a76631cb54d08e149522feb6db13addfc1487"
-   },
    "time": "15:00",
-   "total_amt_yi": 441.3867
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 675.2684,
+   "same_time_ratio": 0.9155058322707914,
+   "same_time_den_yi": 737.590495,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-17": {
-   "net_buy_yi": 32.93,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 528.106,
-   "same_time_ratio": 0.8772308968275309,
-   "source": {
-    "baseline_commit": "8aa87ebd7fc42f7c5614232f126bd819dbee91cc",
-    "baseline_last_day": "2026-11-16",
-    "baseline_sha256": "29785cea4026983294e48e4a187e121c93226986658c3f3db6b7790f136bf182",
-    "snapshot_commit": "799c4aab9d4d1b6f13976a0c3507d6cda3b3fc2b",
-    "snapshot_sha256": "91f3ed036a4792dba427a6fb7e3dd6d5fb652a1419b7367ba5ca0e853e65b317",
-    "snapshot_updated": "2026-11-17 15:00:51",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/799c4aab9d4d1b6f13976a0c3507d6cda3b3fc2b"
-   },
    "time": "15:00",
-   "total_amt_yi": 463.2709
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 751.706,
+   "same_time_ratio": 1.0056520619602483,
+   "same_time_den_yi": 747.48119,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-18": {
-   "net_buy_yi": 69.067,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 530.2,
-   "same_time_ratio": 0.8679158807996982,
-   "source": {
-    "baseline_commit": "5778bc4af68aac2ec80816fb0561f410d05cd1b3",
-    "baseline_last_day": "2026-11-17",
-    "baseline_sha256": "623fbd18f7e645c16f8b91e32830c8d87ebb3941020592c806c2e27b2640c322",
-    "snapshot_commit": "306058254c4ba024fb1bcd276fb3a750f5366037",
-    "snapshot_sha256": "6be2774db3c0fcc9ca685c1b5b38fae00aa3ad53563db4ff8e03571f0deebf43",
-    "snapshot_updated": "2026-11-18 15:00:57",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/306058254c4ba024fb1bcd276fb3a750f5366037"
-   },
    "time": "15:00",
-   "total_amt_yi": 460.169
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 652.5983,
+   "same_time_ratio": 0.8647747670627821,
+   "same_time_den_yi": 754.6454,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-19": {
-   "net_buy_yi": 25.775,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 535.738,
-   "same_time_ratio": 1.1139456226737696,
-   "source": {
-    "baseline_commit": "2b62e312ee9d6ea6664f5b567d130526ee7f6c7a",
-    "baseline_last_day": "2026-11-18",
-    "baseline_sha256": "3c85f3e5e33bd007be1af3d5f9824562cd2bd902ec4ba8166e4aa81a34b82fa7",
-    "snapshot_commit": "cc6813ee72bee509b689c791905b19422cf969f0",
-    "snapshot_sha256": "50892daf9397803cf4ef51eb749c42c6542ea56ca150550b2368061aa4f3c620",
-    "snapshot_updated": "2026-11-19 15:04:59",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/cc6813ee72bee509b689c791905b19422cf969f0"
-   },
    "time": "15:00",
-   "total_amt_yi": 596.783
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1036.8609,
+   "same_time_ratio": 1.3587294764766247,
+   "same_time_den_yi": 763.110625,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-20": {
-   "net_buy_yi": 228.769,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 533.712,
-   "same_time_ratio": 1.812354415864736,
-   "source": {
-    "baseline_commit": "77effe2eb09cb9479a0ec53ae6f91f30c4cf8925",
-    "baseline_last_day": "2026-11-19",
-    "baseline_sha256": "e47e37f36d6c4855569237c18805b917ba0063e10341620b6bddf47a44aa5586",
-    "snapshot_commit": "5c90371d067a575d37aecda16e3f41b8bbca9c14",
-    "snapshot_sha256": "eb9b9d1b03fc270a7caaff87155387b32ae1eb7c5e271184ea46fd22b8598eba",
-    "snapshot_updated": "2026-11-20 15:01:29",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/5c90371d067a575d37aecda16e3f41b8bbca9c14"
-   },
    "time": "15:00",
-   "total_amt_yi": 967.2753
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1415.2788,
+   "same_time_ratio": 1.8420126360862048,
+   "same_time_den_yi": 768.3328399999999,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-23": {
-   "net_buy_yi": 36.715,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 545.665,
-   "same_time_ratio": 0.9103587365874668,
-   "source": {
-    "baseline_commit": "27cb07ddf27382049a10fd9b8b649a9af68857b8",
-    "baseline_last_day": "2026-11-20",
-    "baseline_sha256": "d7b354266e14c04129e0e3584ef5a2165d1646dfcd30996a4b53db311c521878",
-    "snapshot_commit": "6f998dd6dacb78e2be031a6c307c5311ec3e994b",
-    "snapshot_sha256": "3d9427f07cb5fa90585da8504334b820f366d851a6dbee8df4d467b866f78ab5",
-    "snapshot_updated": "2026-11-23 15:03:26",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/6f998dd6dacb78e2be031a6c307c5311ec3e994b"
-   },
    "time": "15:00",
-   "total_amt_yi": 496.7509
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 661.4373,
+   "same_time_ratio": 0.8405181628063922,
+   "same_time_den_yi": 786.9399249999999,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-24": {
-   "net_buy_yi": -41.103,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 545.665,
-   "same_time_ratio": 0.931115794489293,
-   "source": {
-    "baseline_commit": "27cb07ddf27382049a10fd9b8b649a9af68857b8",
-    "baseline_last_day": "2026-11-20",
-    "baseline_sha256": "d7b354266e14c04129e0e3584ef5a2165d1646dfcd30996a4b53db311c521878",
-    "snapshot_commit": "14f759a0bf4e6759ed4f792b8beb92ed018082e5",
-    "snapshot_sha256": "74ead55b66eb849287e7eca317d77fe49e1ca1288b794b6b849c7437b45eb235",
-    "snapshot_updated": "2026-11-24 15:01:32",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/14f759a0bf4e6759ed4f792b8beb92ed018082e5"
-   },
    "time": "15:00",
-   "total_amt_yi": 508.0773
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 746.4696,
+   "same_time_ratio": 0.9583471870318239,
+   "same_time_den_yi": 778.91354,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-25": {
-   "net_buy_yi": 12.447,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 552.721,
-   "same_time_ratio": 1.0361187651636177,
-   "source": {
-    "baseline_commit": "32109398556c4c66ee94749b20cae52229a3e24b",
-    "baseline_last_day": "2026-11-24",
-    "baseline_sha256": "12922c121191bbf08859502fba5b4f73e02a580f75fe927dc3f0cf17d64ec658",
-    "snapshot_commit": "552d7ec924e536ba6c908570b44395c59a9b9d48",
-    "snapshot_sha256": "9f2d33cb70698b37b3badce594040eb0ff0de5b4921bae300ef2c237078134cd",
-    "snapshot_updated": "2026-11-25 15:01:26",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/552d7ec924e536ba6c908570b44395c59a9b9d48"
-   },
    "time": "15:00",
-   "total_amt_yi": 572.6846
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 972.9205,
+   "same_time_ratio": 1.2338276427925985,
+   "same_time_den_yi": 788.53842,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-26": {
-   "net_buy_yi": 37.404,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 560.29,
-   "same_time_ratio": 0.7367400810294669,
-   "source": {
-    "baseline_commit": "be91e73ce5c9e0e1b60e05cebece524509e7e27e",
-    "baseline_last_day": "2026-11-25",
-    "baseline_sha256": "f5be84d451790c25fcdd09adce400a2e3e698382756388ab2f90da8f0da11771",
-    "snapshot_commit": "ed76b8acc15c8399bf87a7e0329eb87efb39c1a8",
-    "snapshot_sha256": "fb9422101f526b6fbd989d87be1ae75942d88462ed927be0e5ed3df45647587a",
-    "snapshot_updated": "2026-11-26 15:01:37",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/ed76b8acc15c8399bf87a7e0329eb87efb39c1a8"
-   },
    "time": "15:00",
-   "total_amt_yi": 412.7881
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 564.8284,
+   "same_time_ratio": 0.6990330413631013,
+   "same_time_den_yi": 808.01388,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-27": {
-   "net_buy_yi": 156.953,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 560.29,
-   "same_time_ratio": 1.5250607721001626,
-   "source": {
-    "baseline_commit": "be91e73ce5c9e0e1b60e05cebece524509e7e27e",
-    "baseline_last_day": "2026-11-25",
-    "baseline_sha256": "f5be84d451790c25fcdd09adce400a2e3e698382756388ab2f90da8f0da11771",
-    "snapshot_commit": "b28faf950375d4c4be1334d643cb888b5b3fb31c",
-    "snapshot_sha256": "5531342e8c564be914504f266613552a64c0c65de7d151136178c72614ca47ab",
-    "snapshot_updated": "2026-11-27 15:01:45",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/b28faf950375d4c4be1334d643cb888b5b3fb31c"
-   },
    "time": "15:00",
-   "total_amt_yi": 854.4763
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1166.0014,
+   "same_time_ratio": 1.4559089492118387,
+   "same_time_den_yi": 800.87522,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-11-30": {
-   "net_buy_yi": -32.464,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 573.378,
-   "same_time_ratio": 1.3448463317392714,
-   "source": {
-    "baseline_commit": "552b1c0093edfc49c2f4ca743e98c89899e67d3a",
-    "baseline_last_day": "2026-11-27",
-    "baseline_sha256": "19021b1c5981e9a77cb664d53b5b70778ab205d6db70a82d324681a3d538d9fb",
-    "snapshot_commit": "135a9a1b208ff8459a093671c0d232d2076a328e",
-    "snapshot_sha256": "473046ce96313e125e6a71dd404c66c95a16e4b28d85de3b354854a7d89531d5",
-    "snapshot_updated": "2026-11-30 15:01:58",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/135a9a1b208ff8459a093671c0d232d2076a328e"
-   },
    "time": "15:00",
-   "total_amt_yi": 771.1053
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 1040.2513,
+   "same_time_ratio": 1.261902965975936,
+   "same_time_den_yi": 824.35126,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   },
   "2026-12-01": {
-   "net_buy_yi": -32.951,
-   "net_covered": 7,
-   "same_time_covered": 7,
-   "same_time_den_yi": 577.6610000000001,
-   "same_time_ratio": 0.9146231094015347,
-   "source": {
-    "baseline_commit": "b3720853e0fc326eacbb97b86790ba964bc8a165",
-    "baseline_last_day": "2026-11-30",
-    "baseline_sha256": "a139b4f1e5572a621b39b89b46b27190b58466538c5fdc0f630295001be4ff55",
-    "snapshot_commit": "b3720853e0fc326eacbb97b86790ba964bc8a165",
-    "snapshot_sha256": "92735f28f7835bfb1190ddf87f6cfaf9ed019a90652be66fe26b2d206d19b1f8",
-    "snapshot_updated": "2026-12-01 15:01:43",
-    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/b3720853e0fc326eacbb97b86790ba964bc8a165"
-   },
    "time": "15:00",
-   "total_amt_yi": 528.3421
+   "net_buy_yi": null,
+   "net_covered": 0,
+   "total_amt_yi": 741.6281,
+   "same_time_ratio": 0.8913771584014971,
+   "same_time_den_yi": 832.002585,
+   "same_time_covered": 7,
+   "group_version": "etf-groups-v1"
   }
  },
- "method": "Preserved same-day complete close snapshot; prior 20-day baseline only; no interpolation",
- "schema": "historical-overview-1"
+ "method": "fixed groups; daily amounts from 60m; missing 1m statistics remain null"
 }

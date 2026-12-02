@@ -11,7 +11,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from backend_common import ETF_UNIVERSE, estimated_large_minutes, iso_market_date, parse_minutes, quote_direction
+from backend_common import ETF_GROUPS, ETF_UNIVERSE, estimated_large_minutes, iso_market_date, parse_minutes, quote_direction
 from backend_io import write_json_atomic
 
 ROOT = Path(__file__).resolve().parent
@@ -39,17 +39,17 @@ def g(url):
 def build_payload(fetch=None, now=None):
     """Build data without writing. Inject responses/time for deterministic tests."""
     fetch = fetch or g
-    etfs, estimates, date, turnover = {}, {}, None, {}
+    from etf_groups import collect, VERSION
+    etfs, members = collect(fetch)
+    estimates, turnover = {}, {}
+    date = next(iter(etfs.values()))['date']
     for name, code in E:
-        raw = fetch(f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={code}")["data"][code]
-        minutes = parse_minutes(raw, code)
-        date = minutes["date"]
-        direction = quote_direction(raw, code, minutes)
-        etfs[code] = {"t": minutes["t"], "p": minutes["p"], "a": minutes["a"], "date": date,
-                      "pre": minutes["pre"], "amt": minutes["amt"], **direction}
-        estimates[name] = estimated_large_minutes(minutes["a"])
-        turnover[name] = {"code": code, "amt": minutes["amt"], "net_buy": direction["net_buy"], "px": direction["px"]}
+        row = etfs[code]
+        estimates[name] = estimated_large_minutes(row['a'])
+        turnover[name] = {'code':code,'amt':row['amt'],'net_buy':row['net_buy'],'px':row['px']}
     estimates["合计"] = round(sum(estimates.values()), 2)
+    estimates['总成交额']=round(sum(r['amt'] for r in etfs.values()),4)
+    estimates['各组成交额']={name:etfs[code]['amt'] for name,code in E}
     try:
         kline = fetch("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=sh000001,day,,,60,qfq")["data"]["sh000001"]
         sse = [row[:6] for row in (kline.get("day") or kline.get("qfqday"))]
@@ -73,7 +73,7 @@ def build_payload(fetch=None, now=None):
                 "不是资金净流入、不是ETF申赎、不是任何机构身份或国家队买入。",
     }
     return {"updated": now.strftime("%Y-%m-%d %H:%M:%S"), "date": date, "etfs": etfs,
-            "estimates": estimates, "sse": sse, "turnover": overview}
+            "estimates": estimates, "sse": sse, "turnover": overview, "members": members, "group_version": VERSION}
 
 
 def main(output=None, fetch=None, now=None, include_indices=True):

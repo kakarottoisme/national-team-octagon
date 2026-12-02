@@ -1,15 +1,18 @@
 """Pure ETF parsing shared by live and archive collectors. No network or file I/O."""
 from __future__ import annotations
 
-ETF_UNIVERSE = (
-    ("上证50", "sh510050"),
-    ("沪深300", "sh510300"),
-    ("中证A500", "sz159352"),
-    ("中证500", "sh510500"),
-    ("中证1000", "sh512100"),
-    ("创业板", "sz159915"),
-    ("科创50", "sh588000"),
+# 每个指数取一个主代码展示，成交额按同指数成分合计。
+ETF_GROUPS = (
+    ("上证50", ("sh510050",)),
+    ("沪深300", ("sh510300", "sh510310", "sh510330", "sz159919")),
+    ("中证A500", ("sz159352", "sh563220", "sz159353")),
+    ("中证500", ("sh510500", "sz159922", "sh512500", "sh510580")),
+    ("中证1000", ("sh512100", "sz159845", "sh560010", "sz159629")),
+    ("创业板", ("sz159915", "sz159952", "sz159949", "sz159977")),
+    ("科创50", ("sh588000", "sh588080")),
 )
+# Compatibility alias: primary leg of each group, as before.
+ETF_UNIVERSE = tuple((name, codes[0]) for name, codes in ETF_GROUPS)
 
 
 def parse_minutes(raw: dict, code: str) -> dict:

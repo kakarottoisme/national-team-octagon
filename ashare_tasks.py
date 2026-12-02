@@ -352,7 +352,10 @@ def archive(now, state, timing=None):
         if day!=date or '上证收盘' not in summary or '上证涨跌幅' not in summary:
             raise ValueError('上证当日收盘或涨跌幅缺失，未存档')
         for key in summary:
-            number(summary[key])
+            if key=='各组成交额':
+                if not isinstance(summary[key],dict):raise ValueError('invalid group turnover')
+                for value in summary[key].values():number(value)
+            else:number(summary[key])
     except urllib.error.HTTPError as exc:
         if exc.code in (401,403):
             raise  # Authorization failure is final; no repeated source requests.
