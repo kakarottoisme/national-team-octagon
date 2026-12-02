@@ -20,14 +20,14 @@ seedFundsSkeleton(new Date(2027,1,2));assert.equal((els.calendarDays.innerHTML.m
  def test_initial_and_completed_headers_share_markup_and_keep_loaded_data(self):
   s=(ROOT/'index.html').read_text()
   initial=s[s.index('E.concat('):s.index('addEventListener("resize"')]
-  self.assertIn('head(e[0]',initial);self.assertIn('主ETF涨跌幅',initial)
+  self.assertIn('head(e[0]',initial);self.assertNotIn('class="lg"',initial)
   self.assertIn('class="wrap funds-loading"',s)
   self.assertIn('grid-template-rows:22px 22px 26px 22px',s)
   refresh=s[s.index('async function refresh()'):s.index('/* Loading placeholders')]
   self.assertNotIn('seedFundsSkeleton(',refresh);self.assertNotIn("classList.add('funds-loading')",refresh)
   self.assertNotIn('charts[i].clear()',refresh)
   self.assertIn("classList.remove('funds-loading')",refresh)
-  self.assertIn("'index.html':'cleanup-20261202'",(ROOT/'dashboard.html').read_text())
+  self.assertIn("'index.html':'eight-compact-20261202'",(ROOT/'dashboard.html').read_text())
  def test_baseline_load_never_renders_intermediate_history_and_summary_is_authoritative(self):
   s=(ROOT/'index.html').read_text()
   code=s[s.index('async function loadBaseline()'):s.index('function barIdx(')]
@@ -42,4 +42,15 @@ seedFundsSkeleton(new Date(2027,1,2));assert.equal((els.calendarDays.innerHTML.m
   self.assertIn('pctAxis,h[e[0]]',refresh)
   self.assertIn('const est=uiNumber(summaryValue)',s)
 
+ def test_all_eight_cards_compressed_and_no_repeat_legend(self):
+  s=(ROOT/'index.html').read_text()
+  self.assertNotIn('class="lg"',s)
+  self.assertNotIn('legend.innerHTML',s)
+  self.assertIn('#g>.c:not(.sum):not(.calendar-card)>.ch{height:220px}',s)
+  self.assertIn('.calendar-card{padding:8px 12px;gap:4px}',s)
+  self.assertIn('.loading-day{height:30px;min-height:30px}',s)
+  self.assertIn('.ui-page .c.sum .ch{height:360px}',s)
+  self.assertIn('name:"MACD"',s)
+  self.assertIn('showMinLabel:true,showMaxLabel:true',s)
+  self.assertIn('const tooltip=compactHover(charts[i]',s)
 if __name__=='__main__':unittest.main()

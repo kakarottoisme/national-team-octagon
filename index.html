@@ -235,6 +235,15 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .funds-loading .ch{position:relative}
 @media(max-width:1199px){.ui-page[data-ui-view="funds"] #g>.c:not(.sum):not(.calendar-card)>.t{grid-template-rows:22px 22px 26px 44px;min-height:144px}}
 @media(min-width:700px) and (max-width:1199px){.ui-page[data-ui-view="funds"] .kpi .ft{min-height:60px}}
+/* Compact eight-card group: calendar + seven ETFs; the full-width history chart is unchanged. */
+.ui-page[data-ui-view="funds"] #g>.c:not(.sum):not(.calendar-card)>.ch{height:220px}
+.ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.na{top:132px;bottom:24px}
+.ui-page[data-ui-view="funds"] .calendar-card{padding:8px 12px;gap:4px}
+.ui-page[data-ui-view="funds"] .calendar-days{gap:2px 3px}
+.ui-page[data-ui-view="funds"] button.calendar-day,.ui-page[data-ui-view="funds"] .loading-day{height:30px;min-height:30px}
+.ui-page[data-ui-view="funds"] .calendar-summary{padding-top:4px;gap:4px 8px}
+.ui-page[data-ui-view="funds"] .calendar-summary>div{line-height:16px}
+.ui-page[data-ui-view="funds"] .calendar-summary b{line-height:18px}
 /* Compact tooltip rows; appended to body, not clipped by chart/card overflow. */
 .chart-hover-head{font-size:13px;font-weight:600;margin-bottom:6px;color:#1f2733}
 .chart-hover-row{display:flex;justify-content:space-between;align-items:baseline;gap:20px;line-height:24px;font-size:13px}
@@ -352,7 +361,7 @@ function compactHover(chart,times,fields){
 }
 /* End compact floating readout. */
 const g=document.getElementById("g"),charts=[],sel=document.getElementById("ds");let H={},view="live",busy=false,SSEK=null,LIVE=null;
-E.concat([["多日资金走势图","sum"]]).forEach((e,i)=>{const isSum=e[1]=="sum";g.insertAdjacentHTML("beforeend",'<div class="c'+(isSum?' sum':'')+'"><div class="t" id="t'+i+'">'+(isSum?'<span class="nm">多日资金走势图</span><span class="cd">上下图：成交额（亿元）/上证指数（点）</span>':head(e[0],e[2].length>1?e[2].length+' 只合计':e[1].slice(2),null,null,null,null,null))+'</div><div class="ch" id="c'+i+'"></div>'+(isSum?'':'<div class="lg"><span>主ETF涨跌幅</span><span>分钟成交额 > 1 亿</span><span>MACD</span></div>')+'<div class="na" id="n'+i+'" style="display:none"></div></div>');charts.push(window.echarts?echarts.init(document.getElementById("c"+i)):null)});
+E.concat([["多日资金走势图","sum"]]).forEach((e,i)=>{const isSum=e[1]=="sum";g.insertAdjacentHTML("beforeend",'<div class="c'+(isSum?' sum':'')+'"><div class="t" id="t'+i+'">'+(isSum?'<span class="nm">多日资金走势图</span><span class="cd">上下图：成交额（亿元）/上证指数（点）</span>':head(e[0],e[2].length>1?e[2].length+' 只合计':e[1].slice(2),null,null,null,null,null))+'</div><div class="ch" id="c'+i+'"></div>'+'<div class="na" id="n'+i+'" style="display:none"></div></div>');charts.push(window.echarts?echarts.init(document.getElementById("c"+i)):null)});
 addEventListener("resize",()=>charts.forEach(c=>c&&c.resize()));
 const ema=(a,n)=>{const k=2/(n+1),o=[];a.forEach((v,i)=>o.push(i?v*k+o[i-1]*(1-k):v));return o};
 const bj=()=>new Date(Date.now()+(new Date().getTimezoneOffset()+480)*6e4);
@@ -442,7 +451,6 @@ function sharedPctAxis(series,date){
 /* ===== End shared ETF percentage axis ===== */
 function drawEtf(i,m,pctAxis=sharedPctAxis([m]),summaryValue=null){const [n,code]=E[i];if(!m||!Array.isArray(m.t)||!Array.isArray(m.p)||!Array.isArray(m.a)||!m.p.length){noMin(i,null);return null}document.getElementById("n"+i).style.display="none";const t=m.t.map(s=>s.slice(0,2)+":"+s.slice(2)),p=m.p,a=m.a;
  const pct=etfPercentSeries(m);
- const legend=document.getElementById('c'+i)?.parentElement?.querySelector('.lg');if(legend)legend.innerHTML='<span>主ETF涨跌幅</span><span>'+((m.interval_minutes||1)===1?'分钟成交额 > 1 亿':m.interval_minutes+'分钟成交额合计')+'</span><span>MACD</span>';
  const cr=coverageRatio(a);
  cr.lastT=t.length?(''+t[t.length-1]).slice(0,5):null;
  cr.incomplete=cr.incomplete||(t.length!==a.length);
