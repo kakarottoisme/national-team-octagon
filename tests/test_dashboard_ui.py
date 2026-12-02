@@ -167,6 +167,9 @@ class DashboardContract(unittest.TestCase):
         self.assertIn("document.getElementById('calendarSummary').innerHTML=", calendar)
         self.assertIn("+'<div class=\"calendar-scale\"", calendar)
         self.assertIn('成交额热度：浅色少、深色多', calendar)
+        self.assertNotIn('.ui-page .lg{font-size:14px;min-height:48px}', source)
+        self.assertIn('.ui-page .lg{font-size:14px;line-height:22px;min-height:0;padding:0 12px 6px;align-content:start}', source)
+        self.assertIn('#g>.c:not(.sum):not(.calendar-card){align-self:start}', source)
 
     def test_funds_calendar_selects_shared_date_and_preserves_history(self):
         source = self.sources['index.html']
