@@ -5,7 +5,7 @@ import json
 import urllib.request
 from pathlib import Path
 
-from backend_common import ETF_UNIVERSE, estimated_large_minutes, iso_market_date, parse_minutes
+from backend_common import ETF_UNIVERSE, estimated_large_minutes, iso_market_date, parse_minutes, large_minute_summary
 from backend_io import write_json_atomic
 
 ROOT = Path(__file__).resolve().parent
@@ -23,10 +23,9 @@ def build_archive(fetch=None):
     fetch = fetch or g
     from etf_groups import collect, VERSION
     minutes, members = collect(fetch)
-    summary = {name:estimated_large_minutes(minutes[code]['a']) for name,code in E}
+    summary = large_minute_summary(minutes)
     date = next(iter(minutes.values()))['date']
     iso_date = iso_market_date(date)
-    summary["合计"] = round(sum(summary.values()), 2)
     summary['总成交额']=round(sum(r['amt'] for r in minutes.values()),4)
     summary['各组成交额']={name:minutes[code]['amt'] for name,code in E}
     kline = fetch("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=sh000001,day,,,40,qfq")["data"]["sh000001"]
@@ -117,7 +116,7 @@ def validate_complete(summary, minutes, date):
             if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or value < 0:
                 raise ValueError(code+' 分钟成交额无效')
         calculated[name] = estimated_large_minutes(row['a'])
-    calculated['合计'] = round(sum(calculated.values()),2)
+    calculated = large_minute_summary(minutes['etfs'])
     if any(summary.get(key) != value for key,value in calculated.items()):
         raise ValueError('ETF分钟重算摘要不一致')
     if (not isinstance(summary.get('上证收盘'),(int,float)) or summary['上证收盘'] <= 0 or
@@ -132,11 +131,73 @@ def validate_complete(summary, minutes, date):
     return True
 
 
+def observation_values(packet):
+    """Compare measurements, not fetch URLs, collection notes or publication times."""
+    fields=('date','t','p','a','pre','amt','net_buy','ob','os','px','interval_minutes','members','member_amt')
+    return {'group_version':packet.get('group_version'),
+            'etfs':{c:{k:r.get(k) for k in fields} for c,r in packet.get('etfs',{}).items()},
+            'members':{c:{k:r.get(k) for k in fields} for c,r in packet.get('members',{}).items()},
+            'index_minutes':{c:{k:r.get(k) for k in ('date','t','p','pre','interval_minutes','interpolated')} for c,r in packet.get('index_minutes',{}).items()}}
+
+
+def apply_complete(directory, date, summary, minutes, old_observed_at=None):
+    """Validated same-day revision with immutable old pair, CAS and rollback on error."""
+    import copy, datetime as dt, hashlib
+    directory = Path(directory)
+    hp, mp = directory/'history.json', directory/'minutes'/f'{date}.json'
+    old_h = hp.read_bytes() if hp.exists() else b'{}'
+    old_m = mp.read_bytes() if mp.exists() else None
+    history = json.loads(old_h)
+    validate_complete(summary, minutes, date)
+    if (date in history) != (old_m is not None):
+        raise ValueError('单边归档，停止覆盖')
+    revision = None
+    if old_m is not None:
+        previous = json.loads(old_m)
+        validate_complete(history[date], previous, date)
+        if history[date] == summary and observation_values(previous) == observation_values(minutes):
+            return []
+        old_stamp = previous.get('archive_observed_at') or previous.get('archive_provenance',{}).get('snapshot_updated') or old_observed_at
+        new_stamp = minutes.get('archive_observed_at') or minutes.get('archive_provenance',{}).get('snapshot_updated')
+        def stamp(value):
+            t=dt.datetime.fromisoformat(value)
+            if t.date().isoformat()!=date or t.time()<dt.time(15):raise ValueError('归档快照时间无效')
+            return t.replace(tzinfo=None)
+        if not old_stamp or not new_stamp:raise ValueError('缺少旧/新快照时间证据，停止自动覆盖')
+        if stamp(new_stamp) <= stamp(old_stamp):return []
+        digest=hashlib.sha256(old_m+json.dumps(history[date],sort_keys=True).encode()).hexdigest()
+        revision=directory/'archive_revisions'/date/(digest+'.json')
+        backup={'date':date,'summary':copy.deepcopy(history[date]),'minutes':previous,'minutes_sha256':hashlib.sha256(old_m).hexdigest()}
+        if revision.exists() and json.loads(revision.read_text()) != backup:raise ValueError('旧版存档冲突')
+    if hp.read_bytes()!=old_h or (mp.read_bytes() if mp.exists() else None)!=old_m:
+        raise ValueError('归档并发变化，停止覆盖')
+    history[date]=summary
+    if revision is not None and not revision.exists():write_json_atomic(revision,backup,ensure_ascii=False,indent=1)
+    try:
+        write_json_atomic(mp,minutes,separators=(',',':'))
+        write_json_atomic(hp,dict(sorted(history.items())),ensure_ascii=False,indent=1)
+    except Exception:
+        from backend_io import write_text_atomic
+        if old_m is not None:write_text_atomic(mp,old_m.decode())
+        elif mp.exists():mp.unlink()
+        write_text_atomic(hp,old_h.decode())
+        raise
+    paths=['data/history.json',f'data/minutes/{date}.json']
+    if revision is not None:paths.append('data/'+str(revision.relative_to(directory)))
+    return paths
+
+
 def main(data_dir=None, fetch=None, include_indices=True):
     date, summary, minutes = build_archive(fetch=fetch)
     directory = Path(data_dir) if data_dir is not None else ROOT / "data"
     if include_indices:
+        import datetime as dt
         minutes = add_index_minutes(minutes, directory, fetch=fetch)
+        minutes['archive_observed_at'] = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).isoformat()
+        from restore_archive_snapshot import prior_archive_time
+        apply_complete(directory,date,summary,minutes,prior_archive_time(directory.parent,date))
+        print(date, summary)
+        return 0
     history_path = directory / "history.json"
     history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.exists() else {}
     history[date] = summary

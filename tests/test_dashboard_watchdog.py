@@ -46,7 +46,8 @@ class WatchdogTests(unittest.TestCase):
  def test_complete_archive_never_overwritten(self):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d);(root/'data/minutes').mkdir(parents=True);(root/'data/minutes/2026-11-27.json').touch()
-   with patch.object(w,'ROOT',root),patch.object(w,'load',return_value={'2026-11-27':{}}),patch.object(w,'verify_publication') as verify,patch('restore_archive_snapshot.from_git') as recovery:
+   (root/'data/minutes/2026-11-27.json').write_text('{}')
+   with patch.object(w,'ROOT',root),patch.object(w,'load',return_value={'2026-11-27':{}}),patch('archive.validate_complete'),patch('restore_archive_snapshot.latest_revision',return_value=None),patch.object(w,'verify_publication') as verify,patch('restore_archive_snapshot.from_git') as recovery:
     w.repair('archive',{'attempts':{}},'a',lambda _:None,'2026-11-27');recovery.assert_not_called();verify.assert_called_once()
  def test_dispatch_stays_unresolved_until_rechecked(self):
   state={'attempts':{},'unresolved':{}}

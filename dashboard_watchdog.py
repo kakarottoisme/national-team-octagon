@@ -112,7 +112,10 @@ def assess(name,target,now,reader=read):
   import archive
   if target not in d:problems.append('archive missing')
   else:
-   archive.validate_complete(d[target],reader('data/minutes/'+target+'.json'),target)
+   packet=reader('data/minutes/'+target+'.json')
+   archive.validate_complete(d[target],packet,target)
+   import restore_archive_snapshot as recovery
+   if recovery.latest_revision(ROOT,target,d[target],packet):problems.append('newer validated close snapshot available')
  return problems
 
 def gh(*args):
@@ -162,9 +165,12 @@ def repair(name,state,key,persist,target=None):
   if not checker.margin_missing(load('data/margin_balance.json'),target):
    verify_publication(['data/margin_balance.json']);return 'already complete; publication rechecked'
  if name=='archive' and target in load('data/history.json') and (ROOT/f'data/minutes/{target}.json').exists():
-  import ashare_tasks as checker
-  verify_publication(['data/history.json',f'data/minutes/{target}.json'])
-  return 'archive already present; publication rechecked'
+  import restore_archive_snapshot as recovery
+  import archive
+  old=load('data/history.json')[target];packet=json.loads((ROOT/f'data/minutes/{target}.json').read_text());archive.validate_complete(old,packet,target)
+  if recovery.latest_revision(ROOT,target,old,packet) is None:
+   verify_publication(['data/history.json',f'data/minutes/{target}.json'])
+   return 'archive already present; publication rechecked'
  state['attempts'][key]='reserved';persist(state)
  # Direct recovery is limited to date-verified append-only outputs. Never change
  # holdings, financial formulas or old valid observations to make a gate green.
@@ -172,9 +178,9 @@ def repair(name,state,key,persist,target=None):
  if name=='archive':
   import restore_archive_snapshot as recovery
   summary,minutes=recovery.from_git(ROOT,target)
-  changed=recovery.apply_missing(ROOT/'data',target,summary,minutes)
-  if changed:task.commit_files(['data/history.json','data/minutes/'+target+'.json'],'watchdog restore '+target)
-  verify_publication(['data/history.json','data/minutes/'+target+'.json'])
+  paths=recovery.apply_latest(ROOT,target,summary,minutes)
+  if paths:task.commit_files(paths,'watchdog archive refresh '+target)
+  verify_publication(paths or ['data/history.json','data/minutes/'+target+'.json'])
  elif name=='margin':
   old=load('data/margin_balance.json');candidate=task.build_margin_update(old,dt.datetime.now(TZ),target)
   if candidate is None:return 'source not yet available; old values preserved'

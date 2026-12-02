@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 import subprocess
 
-from backend_common import ETF_UNIVERSE, estimated_large_minutes
+from backend_common import ETF_UNIVERSE, estimated_large_minutes, large_minute_summary
 from backend_io import write_json_atomic
 from backfill_index_minutes import canonical_date, expected_times, merge_indices
 from index_quotes import INDEX_UNIVERSE
@@ -47,7 +47,7 @@ def build(snapshot, date, provenance):
         for a in amounts:
             if isinstance(a,bool) or not isinstance(a,(int,float)) or not math.isfinite(a) or a<0:raise ValueError('Invalid minute amount; no clamping or omission')
         summary[name]=estimated_large_minutes(amounts)
-    summary['合计']=round(sum(summary.values()),2)
+    summary = large_minute_summary(snapshot['etfs'])
     if snapshot.get('group_version')=='etf-groups-v1':
         summary['总成交额']=round(sum(r['amt'] for r in snapshot['etfs'].values()),4)
         summary['各组成交额']={name:snapshot['etfs'][code]['amt'] for name,code in ETF_UNIVERSE}
@@ -58,7 +58,7 @@ def build(snapshot, date, provenance):
     summary['上证收盘']=close;summary['上证涨跌幅']=round((close/previous-1)*100,2)
     # Preserve the original observation; never replace missing estimates with zeros.
     if snapshot.get('estimates')!=summary:raise ValueError('Recomputed summary differs from preserved live estimates')
-    minutes={'date':date,'etfs':copy.deepcopy(snapshot['etfs']),'archive_provenance':copy.deepcopy(provenance)}
+    minutes={'date':date,'etfs':copy.deepcopy(snapshot['etfs']),'archive_provenance':copy.deepcopy(provenance),'archive_observed_at':snapshot['updated']}
     if snapshot.get('group_version')=='etf-groups-v1':minutes.update(group_version='etf-groups-v1',members=copy.deepcopy(snapshot.get('members',{})))
     indices={}
     for _,code in INDEX_UNIVERSE:
@@ -108,6 +108,33 @@ def from_git(root, date):
         except (ValueError,TypeError,KeyError,OverflowError):
             continue
     raise ValueError('没有可验证的当日完整Git收盘快照，未补档；缺点不补0、不借用其他日期')
+
+
+def prior_archive_time(root, date):
+    """Legacy archive without metadata: Git publication is a conservative time bound."""
+    try:
+        raw=subprocess.check_output(['git','-C',str(root),'log','-1','--format=%cI','--','data/minutes/'+date+'.json'],stderr=subprocess.PIPE).decode().strip()
+        stamp=dt.datetime.fromisoformat(raw).astimezone(dt.timezone(dt.timedelta(hours=8)))
+        return stamp.isoformat() if stamp.date().isoformat()==date else None
+    except (ValueError,subprocess.CalledProcessError):return None
+
+
+def latest_revision(root, date, summary, minutes):
+    """Read-only newer valid snapshot check; no source call and no fabricated times."""
+    prior=minutes.get('archive_observed_at') or minutes.get('archive_provenance',{}).get('snapshot_updated') or prior_archive_time(root,date)
+    if not prior:return None
+    candidate,packet=from_git(root,date)
+    newer=dt.datetime.fromisoformat(packet['archive_observed_at']).replace(tzinfo=None)
+    older=dt.datetime.fromisoformat(prior).replace(tzinfo=None)
+    from archive import observation_values
+    changed=candidate!=summary or observation_values(packet)!=observation_values(minutes)
+    if newer>older and changed:return candidate,packet
+    return None
+
+
+def apply_latest(root, date, summary, minutes):
+    from archive import apply_complete
+    return apply_complete(Path(root)/'data',date,summary,minutes,prior_archive_time(root,date))
 
 
 def enrich_missing_indices(root, date):

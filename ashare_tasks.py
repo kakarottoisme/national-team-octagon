@@ -178,6 +178,7 @@ def publish_archive(paths, title, state, date, timing=None):
     # This marker survives a handled exception in main. A later isolated clone
     # must verify the remote result, not rebuild missing/uncertain publication.
     state['archive_publication_pending'] = date
+    state['archive_publication_paths'] = list(paths)
     started = time.monotonic()
     try:
         pushed = commit_files(paths, title)
@@ -296,45 +297,44 @@ def archive(now, state, timing=None):
     if mode is None:return {'notify':False,'reason':'不在授权窗口','state':'outside_window'}
     if timing is not None:timing['mode']=mode
     import archive as producer
-    history=json.loads((ROOT/'data/history.json').read_text())
+    initial_h=(ROOT/'data/history.json').read_bytes()
+    history=json.loads(initial_h)
     saved=ROOT/f'data/minutes/{date}.json'
+    initial_m=saved.read_bytes() if saved.exists() else None
     if state.get('archive_publication_pending') == date:
         if date not in history or not saved.exists():
             raise ArchivePublicationError('上次归档推送结果未明且远端缺少完整档，保留提交，禁止重抓或重复提交')
         if json.loads(saved.read_text()).get('date') != date:
             raise ArchivePublicationError('已提交归档日期不匹配，停止覆盖')
         producer.validate_complete(history[date], json.loads(saved.read_text()), date)
-        verify_archive_pages(['data/history.json', f'data/minutes/{date}.json'])
+        verify_archive_pages(state.get('archive_publication_paths') or ['data/history.json', f'data/minutes/{date}.json'])
+        state.pop('archive_publication_paths',None)
         state.pop('archive_publication_pending', None)
         state['archive_success'] = date
         return {'notify':False,'state':'already_archived','reason':'已核验上次归档发布'}
     if mode=='git_snapshot':
-        # Late execution reads immutable Git observations only, never Tencent.
-        if date in history and saved.exists():
-            if json.loads(saved.read_text()).get('date')!=date:raise ValueError('已存档日期不匹配，停止自动覆盖')
-            producer.validate_complete(history[date], json.loads(saved.read_text()), date)
-            verify_archive_pages(['data/history.json',f'data/minutes/{date}.json'])
-            state['archive_success']=date
-            return {'notify':False,'reason':'当日已存档','state':'already_archived','mode':mode}
-        if date in history or saved.exists():raise ValueError('当日已有不完整存档，停止自动覆盖，请核查')
+        # Late execution reads immutable same-day Git observations; newer valid pairs may revise.
         import restore_archive_snapshot as recovery
+        existing=date in history and saved.exists()
+        if (date in history) != saved.exists():raise ValueError('当日已有不完整存档，停止自动覆盖，请核查')
+        if existing:producer.validate_complete(history[date],json.loads(saved.read_text()),date)
         started=time.monotonic()
         summary,minutes=recovery.from_git(ROOT,date)
         if timing is not None:timing['snapshot_seconds']=round(time.monotonic()-started,3)
-        recovery.apply_missing(ROOT/'data',date,summary,minutes)
-        pushed=publish_archive(['data/history.json',f'data/minutes/{date}.json'],
-                               f'archive {date} from preserved close snapshot',state,date,timing)
+        if (ROOT/'data/history.json').read_bytes()!=initial_h or (saved.read_bytes() if saved.exists() else None)!=initial_m:raise ValueError('采集期间归档并发变化，停止覆盖')
+        paths=recovery.apply_latest(ROOT,date,summary,minutes)
+        if not paths:
+            verify_archive_pages(['data/history.json',f'data/minutes/{date}.json'])
+            state['archive_success']=date
+            return {'notify':False,'reason':'无较新有效修订','state':'already_archived','mode':mode}
+        pushed=publish_archive(paths,f'archive {date} from preserved close snapshot',state,date,timing)
         if not pushed:return {'notify':False,'reason':'无变化','state':'no_change','mode':mode}
         state['archive_success']=date
         state.pop('archive_failure',None)
-        return {'notify':False,'reason':'晚到补档成功','state':'archived','mode':mode,'sources':[minutes['archive_provenance']['source_url']]}
+        return {'notify':False,'reason':'同日归档已更新' if existing else '晚到补档成功','state':'revised' if existing else 'archived','mode':mode,'sources':[minutes['archive_provenance']['source_url']]}
     if date in history or saved.exists():
-        if date not in history or not saved.exists():
-            raise ValueError('当日已有单边档，停止覆盖')
-        producer.validate_complete(history[date], json.loads(saved.read_text()), date)
-        verify_archive_pages(['data/history.json',f'data/minutes/{date}.json'])
-        state['archive_success'] = date
-        return {'notify':False,'reason':'当日已完整存档','state':'already_archived'}
+        if date not in history or not saved.exists():raise ValueError('当日已有单边档，停止覆盖')
+        producer.validate_complete(history[date],json.loads(saved.read_text()),date)
     source_started=time.monotonic()
     def windowed_fetch(url):
         # Keep the original request window even between slow retries.
@@ -348,6 +348,7 @@ def archive(now, state, timing=None):
     try:
         day,summary,minutes = producer.build_archive(fetch=validated)
         minutes = producer.add_index_minutes(minutes, ROOT/'data', fetch=windowed_fetch)
+        minutes['archive_observed_at']=(now+dt.timedelta(seconds=time.monotonic()-source_started)).isoformat()
         producer.validate_complete(summary, minutes, date)
         if day!=date or '上证收盘' not in summary or '上证涨跌幅' not in summary:
             raise ValueError('上证当日收盘或涨跌幅缺失，未存档')
@@ -365,14 +366,14 @@ def archive(now, state, timing=None):
         raise ArchiveSourcePending(reason) from exc
     finally:
         if timing is not None:timing['collect_seconds']=round(time.monotonic()-started,3)
-    history=json.loads((ROOT/'data/history.json').read_text())
-    if date in history or (ROOT/f'data/minutes/{date}.json').exists():
-        raise ValueError('当日存档在采集期间发生变化，停止覆盖')
-    history[date]=summary
-    write_json_atomic(ROOT/'data/history.json',dict(sorted(history.items())),ensure_ascii=False,indent=1)
-    write_json_atomic(ROOT/f'data/minutes/{date}.json',minutes,separators=(',',':'))
-    pushed=publish_archive(['data/history.json',f'data/minutes/{date}.json'],
-                           f'archive {date}',state,date,timing)
+    import restore_archive_snapshot as recovery
+    if (ROOT/'data/history.json').read_bytes()!=initial_h or (saved.read_bytes() if saved.exists() else None)!=initial_m:raise ValueError('采集期间归档并发变化，停止覆盖')
+    paths=recovery.apply_latest(ROOT,date,summary,minutes)
+    if not paths:
+        verify_archive_pages(['data/history.json',f'data/minutes/{date}.json'])
+        state['archive_success']=date
+        return {'notify':False,'reason':'无变化','state':'already_archived'}
+    pushed=publish_archive(paths,f'archive {date}',state,date,timing)
     if not pushed:
         return {'notify':False,'reason':'无变化','state':'no_change'}
     state['archive_success']=date

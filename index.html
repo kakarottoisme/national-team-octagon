@@ -470,7 +470,7 @@ function historicalKpi(cur){
  const nets=E.map(e=>uiNumber(packet?.etfs?.[e[1]]?.net_buy)).filter(v=>v!=null);
  return {net:nets.length===7?nets.reduce((a,b)=>a+b,0):uiNumber(saved.net_buy_yi),ratio:uiNumber(saved.same_time_ratio),total:uiNumber(saved.total_amt_yi),den:uiNumber(saved.same_time_den_yi)};
 }
-async function loadBaseline(){try{BASE=await readJSON('preview-data/turnover-baseline.json?t='+Date.now());window.BASE=BASE;if(typeof kpi==='function'&&TODAY)kpi(TODAY)}catch(e){}}
+async function loadBaseline(){try{BASE=await readJSON('preview-data/turnover-baseline.json?t='+Date.now());window.BASE=BASE;}catch(e){}}
 
 function barIdx(t){const s=String(t).replace(/\D/g,''),hh=+s.slice(0,2),mm=+s.slice(2),m=hh*60+mm;
  // 只算"已走完"的 5 分钟 bar：当前那根未走完，不能用它的累计占比当分母
@@ -512,13 +512,13 @@ function sharedPctAxis(series,date){
  return {min:-limit,max:limit,interval:limit/2};
 }
 /* ===== End shared ETF percentage axis ===== */
-function drawEtf(i,m,pctAxis=sharedPctAxis([m])){const [n,code]=E[i];if(!m||!Array.isArray(m.t)||!Array.isArray(m.p)||!Array.isArray(m.a)||!m.p.length){noMin(i,null);return null}document.getElementById("n"+i).style.display="none";const t=m.t.map(s=>s.slice(0,2)+":"+s.slice(2)),p=m.p,a=m.a;
+function drawEtf(i,m,pctAxis=sharedPctAxis([m]),summaryValue=null){const [n,code]=E[i];if(!m||!Array.isArray(m.t)||!Array.isArray(m.p)||!Array.isArray(m.a)||!m.p.length){noMin(i,null);return null}document.getElementById("n"+i).style.display="none";const t=m.t.map(s=>s.slice(0,2)+":"+s.slice(2)),p=m.p,a=m.a;
  const pct=etfPercentSeries(m);
  const legend=document.getElementById('c'+i)?.parentElement?.querySelector('.lg');if(legend)legend.innerHTML='<span>主ETF涨跌幅</span><span>'+((m.interval_minutes||1)===1?'分钟成交额 > 1 亿':m.interval_minutes+'分钟成交额合计')+'</span><span>MACD</span>';
  const cr=coverageRatio(a);
  cr.lastT=t.length?(''+t[t.length-1]).slice(0,5):null;
  cr.incomplete=cr.incomplete||(t.length!==a.length);
- const est=(m.interval_minutes||1)===1?cr.est:null,e12=ema(p,12),e26=ema(p,26),dif=p.map((v,k)=>e12[k]-e26[k]),dea=ema(dif,9),mac=dif.map((v,k)=>2*(v-dea[k]));
+ const est=uiNumber(summaryValue),e12=ema(p,12),e26=ema(p,26),dif=p.map((v,k)=>e12[k]-e26[k]),dea=ema(dif,9),mac=dif.map((v,k)=>2*(v-dea[k]));
  const last=pct.length?pct[pct.length-1]:null;
  const tm=view==='live'?sameTime(code,(m.amt!=null?m.amt:cr.total),t.length?t[t.length-1]:null):null;
  document.getElementById("t"+i).innerHTML=head(n,E[i][2].length+' 只合计',est,last,(m.interval_minutes||1)===1?cr.ratio:null,(m.interval_minutes||1)===1?cr:null,tm,m.interval_minutes||1);
@@ -670,9 +670,9 @@ async function refresh(){
    const ms=E.map(e=>LIVE.etfs?.[e[1]]),raw=String(LIVE.date||ms.find(x=>x?.date)?.date||'');
    if(!raw)throw new Error('行情缺少日期');
    TODAY=raw.includes('-')?raw:raw.slice(0,4)+'-'+raw.slice(4,6)+'-'+raw.slice(6);
-   const o={};let sum=0,count=0;const pctAxis=sharedPctAxis(ms,TODAY);
-   ms.forEach((m,i)=>{const v=drawEtf(i,m,pctAxis);o[E[i][0]]=v==null?null:+v.toFixed(2);if(v!=null){sum+=v;count++}});
-   o['合计']=count?+sum.toFixed(2):null;o['总成交额']=E.reduce((s,e)=>s+(LIVE.etfs[e[1]]?.amt||0),0);o['各组成交额']=Object.fromEntries(E.map(e=>[e[0],LIVE.etfs[e[1]]?.amt??null]));
+   const o={...LIVE.estimates};let count=0;const pctAxis=sharedPctAxis(ms,TODAY);
+   if(!LIVE.estimates||uiNumber(o['合计'])==null||E.some(e=>uiNumber(o[e[0]])==null))throw new Error('权威成交额摘要缺失');
+   ms.forEach((m,i)=>{drawEtf(i,m,pctAxis,o[E[i][0]]);if(m?.p?.length)count++});
    const ix=rows.findIndex(x=>x[0]===TODAY);if(ix>=0&&uiNumber(rows[ix][2])!=null){o['上证收盘']=+rows[ix][2];if(ix>0&&rows[ix-1][2]>0)o['上证涨跌幅']=+((rows[ix][2]/rows[ix-1][2]-1)*100).toFixed(2)}
    H[TODAY]={...H[TODAY],...o};fillSel();drawSum();table(TODAY);
    const localToday=bj().toISOString().slice(0,10);const stale=TODAY!==localToday;
@@ -685,7 +685,7 @@ async function refresh(){
    if(view!==requestView)return;
    HIST_MINUTES=m;
    const pctAxis=sharedPctAxis(E.map(e=>m?.etfs?.[e[1]]),m?.date||d);
-   E.forEach((e,i)=>{const x=m?.etfs?.[e[1]];x?drawEtf(i,{...x,date:m.date||d,index_minutes:m.index_minutes},pctAxis):noMin(i,h[e[0]])});
+   E.forEach((e,i)=>{const x=m?.etfs?.[e[1]];x?drawEtf(i,{...x,date:m.date||d,index_minutes:m.index_minutes},pctAxis,h[e[0]]):noMin(i,h[e[0]])});
    bn.style.display=!m?'block':'none';bn.textContent=d+'：分时未存档，仅显示当日汇总，缺失曲线不补造。';
    drawSum();table(d);chartStatusSnapshot={view:d};renderMarketStatus();
   }

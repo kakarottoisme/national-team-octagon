@@ -58,7 +58,8 @@ class ETFGroupsTest(unittest.TestCase):
  def test_frontend_single_formal_page(self):
   html=(ROOT/'index.html').read_text();self.assertIn('创业板统一包含创业板50',html)
   self.assertNotIn('含创业板50',html.split('<div id="banner">')[0])
-  self.assertIn("(m.interval_minutes||1)===1?cr.est:null",html)
+  self.assertIn('const est=uiNumber(summaryValue)',html)
+  self.assertIn('const o={...LIVE.estimates}',html)
   self.assertNotIn('sinaLeg',html)
   for src in re.findall(r'<script>(.*?)</script>',html,re.S):
    result=subprocess.run(['node','--check','-'],input=src,text=True,capture_output=True)

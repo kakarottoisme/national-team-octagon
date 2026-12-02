@@ -11,7 +11,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from backend_common import ETF_GROUPS, ETF_UNIVERSE, estimated_large_minutes, iso_market_date, parse_minutes, quote_direction
+from backend_common import ETF_GROUPS, ETF_UNIVERSE, estimated_large_minutes, iso_market_date, parse_minutes, quote_direction, large_minute_summary
 from backend_io import write_json_atomic
 
 ROOT = Path(__file__).resolve().parent
@@ -41,13 +41,11 @@ def build_payload(fetch=None, now=None):
     fetch = fetch or g
     from etf_groups import collect, VERSION
     etfs, members = collect(fetch)
-    estimates, turnover = {}, {}
+    estimates, turnover = large_minute_summary(etfs), {}
     date = next(iter(etfs.values()))['date']
     for name, code in E:
         row = etfs[code]
-        estimates[name] = estimated_large_minutes(row['a'])
         turnover[name] = {'code':code,'amt':row['amt'],'net_buy':row['net_buy'],'px':row['px']}
-    estimates["合计"] = round(sum(estimates.values()), 2)
     estimates['总成交额']=round(sum(r['amt'] for r in etfs.values()),4)
     estimates['各组成交额']={name:etfs[code]['amt'] for name,code in E}
     try:

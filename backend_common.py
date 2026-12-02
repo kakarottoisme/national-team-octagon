@@ -44,6 +44,13 @@ def estimated_large_minutes(amounts: list[float]) -> float:
     return round(sum(value for value in amounts if value > 1), 2)
 
 
+def large_minute_summary(etfs: dict) -> dict:
+    """Single authoritative summary: strict >1, each group round 2 then total round 2."""
+    values = {name: estimated_large_minutes(etfs[code]['a']) for name, code in ETF_UNIVERSE}
+    values['合计'] = round(sum(values.values()), 2)
+    return values
+
+
 def quote_direction(raw: dict, code: str, minutes: dict) -> dict:
     """Legacy active-buy estimate: quote outer/inner volume times turnover."""
     quote = (raw.get("qt") or {}).get(code) or []

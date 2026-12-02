@@ -77,7 +77,7 @@ class RestoreSnapshot(unittest.TestCase):
                 source.assert_called_once_with(root,'2026-11-20')
                 self.assertEqual(push.call_args.args[0],['data/history.json','data/minutes/2026-11-20.json'])
                 again=a.archive(dt.datetime(2026,11,20,20),state)
-                self.assertEqual(again['state'],'already_archived');self.assertEqual(source.call_count,1);self.assertEqual(push.call_count,1)
+                self.assertEqual(again['state'],'already_archived');self.assertEqual(source.call_count,2);self.assertEqual(push.call_count,1)
                 self.assertIn('snapshot_seconds',timing);self.assertIn('publish_seconds',timing)
 
     def test_late_invalid_source_and_partial_existing_archive_never_writes(self):
