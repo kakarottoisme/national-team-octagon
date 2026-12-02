@@ -113,7 +113,7 @@ class DashboardContract(unittest.TestCase):
         self.assertIn('kCf.textContent="'+explanation+'";',t)
         self.assertIn("kCf.textContent=hist.net==null?'':'"+explanation+"';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'eight-compact-20261202'",entry)
+        self.assertIn("'index.html':'archive-loading-20261202'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
@@ -192,7 +192,7 @@ const elements={},create=()=>({dataset:{},attrs:{},style:{setProperty(k,v){this[
 const document={getElementById:id=>elements[id]||(elements[id]=create()),createElement:create};
 const uiEsc=String,uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v,pointNumber=(v,n,u='')=>uiNumber(v)==null?'—':(+v).toFixed(n)+u;
 let H={'2025-11-14':{'总成交额':999},'2026-11-02':{'合计':0,'总成交额':0,'上证收盘':3500,'上证涨跌幅':0},'2026-11-30':{'合计':200,'总成交额':200,'上证收盘':3600,'上证涨跌幅':1},'2026-12-02':{'合计':100,'总成交额':100,'上证收盘':3700,'上证涨跌幅':-1},'2026-12-03':{'合计':null}};
-const ARCHIVED=new Set(['2026-11-02','2026-11-30']);
+const ARCHIVED=new Set(['2026-11-02','2026-11-30']),archiveStatus={phase:'ready'};const archiveCandidateDates=[];
 const TODAY='2026-12-02',sel={value:'live'},onSel=()=>selected=sel.value,kpi=()=>{},marketState=()=> '交易中';let selected=null;
 '''
         checks = r'''
@@ -241,7 +241,7 @@ const assert=require('assert'),fs=require('fs');
 const E=[["上证50","sh510050",["sh510050"]],["沪深300","sh510300",["sh510300","sh510310","sh510330","sz159919"]],["中证A500","sz159352",["sz159352","sh563220","sz159353"]],["中证500","sh510500",["sh510500","sz159922","sh512500","sh510580"]],["中证1000","sh512100",["sh512100","sz159845","sh560010","sz159629"]],["创业板","sz159915",["sz159915","sz159952","sz159949","sz159977"]],["科创50","sh588000",["sh588000","sh588080"]]];
 const uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
 const elements={},document={getElementById:id=>elements[id]||(elements[id]={innerHTML:'',textContent:''})};
-const ARCHIVED=new Set();let H={},TODAY='2026-12-02',view='live',LIVE=null,BASE=null,HIST_MINUTES=null;
+const ARCHIVED=new Set(),archiveStatus={phase:'loading'};let archiveCandidateDates=[];let H={},TODAY='2026-12-02',view='live',LIVE=null,BASE=null,HIST_MINUTES=null;
 const pageNotice=()=>{},drawSum=()=>{},fillSel=()=>{},table=()=>{},sameTime=()=>({den:10,prog:50});
 let hist={net:null,ratio:2,total:140,den:70};const historicalKpi=()=>hist;
 const data=JSON.parse(fs.readFileSync('data/history.json'));const before=JSON.stringify(data);

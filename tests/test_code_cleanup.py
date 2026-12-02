@@ -20,7 +20,7 @@ class CodeCleanup(unittest.TestCase):
   self.assertNotIn(panel,s);self.assertEqual(s.count('src="ic_mo_panel.js?v='),1)
  def test_archive_sweeps_share_inflight_validation(self):
   s=(ROOT/'index.html').read_text();code=s[s.index('const archiveChecks=new Map()'):s.index('async function loadHist()')]
-  stub="""const assert=require('assert');let requests=0;const wait=[];const TODAY=null,ARCHIVED=new Set();const completeMinuteArchive=(doc,d)=>doc.date===d&&doc.valid;const j=u=>{requests++;return new Promise(resolve=>wait.push(resolve))};"""
+  stub="""const assert=require('assert');let requests=0;const wait=[];const TODAY=null,ARCHIVED=new Set(),archiveStatus={phase:'loading'};let archiveCandidateDates=[];const completeMinuteArchive=(doc,d)=>doc.date===d&&doc.valid;const j=u=>{requests++;return new Promise(resolve=>wait.push(resolve))};"""
   checks="""(async()=>{const a=verifyArchives(['good','bad']),b=verifyArchives(['good','bad']);assert.strictEqual(a,b);assert.equal(requests,2);wait[0]({date:'good',valid:true});wait[1]({date:'bad',valid:false});await a;assert.deepEqual([...ARCHIVED],['good']);assert.equal(archiveSweep,null);assert.equal(minuteCache.size,2);})().catch(e=>{console.error(e);process.exitCode=1});"""
   r=subprocess.run(['node','-'],input=stub+code+checks,text=True,capture_output=True)
   self.assertEqual(r.returncode,0,r.stderr)
