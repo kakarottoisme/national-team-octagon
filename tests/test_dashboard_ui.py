@@ -216,6 +216,39 @@ H['2026-12-02']['各组成交额']['测试ETF']=25;drawSum();assert.equal(calls,
         result=subprocess.run(['node','-'],input=stub+code+checks,text=True,capture_output=True)
         self.assertEqual(result.returncode,0,result.stderr)
 
+    def test_funds_archive_count_and_compact_ratio_use_actual_packets(self):
+        source=self.sources['index.html']
+        validation=source.split('function completeMinuteArchive(',1)[1].split('let refreshQueued=',1)[0]
+        kpi_code=source.split('function kpi(',1)[1].split('/* ===== Calendar selection:',1)[0]
+        stub=r'''
+const assert=require('assert'),fs=require('fs');
+const E=[["上证50","sh510050",["sh510050"]],["沪深300","sh510300",["sh510300","sh510310","sh510330","sz159919"]],["中证A500","sz159352",["sz159352","sh563220","sz159353"]],["中证500","sh510500",["sh510500","sz159922","sh512500","sh510580"]],["中证1000","sh512100",["sh512100","sz159845","sh560010","sz159629"]],["创业板","sz159915",["sz159915","sz159952","sz159949","sz159977"]],["科创50","sh588000",["sh588000","sh588080"]]];
+const uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
+const elements={},document={getElementById:id=>elements[id]||(elements[id]={innerHTML:'',textContent:''})};
+const ARCHIVED=new Set();let H={},TODAY='2026-12-02',view='live',LIVE=null,BASE=null;
+const pageNotice=()=>{},sameTime=()=>({den:10,prog:50});
+let hist={net:null,ratio:2,total:140,den:70};const historicalKpi=()=>hist;
+const data=JSON.parse(fs.readFileSync('data/history.json'));const before=JSON.stringify(data);
+async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return path==='data/history.json'?data:JSON.parse(fs.readFileSync(path))}
+'''
+        checks=r'''
+(async()=>{
+ await loadHist();const expected=fs.readdirSync('data/minutes').filter(f=>f.endsWith('.json')).filter(f=>completeMinuteArchive(JSON.parse(fs.readFileSync('data/minutes/'+f)),f.slice(0,10))).map(f=>f.slice(0,10)).sort();
+ assert.deepEqual([...ARCHIVED].sort(),expected);assert(expected.length>0);assert(expected.length<Object.keys(H).length);
+ const good=JSON.parse(fs.readFileSync('data/minutes/'+expected[0]+'.json'));assert(completeMinuteArchive(good,expected[0]));
+ const bad=structuredClone(good);delete bad.etfs.sh510050;assert(!completeMinuteArchive(bad,expected[0]));assert(!completeMinuteArchive(good,'2099-01-01'));
+ bad.etfs=structuredClone(good.etfs);bad.etfs.sh510050.a[0]=null;assert(!completeMinuteArchive(bad,expected[0]));
+ LIVE={etfs:Object.fromEntries(E.map(e=>[e[1],{amt:20,t:['1430'],a:[20]}]))};kpi(TODAY);
+ assert.equal(elements.k4.innerHTML,expected.length+'<small>天</small>');assert(elements.k4f.textContent.startsWith(expected[0]));
+ assert.equal(elements.kBf.textContent,'140.0 亿 ÷ 20 日同时点基准 70.0 亿');assert.equal(elements.kB.innerHTML,'2.00<small>×</small>');
+ view=expected[0];kpi(view);assert.equal(elements.kBf.textContent,'140.0 亿 ÷ 20 日同时点基准 70.0 亿');
+ hist={net:null,ratio:null,total:null,den:null};kpi(view);assert.equal(elements.kB.innerHTML,'—');assert.equal(elements.kBf.textContent,'');
+ assert.equal(JSON.stringify(data),before);console.log(JSON.stringify({archive_days:expected.length,first:expected[0],daily_rows:Object.keys(H).length}));
+})().catch(e=>{console.error(e);process.exitCode=1});
+'''
+        result=subprocess.run(['node','-'],input=stub+'function completeMinuteArchive('+validation+'function kpi('+kpi_code+checks,text=True,capture_output=True,cwd=ROOT)
+        self.assertEqual(result.returncode,0,result.stderr)
+
     def test_cycle_navigation_has_all_shared_icons(self):
         cycle = (ROOT / 'market-cycle.html').read_text(encoding='utf-8')
         nav = re.search(r'<nav class="view-tabs"[^>]*>(.*?)</nav>', cycle, re.S).group(1)
