@@ -165,9 +165,9 @@ function orderTable(r,phase){
  const reference=adviceTime(r?.reference_time||r?.snapshot?.asof),suggested=adviceTime(r?.published_at);
  const rows=['future','option'].map(asset=>{
   const row=adviceRow(r,asset,phase);
-  return `<tr><td><span>${row.name}</span></td><td><span><b>${esc(row.suggestion)}</b></span></td><td><span>${esc(row.reason)}</span></td></tr>`;
+  return `<p class="signal-advice-row" data-asset="${asset}"><span class="advice-name">${row.name}</span><span> · </span><span class="advice-suggestion">${esc(row.suggestion)}</span><span> · </span><span>${esc(row.reason)}</span></p>`;
  }).join('');
- return `<section class="current-actions signal-advice" data-advice="${phase}"><div class="current-actions-head"><h3><span>${title}</span></h3><p class="signal-advice-times"><span>参考时间 ${esc(reference)}</span><span> · </span><span>建议时间 ${esc(suggested)}</span></p></div><div class="tbx signal-advice-table"><table class="wrap-cells"><thead><tr><th><span>品种</span></th><th><span>建议</span></th><th><span>原因</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+ return `<section class="current-actions signal-advice" data-advice="${phase}"><div class="current-actions-head"><h3><span>${title}</span></h3><p class="signal-advice-times"><span>参考时间 ${esc(reference)}</span><span> · </span><span>建议时间 ${esc(suggested)}</span></p></div><div class="signal-advice-lines">${rows}</div></section>`;
 }
 const reasons={current_plan:'本次操作',signal_or_risk:'IC 信号或资金约束',put_roll_or_flat:'到期滚动 / IC 归零',delta_trim:'Delta 减保',put_buy:'补足保护',put_value_cap:'单手保费上限',exposure_cap_reduce:'敞口上限',emergency_delever:'压力现金减仓',expiry_cash:'到期现金结算'};const reason=k=>reasons[k]||k;
 // Display estimate only; backend execution/risk parameters remain unchanged.

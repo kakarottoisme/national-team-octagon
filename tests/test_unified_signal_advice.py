@@ -11,12 +11,14 @@ const els={},c={Intl,Date,console,document:{getElementById:id=>els[id]||(els[id]
 vm.createContext(c);vm.runInContext(src,c);
 const pack=JSON.parse(fs.readFileSync('data/ic_mo_strategy.json')),before=JSON.stringify(pack),f=c.qa;f.set(pack);f.render();
 const h=els.icDynamic.innerHTML;
-assert(h.indexOf('收盘买卖')<h.indexOf('预判买卖'));assert(h.indexOf('预判买卖')<h.indexOf('模拟执行仓位'));
+assert(h.indexOf('收盘买卖')<h.indexOf('预判买卖'));assert(h.indexOf('预判买卖')<h.indexOf('当前持仓'));
 assert(!h.includes('<h2>14:45预判信号</h2>'));assert(!h.includes('预判持仓'));assert(!h.includes('data-signal="preview"'));
 for(const phase of ['close','preview']){
  const r=pack[phase],html=f.orderTable(r,phase);
  assert(html.includes('参考时间 '+f.adviceTime(r.reference_time)));assert(html.includes('建议时间 '+f.adviceTime(r.published_at)));
- assert.equal((html.match(/<tr><td>/g)||[]).length,2);assert(html.includes('<span>IC</span>'));assert(html.includes('<span>MO Put</span>'));
+ assert.equal((html.match(/class="signal-advice-row"/g)||[]).length,2);assert(html.includes('<span class="advice-name">IC</span>'));assert(html.includes('<span class="advice-name">MO Put</span>'));
+ assert(!/<\/?(?:table|thead|tbody|tr|th|td)\b/.test(html));assert(!html.includes('scroll-hint'));assert(!html.includes('class="tbx'));
+ for(const asset of ['future','option']){const row=f.adviceRow(r,asset,phase);assert(html.includes(row.suggestion));assert(html.includes(row.reason));}
  assert(html.includes('暂无买卖'));assert(html.includes('数量及合约不变'));assert(html.includes('暂停买入/补仓'));
  assert(!html.includes('模拟参考价'));assert(!html.includes('调整前 → 目标'));
 }
@@ -34,7 +36,9 @@ console.log('unified same row structure, both true times, two asset suggestions,
   page=(ROOT/'futures-preview.html').read_text();panel=(ROOT/'ic_mo_panel.js').read_text()
   self.assertIn('<h2>策略信号</h2>',page);self.assertNotIn('<h2>收盘信号</h2>',page)
   self.assertNotIn('function previewHoldings(',panel);self.assertNotIn('function previewActions(',panel)
-  self.assertIn('.signal-advice-table table{min-width:0;table-layout:fixed}',page)
-  self.assertIn('ic_mo_panel.js?v=unified-signal-20261202',page)
-  self.assertIn("'futures-preview.html':'unified-signal-20261202'",(ROOT/'dashboard.html').read_text())
+  self.assertIn('.signal-advice-lines{padding:0 16px 12px;display:grid;gap:8px}',page)
+  self.assertNotIn('.signal-advice-table',page)
+  self.assertIn('overflow-wrap:anywhere;font-size:var(--type-body)',page)
+  self.assertIn('ic_mo_panel.js?v=advice-lines-20261202',page)
+  self.assertIn("'futures-preview.html':'advice-lines-20261202'",(ROOT/'dashboard.html').read_text())
 if __name__=='__main__':unittest.main()

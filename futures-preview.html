@@ -191,12 +191,11 @@ select{max-width:100%}
 .ui-page .simulation-batches th,.ui-page .simulation-batches td{white-space:normal;overflow-wrap:anywhere;padding:8px 6px;text-align:left;font-size:13px}
 .ui-page .simulation-batches th:first-child{width:28%}.ui-page .simulation-batches th:nth-child(2){width:32%}
 @media(max-width:699px){.ui-page .simulation-batches th:first-child{width:27%}.ui-page .simulation-batches th:nth-child(2){width:30%}.ui-page .simulation-batches th:nth-child(3){width:13%}.ui-page .simulation-batches th:last-child{width:30%}.ui-page .simulation-batches td:last-child{white-space:nowrap;font-size:12px}}
-.ui-page .signal-advice-table table{min-width:0;table-layout:fixed}
-.ui-page .signal-advice-table th,.ui-page .signal-advice-table td{text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh)}
-.ui-page .signal-advice-table th:first-child{width:12%}.ui-page .signal-advice-table th:nth-child(2){width:36%}.ui-page .signal-advice-table th:last-child{width:52%}
+.ui-page .signal-advice-lines{padding:0 16px 12px;display:grid;gap:8px}
+.ui-page .signal-advice-row{margin:0;min-width:0;overflow-wrap:anywhere;font-size:var(--type-body);line-height:var(--type-body-lh);color:var(--ink-2)}
+.ui-page .signal-advice-row .advice-name,.ui-page .signal-advice-row .advice-suggestion{font-weight:600;color:var(--ink)}
 .ui-page .signal-advice-times{display:flex;flex-wrap:wrap;gap:0 4px}
-.ui-page .signal-advice .scroll-hint{display:none}
-@media(max-width:699px){.ui-page .signal-advice-table th:first-child{width:16%}.ui-page .signal-advice-table th:nth-child(2){width:34%}.ui-page .signal-advice-table th:last-child{width:50%}.ui-page .signal-advice-table td,.ui-page .signal-advice-table th{padding:8px 6px}.ui-page .signal-advice-times>span:nth-child(2){display:none}.ui-page .signal-advice-times>span{flex-basis:100%}}
+@media(max-width:699px){.ui-page .signal-advice-times>span:nth-child(2){display:none}.ui-page .signal-advice-times>span{flex-basis:100%}}
 .ui-page .icmo-table th:nth-child(-n+4){width:16%}.ui-page .icmo-table th:last-child{width:36%}
 .ui-page .estimate-grid{align-items:start}
 .ui-page .simulation-position .icmo-strategies{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -543,7 +542,7 @@ window.uiPanel=(()=>{
 (()=>{const key='dashboard-view:'+location.pathname.split('/').at(-1);const allowed=['date','product','window','metric','signal','group','range','index'];const save=()=>{const q=new URLSearchParams(location.search),out=new URLSearchParams();allowed.forEach(k=>{if(q.has(k))out.set(k,q.get(k))});try{sessionStorage.setItem(key,out.toString())}catch(e){}};addEventListener('pagehide',save);document.querySelectorAll('.view-tab').forEach(a=>a.addEventListener('click',()=>{save();const u=new URL(a.href);try{const saved=new URLSearchParams(sessionStorage.getItem('dashboard-view:'+u.pathname.split('/').at(-1))||'');allowed.forEach(k=>{if(saved.has(k))u.searchParams.set(k,saved.get(k))})}catch(e){}a.href=u.href}));})();
 /* ===== End unified dashboard UI behavior ===== */
 </script>
-<script src="ic_mo_panel.js?v=clean-copy-20261202"></script><script>/* Responsive table affordance, keyboard path and readable canvas labels. */
+<script src="ic_mo_panel.js?v=advice-lines-20261202"></script><script>/* Responsive table affordance, keyboard path and readable canvas labels. */
 (()=>{
 const main=document.querySelector('main');main.id=main.id||'mainContent';main.tabIndex=-1;
 const skip=document.createElement('a');skip.href='#'+main.id;skip.className='skip-link';skip.textContent='跳到主要内容';document.body.prepend(skip);

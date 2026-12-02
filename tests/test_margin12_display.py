@@ -8,7 +8,7 @@ class Margin12(unittest.TestCase):
   r=subprocess.run(['node','-e',js],cwd=ROOT,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_script_and_entry_revisions_and_risk_explanation(self):
   s=(ROOT/'futures-preview.html').read_text();d=(ROOT/'dashboard.html').read_text()
-  self.assertIn('ic_mo_panel.js?v=unified-signal-20261202',s)
-  self.assertIn("'futures-preview.html':'unified-signal-20261202'",d)
+  self.assertIn('ic_mo_panel.js?v=advice-lines-20261202',s)
+  self.assertIn("'futures-preview.html':'advice-lines-20261202'",d)
   self.assertIn('15%保证金风控基准',s);self.assertIn('200×12%估算',s)
 if __name__=='__main__':unittest.main()
