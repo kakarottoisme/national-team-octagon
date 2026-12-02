@@ -167,6 +167,11 @@ function orderTable(r,phase){
  return `<div class="current-actions"><div class="current-actions-head"><h3>${head}</h3></div>${trades.length?`<div class="tbx icmo-table"><table class="wrap-cells"><thead><tr><th>合约</th><th>操作 / 数量</th><th>调整前 → 目标</th><th>模拟参考价</th><th>原因</th></tr></thead><tbody>${trades.map(t=>{const prior=positions[t.asset][t.code]||0;positions[t.asset][t.code]=prior+t.quantity;return `<tr><td>${esc(t.code)}</td><td><b>${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)} ${t.asset==='future'?'手':'张'}</b></td><td>${prior} → ${prior+t.quantity}</td><td>${n(t.price,2)}</td><td>${esc(orderReason(t,r))}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="foot">本次目标无可执行变动</div>'}</div>`;
 }
 const reasons={current_plan:'本次建议操作（按快照价估算）',signal_or_risk:'IC 信号或资金约束',put_roll_or_flat:'到期滚动 / IC 归零',delta_trim:'Delta 减保',put_buy:'补足保护',put_value_cap:'单手保费上限',exposure_cap_reduce:'敞口上限',emergency_delever:'压力现金减仓',expiry_cash:'到期现金结算'};const reason=k=>reasons[k]||k;
+// Display estimate only; backend execution/risk parameters remain unchanged.
+function displayedMargin(rows){
+ if(!Array.isArray(rows)||rows.some(z=>!known(z.qty)||z.qty<0||z.qty>0&&(!known(z.mark)||z.mark<=0)))return null;
+ return rows.reduce((total,z)=>total+(z.qty===0?0:z.qty*z.mark*200*.12),0);
+}
 function projectExpected(r){
  if(r.executed_holdings)return r.executed_holdings;
  const e=JSON.parse(JSON.stringify(r.expected||{ic:[],mo:[]})),p=r.snapshot,all={};
@@ -176,7 +181,7 @@ function projectExpected(r){
  for(const [type,targets] of [['ic',r.ic_target||{}],['mo',r.mo_target||{}]])for(const [code,qty0] of Object.entries(targets)){
   if(!qty0)continue;const bs=all[code]||[],q=(type==='ic'?p.futures:p.options)[code],known=bs.reduce((a,z)=>a+z.qty,0)===qty0&&bs.every(z=>Number.isFinite(z.price));
   const avg=known?bs.reduce((a,z)=>a+z.qty*z.price,0)/qty0:null,mark=q?.close??null,mult=type==='ic'?200:100,z={code,qty:qty0,batches:bs,average:avg,mark,cost_known:known,unrealized:avg!=null&&mark!=null?(mark-avg)*qty0*mult:null,days:q?.days,expiry:q?.expiry,last_change:bs.at(-1)?.date,delta:q?.delta};
-  if(type==='ic'){z.margin=mark!=null?qty0*mark*200*.15:null;if(mark!=null)fn+=qty0*mark*200;else unknown=true;}
+  if(type==='ic'){z.margin=displayedMargin([{qty:qty0,mark}]);if(mark!=null)fn+=qty0*mark*200;else unknown=true;}
   else{z.value=mark!=null?qty0*mark*100:null;if(q?.delta!=null)on+=qty0*Math.abs(q.delta)*p.index1000*100;else unknown=true;}
   out[type].push(z);
  }
@@ -193,8 +198,8 @@ function expected(r){
  const pane=(type,rows)=>{
  const count=rows.reduce((a,z)=>a+z.qty,0),codes=rows.map(z=>esc(z.code)).join(' · ')||'空仓';
  const bs=rows.flatMap(x=>(x.batches||[]).map(z=>`<tr><td><span>${esc(x.code)}</span></td><td><span>${esc(z.asof?z.asof.replace('T',' ').slice(0,16):z.date)}</span></td><td><span>${z.qty} ${type==='IC'?'手':'张'}</span></td><td><span>${n(z.price,2)}</span></td></tr>`));
- const amount=type==='IC'?money(sum(rows,'margin')):`${money(sum(rows,'value'))} <small>（Delta ${pct(e.coverage)}）</small>`;
- return `<section class="model icmo-model simulation-pane"><header class="model-h"><div class="model-total"><span class="k">${type==='IC'?'IC持仓':'MO Put持仓'}</span><b>${count}</b><small>${type==='IC'?'手':'张'}</small></div><div class="model-meta"><span>${codes}</span></div></header><div class="kpis simulation-kpis">${k('持仓均价',rows.length===1?n(rows[0].average,2):rows.length?'分合约':'—')}${k('最新价',rows.length===1?n(rows[0].mark,2):rows.length?'分合约':'—')}${k('持仓损益',money(sum(rows,'unrealized')))}${k(type==='IC'?'保证金（15%）':'期权市值',amount)}</div><div class="simulation-batches"><h4><span>持仓批次</span></h4><div class="tbx"><table class="wrap-cells"><thead><tr><th>合约</th><th>开仓时间</th><th>数量</th><th>开仓价</th></tr></thead><tbody>${bs.join('')||'<tr><td colspan="4"><span>空仓</span></td></tr>'}</tbody></table></div></div></section>`;
+ const amount=type==='IC'?money(displayedMargin(rows)):`${money(sum(rows,'value'))} <small>（Delta ${pct(e.coverage)}）</small>`;
+ return `<section class="model icmo-model simulation-pane"><header class="model-h"><div class="model-total"><span class="k">${type==='IC'?'IC持仓':'MO Put持仓'}</span><b>${count}</b><small>${type==='IC'?'手':'张'}</small></div><div class="model-meta"><span>${codes}</span></div></header><div class="kpis simulation-kpis">${k('持仓均价',rows.length===1?n(rows[0].average,2):rows.length?'分合约':'—')}${k('最新价',rows.length===1?n(rows[0].mark,2):rows.length?'分合约':'—')}${k('持仓损益',money(sum(rows,'unrealized')))}${k(type==='IC'?'保证金（12%）':'期权市值',amount)}</div><div class="simulation-batches"><h4><span>持仓批次</span></h4><div class="tbx"><table class="wrap-cells"><thead><tr><th>合约</th><th>开仓时间</th><th>数量</th><th>开仓价</th></tr></thead><tbody>${bs.join('')||'<tr><td colspan="4"><span>空仓</span></td></tr>'}</tbody></table></div></div></section>`;
  };
  return `<div class="sec"><h2>模拟执行仓位</h2><span class="side">${esc(date)}${time?' · '+esc(time):''} · ${label}</span><div class="section-actions"><button onclick="window.icmoOpenHistory()">查看变仓记录</button></div></div><section class="panel current-signal simulation-position"><div class="icmo-strategies">${pane('IC',e.ic||[])}${pane('MO',e.mo||[])}</div></section>`;
 }
