@@ -113,7 +113,7 @@ class DashboardContract(unittest.TestCase):
         self.assertIn('kCf.textContent="'+explanation+'";',t)
         self.assertIn("kCf.textContent=hist.net==null?'':'7 组 ETF · 收盘';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'brand-yellow-20261202'",entry)
+        self.assertIn("'index.html':'brand-yellow-text-20261202'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
@@ -148,7 +148,7 @@ class DashboardContract(unittest.TestCase):
         }
         for name, text in self.sources.items():
             with self.subTest(page=name):
-                self.assertIn('href="dashboard-shell.css?v=brand-yellow-20261202"', text)
+                self.assertIn('href="dashboard-shell.css?v=brand-yellow-text-20261202"', text)
                 tail = text.split('href="dashboard-base.css?v=cleanup-20261202"', 1)[1]
                 self.assertNotIn(".ui-page .top .shell-head{", tail)
                 self.assertNotIn(".ui-page .crumb{font-size:13px}", tail)
@@ -325,7 +325,7 @@ assert.equal(nextObservationDate(null,null,[]),null);
 
     def test_dashboard_preserves_explicit_release_version(self):
         source = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
-        self.assertIn("'futures-preview.html':'brand-yellow-20261202'", source)
+        self.assertIn("'futures-preview.html':'brand-yellow-text-20261202'", source)
         self.assertIn("url.searchParams.set('v',requestedVersion===version?version:pageRevisions[name]||version)", source)
         code = source.split('const requestedVersion=',1)[1].split('function mount(',1)[0]
         for search, expected in [('?v=ic20-release','ic20-release'),('','tooltip-side-20261123'),('?v=bad%2Fpath','tooltip-side-20261123')]:

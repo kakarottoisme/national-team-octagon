@@ -210,7 +210,7 @@
 @media(max-width:699px){.ui-page .funds-flow-grid .panel-head{align-items:flex-start}.ui-page .funds-flow-grid .inline-select{width:100%}.ui-page .funds-flow-grid select{flex:1;max-width:100%}.ui-page[data-ui-view="margin"] .ch.funds-flow-chart{height:280px}}
 
 /* Brand typography v3: titles only 600; all data/body/controls 400. */
-:root{--brand-ink:#1f2733;--brand-blue:#446b99;--brand-yellow:#ecc472;--brand-highlight:#f8ebce;--ink:var(--brand-ink);--ink-2:var(--brand-ink);--muted:var(--brand-ink);--faint:var(--brand-ink);--accent:var(--brand-blue);--accent-bg:var(--brand-highlight)}
+:root{--brand-ink:#1f2733;--brand-blue:#446b99;--brand-yellow:#ecc472;--brand-highlight:transparent;--ink:var(--brand-ink);--ink-2:var(--brand-ink);--muted:var(--brand-ink);--faint:var(--brand-ink);--accent:var(--brand-blue);--accent-bg:#f4f6f9}
 .ui-page{color:var(--brand-ink);font-weight:400}
 .ui-page :is(h1,h2,h3,h4,h5,h6){font-weight:600;color:var(--brand-ink)}
 .ui-page :is(.sec>h2,.panel-head .t,.current-actions-head h3,.simulation-batches h4,.icmo-strategy-help h4){font-weight:600}
@@ -219,28 +219,31 @@
 .ui-page :is(h1,h2,h3,h4,h5,h6) :is(b,strong,span){font-weight:600;background:transparent}
 .ui-page :is(.view-tab,.view-tab[aria-current="page"],.top .ctl button){font-weight:400;color:var(--brand-ink)}
 .ui-page :is(button.chip,button.gchip,.date-tools button,.ctl-row button,.section-actions button,.filter-group button){font-weight:400;color:var(--brand-ink)}
-.ui-page :is(button.chip.on,button.gchip.on,.date-tools button.on,button[aria-pressed="true"],.view-tab[aria-current="page"]){font-weight:400;color:var(--brand-ink);background:var(--brand-highlight);border-color:var(--brand-yellow)}
-.ui-page :is(.current-signal,.icmo-legs){--icmo-match-color:var(--brand-ink)}
-.ui-page :is(.icmo-legs .blk .v.judgment-hit,.icmo-put-body .blk .v.judgment-hit,.icmo-legs .blk .s .rule-hit){font-weight:400;color:var(--brand-ink);background:var(--brand-highlight);box-shadow:inset 0 -2px var(--brand-yellow);border-radius:3px}
-.ui-page .lv tr.on td{font-weight:400;color:var(--brand-ink);background:var(--brand-highlight)}
-.ui-page :is(.blk .v:not(:has(table)),.signal-advice-row .advice-suggestion,.signal-advice-row .advice-name,.model-formula,b,strong){font-weight:400;color:var(--brand-ink);background:var(--brand-highlight);border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.ui-page :is(button.chip.on,button.gchip.on,.date-tools button.on,button[aria-pressed="true"],.view-tab[aria-current="page"]){font-weight:400;color:var(--brand-yellow);background:#fff;border-color:#ccd5df}
+.ui-page :is(.current-signal,.icmo-legs){--icmo-match-color:var(--brand-yellow)}
+.ui-page :is(.icmo-legs .blk .v.judgment-hit,.icmo-put-body .blk .v.judgment-hit,.icmo-legs .blk .s .rule-hit){font-weight:400;color:var(--brand-yellow);background:transparent;box-shadow:none;border-radius:0}
+.ui-page .lv tr.on td{font-weight:400;color:var(--brand-yellow);background:transparent}
+.ui-page :is(.blk .v:not(:has(table)),.signal-advice-row .advice-suggestion,.signal-advice-row .advice-name,.model-formula,b,strong){font-weight:400;color:var(--brand-yellow);background:transparent;border-radius:0;box-shadow:none;text-decoration:none}
 .ui-page .icmo-legs .blk .v:has(table){background:transparent}
 .ui-page header.top h1,.ui-page .sec>h2,.ui-page .current-actions-head h3,.ui-page .ui-modal-head h3,.ui-page .dialog-head h2{font-weight:600}
 /* ECharts tooltip injects inline 900 weight; this generated text is the only precedence exception. */
 .ui-page span[style*="font-weight"]{font-weight:400!important;color:var(--brand-ink)!important}
-.ui-page :is(.kpi .vl,.spark-value,.model-total b,.leg-top b,.score-line strong){font-weight:400;color:var(--brand-ink);background:transparent}
+.ui-page :is(.kpi .vl,.spark-value,.score-line strong){font-weight:400;color:var(--brand-ink);background:transparent}
+.ui-page :is(.model-total b,.leg-top b){font-weight:400;color:var(--brand-yellow);background:transparent}
 .ui-page .model-total :is(b,small){font-weight:400}
-.ui-page .calendar-day[aria-pressed="true"]{font-weight:400;border-color:var(--brand-yellow);box-shadow:inset 0 0 0 1px var(--brand-yellow)}
-.ui-page :is(.state.met,tr.current td,.history-date-hit td){font-weight:400;color:var(--brand-ink);background:var(--brand-highlight)}
+.ui-page .calendar-day[aria-pressed="true"]{font-weight:400;border-color:var(--brand-blue);box-shadow:inset 0 0 0 1px var(--brand-blue)}
+.ui-page :is(.state.met,tr.current td,.history-date-hit td){font-weight:400;color:var(--brand-yellow);background:transparent}
 .ui-page :is(.view-tab svg,.guide-link svg){background:var(--brand-blue);color:#fff;border-radius:3px}
 .ui-page .view-tab svg circle[fill="#fff"]{fill:var(--brand-blue)}
 .ui-page a{color:var(--brand-ink)}
-.ui-page a:not(.view-tab):hover{text-decoration:underline;text-decoration-color:var(--brand-yellow)}
+.ui-page a:not(.view-tab):hover{color:var(--brand-yellow);text-decoration:none}
 .ui-page :focus-visible{outline-color:var(--brand-blue)}
 .ui-page :is(.ui-modal-body,.dialog,.chart-hover-row,.chart-hover-head,.side,.meta,.model-meta,.chart-help,.foot){color:var(--brand-ink)}
-.ui-page .calendar-scale i{background:linear-gradient(90deg,#fff8e8,var(--brand-yellow))}
-.ui-page .chart-hover-row b{font-weight:400;color:var(--brand-ink);background:var(--brand-highlight)}
+.ui-page .chart-hover-row b{font-weight:400;color:var(--brand-yellow);background:transparent}
 .ui-page :is(.pv-chip,.tag,.mrow .b span,.mrow .v,.ui-modal-body p){color:var(--brand-ink);font-weight:400}
-.ui-page :is(.t-link,.t-connected,.t-stale,.t-restricted){background:var(--brand-highlight);border-color:var(--brand-yellow)}
+.ui-page :is(.t-link,.t-connected,.t-stale,.t-restricted){color:var(--brand-yellow);background:#f4f6f9;border-color:#ccd5df}
 /* Read-only third-party tooltip date inline color; no business text mutation. */
 .ui-page div[style*="color: rgb(102, 102, 102)"],.ui-page div[style*="color:#666"]{color:var(--brand-ink)!important}
+
+/* User correction: emphasis changes text color only; no yellow fill, marker, underline or geometry. */
+.ui-page :is(h1,h2,h3,h4,h5,h6) :is(b,strong,span){color:var(--brand-ink);background:transparent;box-shadow:none;text-decoration:none}
