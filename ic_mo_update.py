@@ -18,6 +18,22 @@ UA={'User-Agent':'Mozilla/5.0','Referer':'https://finance.sina.com.cn/'}
 LIVE_URL='https://hq.sinajs.cn/list='
 MO_BATCH_SIZE=25
 MO_BATCH_TIMEOUT=5
+PREVIEW_START=dt.time(14,35)
+PREVIEW_END=dt.time(15,0)
+PREVIEW_SCHEDULE='25 6 * * 1-5'
+OPEN_SCHEDULE='31,35,40 1 * * 1-5'
+CLOSE_SCHEDULES={'30,40,50 8 * * 1-5','10 12,14 * * 1-5'}
+
+def workflow_mode(requested,schedule,now):
+ # The triggering node, never the delayed runner hour, owns scheduled intent.
+ if requested in ('preview','close','open'):return requested
+ if schedule:
+  if schedule==PREVIEW_SCHEDULE:return 'preview'
+  if schedule==OPEN_SCHEDULE:return 'open'
+  if schedule in CLOSE_SCHEDULES:return 'close'
+  raise ValueError('unknown combination schedule; no mode substitution')
+ return 'open' if now.hour==9 else 'preview' if now.hour==14 else 'close'
+
 OFFICIAL_RETRY_DELAY=30
 OFFICIAL_COLUMNS={'合约代码','今收盘','今结算','Delta'}
 
@@ -168,7 +184,7 @@ def live_atm_iv(base,index,now,get,clock=None):
   keys=seq[start:start+MO_BATCH_SIZE];syms={k:'P_OP_'+k[:2].lower()+k[2:6]+k[7]+k[9:] for k in keys}
   raw=fetch_mo_batch(syms,start//MO_BATCH_SIZE+1,(len(seq)+24)//25,get);groups.append((syms,raw));sources.append({'url':LIVE_URL+','.join(syms.values()),'sha256':hashlib.sha256(raw).hexdigest()})
  end=clock() if clock else now
- if end.date()!=now.date() or not dt.time(14,45)<=end.time()<dt.time(15):raise ValueError('隐波采集超出尾盘窗口')
+ if end.date()!=now.date() or not PREVIEW_START<=end.time()<PREVIEW_END:raise ValueError('隐波采集超出尾盘窗口')
  for syms,raw in groups:
   for code,sym in syms.items():
    try:
@@ -197,7 +213,7 @@ def live_snapshot(base,now,*,get=None,clock=None):
   groups.append((syms,fetch_mo_batch(syms,start//MO_BATCH_SIZE+1,total,get)))
  # Measure freshness when all batches have arrived, including any retry delay.
  now=clock() if clock else now
- if now.date().isoformat()!=date or now.time()>=dt.time(15,0):raise ValueError('盘中采集结束已超出有效窗口')
+ if now.date().isoformat()!=date or not PREVIEW_START<=now.time()<PREVIEW_END:raise ValueError('盘中采集结束已超出有效窗口')
  def fresh(timestamp):
   stamp=dt.datetime.fromisoformat(timestamp).replace(tzinfo=TZ)
   if stamp.date()!=now.date() or not -10<=(now-stamp).total_seconds()<=180:raise ValueError('盘中报价过时 '+timestamp)
@@ -288,7 +304,7 @@ def activate_rule(packet,now,get=None):
 def run(root,mode,now=None,get=None):
  fixed_now=now is not None;custom_get=get;get=get or fetch
  now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat();changed=False
- if mode=='preview' and (not is_trading_day(now.date()) or not dt.time(14,45)<=now.time()<dt.time(15,0)):return {'state':'skip_window'}
+ if mode=='preview' and (not is_trading_day(now.date()) or not PREVIEW_START<=now.time()<PREVIEW_END):return {'state':'skip_window'}
  if mode=='open' and (not is_trading_day(now.date()) or not dt.time(9,30)<=now.time()<dt.time(10,0)):return {'state':'skip_window'}
  if simulation.initialize(packet):
   # Keep the old daily research state/history intact as a migration origin.
@@ -336,10 +352,13 @@ def run(root,mode,now=None,get=None):
  packet['simulation']['holdings']=holdings(sim['state'],sim['snapshot']);packet['updated']=now.isoformat(timespec='seconds');packet['generation']=packet.get('generation',0)+1
  if target.read_bytes()!=rawold:raise ValueError('concurrent write')
  write_json_atomic(target,packet,ensure_ascii=False,separators=(',',':'),allow_nan=False)
- return {'state':'updated','date':packet.get('latest'),'mode':mode}
+ return {'state':'updated','date':now.date().isoformat() if mode=='preview' else packet.get('latest'),'mode':mode,'reference_time':packet['preview']['reference_time'] if mode=='preview' else sim.get('asof')}
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--mode',choices=['close','preview','open','migrate','policy'],default='close');p.add_argument('--root',type=Path,default=ROOT);a=p.parse_args()
- try:r=run(a.root,a.mode);print(json.dumps(r,ensure_ascii=False));return 0
- except Exception as e:print(json.dumps({'state':'failed_keep_previous','reason':str(e)},ensure_ascii=False));return 1
+ started=dt.datetime.now(TZ);timer=time.monotonic()
+ def log(stage,**kw):print(json.dumps({'event':stage,'mode':a.mode,'at':dt.datetime.now(TZ).isoformat(timespec='seconds'),'elapsed_seconds':round(time.monotonic()-timer,3),**kw},ensure_ascii=False),file=sys.stderr,flush=True)
+ log('ic_mo_entered')
+ try:r=run(a.root,a.mode);log('ic_mo_finished',result=r);print(json.dumps(r,ensure_ascii=False));return 0
+ except Exception as e:log('ic_mo_failed',reason=str(e));print(json.dumps({'state':'failed_keep_previous','reason':str(e)},ensure_ascii=False));return 1
 if __name__=='__main__':sys.exit(main())

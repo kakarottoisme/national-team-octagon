@@ -171,7 +171,7 @@ function expected(r){
  };
  return `<div class="sec"><h2>模拟执行仓位</h2><span class="side">${esc(date)}${time?' · '+esc(time):''} · ${label}</span><div class="section-actions"><button onclick="window.uiPanel.open('expectedHistory')">查看变仓记录</button></div></div><section class="panel current-signal simulation-position"><div class="icmo-strategies">${pane('IC',e.ic||[])}${pane('MO',e.mo||[])}</div></section>`;
 }
-function phaseName(p){return ({backtest_close:'历史收盘代理',history_rebase:'新规则历史承接',preview:'14:45模拟执行',open_correction:'次日开盘校准',close_mark:'收盘估值/结算',close:'收盘参考',legacy:'旧研究记录',expiry:'到期现金结算'})[p]||p;}
+function phaseName(p){return ({backtest_close:'历史收盘代理',history_rebase:'新规则历史承接',preview:'盘中模拟执行',open_correction:'次日开盘校准',close_mark:'收盘估值/结算',close:'收盘参考',legacy:'旧研究记录',expiry:'到期现金结算'})[p]||p;}
 function history(){
  if(PACK.history_refresh){versionedHistory();return;}
  const events=[...(PACK.simulation_legacy_history||PACK.history||[]).map(x=>({...x,phase:'legacy'})),...(PACK.simulation?.events||[])];
@@ -198,7 +198,7 @@ function render(){
  const close=PACK.close,preview=PACK.preview?.rule_version===PACK.rule_version?PACK.preview:null;
  stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}`:'暂无收盘信号';
  let html=close?`<section class="panel current-signal" data-signal="close"><div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>${orderTable(close,'close')}</section>`:'<section class="panel"><div class="foot">暂无收盘信号</div></section>';
- html+=`<div class="sec"><h2>14:45预判信号</h2><span class="side">${preview?esc(preview.snapshot.date+' · '+preview.snapshot.asof.slice(11,19)):'暂无预判'}</span></div>`;
+ html+=`<div class="sec"><h2>14:45预判信号</h2><span class="side">${preview?esc(preview.snapshot.date+' · 参考 '+preview.snapshot.asof.slice(11,19)+' · 生成 '+(preview.published_at||'').slice(11,19)):'14:35起采集 · 暂无预判'}</span></div>`;
  if(preview)html+=`<section class="panel current-signal" data-signal="preview">${b('买入门槛','',moGate(preview))}<div class="icmo-preview-targets">${b('IC目标',esc(Object.entries(preview.ic_target||{}).map(([k,v])=>k+' × '+v+'手').join('；')||'空仓'),formula(preview))}${b('MO Put目标',esc(Object.entries(preview.mo_target||{}).map(([k,v])=>k+' × '+v+'张').join('；')||'空仓'),'')}</div>${orderTable(preview,'preview')}</section>`;
  html+=expected(preview||close);host.innerHTML=html;history();
 }

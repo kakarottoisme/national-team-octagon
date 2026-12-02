@@ -2,7 +2,7 @@ name: Refresh IC MO current signal
 # Only the two replaced strategy modules; existing IC history and member workflow unchanged.
 on:
   schedule:
-    - cron: '45 6 * * 1-5'
+    - cron: '25 6 * * 1-5' # prewarm; collect real quotes from 14:35 CST
     - cron: '31,35,40 1 * * 1-5' # only pending next-open corrections; no fresh signal orders
     # Official CSV Last-Modified samples: 16:00/16:18/16:48/16:24 CST.
     # Trial 16:30 CST official-close collection; keep bounded readiness fallbacks.
@@ -23,19 +23,44 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 20
       - name: Collect only IC MO dated snapshots
+        id: collect
         env:
           REQUESTED_MODE: ${{ inputs.mode }}
+          TRIGGER_SCHEDULE: ${{ github.event.schedule }}
         run: |
-          mode=$(python3 -c 'import os,datetime as d; from zoneinfo import ZoneInfo; x=os.getenv("REQUESTED_MODE","auto"); n=d.datetime.now(ZoneInfo("Asia/Shanghai")); print(x if x in ("preview","close","open") else "open" if n.hour==9 else "preview" if n.hour==14 else "close")')
-          python3 ic_mo_update.py --mode "$mode"
+          python3 - <<'PY'
+          import datetime as dt,json,os,subprocess,time
+          from pathlib import Path
+          from ic_mo_update import TZ,PREVIEW_START,run,workflow_mode,is_trading_day
+          started=dt.datetime.now(TZ);clock=time.monotonic()
+          mode=workflow_mode(os.getenv('REQUESTED_MODE'),os.getenv('TRIGGER_SCHEDULE'),started)
+          def log(stage,**kw):
+              print(json.dumps({'stage':stage,'mode':mode,'at':dt.datetime.now(TZ).isoformat(timespec='seconds'),'elapsed_seconds':round(time.monotonic()-clock,3),**kw}),flush=True)
+          log('runner_entered',schedule=os.getenv('TRIGGER_SCHEDULE'))
+          if mode=='preview' and is_trading_day(started.date()):
+              wait=max(0,(dt.datetime.combine(started.date(),PREVIEW_START,tzinfo=TZ)-started).total_seconds())
+              if wait:
+                  log('prewarm_wait',seconds=round(wait,3));time.sleep(wait)
+                  subprocess.run(['git','fetch','origin','main'],check=True)
+                  subprocess.run(['git','merge','--ff-only','origin/main'],check=True)
+          log('collection_started');result=run(Path.cwd(),mode);log('collection_finished',result=result)
+          if result['state']=='skip_window':
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('publish=false\n')
+          else:
+              if mode=='preview':
+                  packet=json.loads(Path('data/ic_mo_strategy.json').read_bytes())
+                  if packet['simulation']['preview_executed']!=dt.datetime.now(TZ).date().isoformat():raise ValueError('today preview not produced; old bytes are not success')
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('publish=true\n')
+          PY
       - name: Publish only combination packet
+        if: steps.collect.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -51,4 +76,6 @@ jobs:
               if [ "$try" = 3 ]; then exit 1; fi
             done
           fi
-          python3 futures_pages_sync.py data/ic_mo_strategy.json --request-build
+          echo "publication_started $(date -u +%FT%TZ)"
+          python3 futures_pages_sync.py data/ic_mo_strategy.json
+          echo "publication_verified $(date -u +%FT%TZ)"
