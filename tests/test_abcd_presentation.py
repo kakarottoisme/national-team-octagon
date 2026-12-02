@@ -6,15 +6,16 @@ class ABCDPresentation(unittest.TestCase):
  def test_uniform_leg_copy_and_missing_states(self):
   script=r'''const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync('futures-preview.html','utf8');let code=fs.readFileSync('ic_mo_panel.js','utf8');
-code=code.replace("setInterval(()=>{if(!document.hidden)render()},30000);window.refresh();",'globalThis.verify={set:p=>PACK=p,icCard,nextA,nextB};');
+code=code.replace("setInterval(()=>{if(!document.hidden)render()},30000);window.refresh();",'globalThis.verify={set:p=>PACK=p,icCard,nextA,nextB,guide:()=>GUIDE_HTML};');
 const ctx={document:{getElementById:()=>({})},window:{uiEsc:s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;')},Intl,Date,console};vm.createContext(ctx);vm.runInContext(code,ctx);
 const pack=JSON.parse(fs.readFileSync('data/ic_mo_strategy.json')),f=ctx.verify,saved=JSON.stringify(pack);f.set(pack);
 const base=JSON.parse(JSON.stringify(pack.close));Object.assign(base,{a:2,b:0,c:2,d:0,d_pnl:0,cool:0});Object.assign(base.snapshot,{index500:6496.361,ma250:7772.78});base.cinfo={rate:.226,date:'2026-11-20',code:'IC2612'};
 const text=s=>s.replace(/<[^>]*>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ');
-const parts=r=>f.icCard(r,'close').match(/<article class="leg">[\s\S]*?<\/article>/g).map(text);
-const articles=r=>f.icCard(r,'close').match(/<article class="leg">[\s\S]*?<\/article>/g);
+const mainArticles=r=>f.icCard(r,'close').match(/<article class="leg">[\s\S]*?<\/article>/g);
+const parts=r=>{const main=mainArticles(r),guide=f.guide().match(/<article class="leg">[\s\S]*?<\/article>/g);return main.map((x,i)=>text(x+guide[i]))};
+const articles=r=>{f.icCard(r,'close');return f.guide().match(/<article class="leg">[\s\S]*?<\/article>/g)};
 const hits=r=>articles(r).map(x=>(x.match(/class="rule-hit"/g)||[]).length);
-const judgments=r=>articles(r).map(x=>/class="v judgment-hit"/.test(x));
+const judgments=r=>mainArticles(r).map(x=>/class="v judgment-hit"/.test(x));
 let rows=parts(base);assert.equal(rows.length,4);
 assert.deepEqual(hits(base),[0,1,1,1]);assert.deepEqual(judgments(base),[true,true,true,true]);
 assert.ok(articles(base)[0].includes('class="on"'));assert.ok(articles(base)[1].includes('<span class="rule-hit">指数 &lt; 下轨 → 0 手</span>'));

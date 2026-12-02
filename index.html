@@ -260,8 +260,8 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 <!-- ===== 概览 ===== -->
 <div class="sec sec-first"><h2 id="kt">当日概览</h2><div class="section-actions"><label for="ds">日期<select id="ds"><option value="live">最新行情</option></select></label></div><span class="side" id="st">加载中…</span></div>
 <div class="kpis">
- <div class="kpi"><div class="lb">大额分钟成交额</div><div class="vl" id="k1">—</div><div class="ft" id="k1f">分钟成交额 &gt; 1 亿的合计</div></div>
- <div class="kpi"><div class="lb">主动净买入（推算）</div><div class="vl" id="kC">—</div><div class="ft" id="kCf">买方主动接受卖方报价-卖方主动接受买方报价</div></div>
+ <div class="kpi"><div class="lb">大额分钟成交额</div><div class="vl" id="k1">—</div><div class="ft" id="k1f">7 组 ETF · 分钟数据</div></div>
+ <div class="kpi"><div class="lb">主动净买入</div><div class="vl" id="kC">—</div><div class="ft" id="kCf">7 组 ETF</div></div>
  <div class="kpi"><div class="lb">同时点倍数</div><div class="vl" id="kB">—</div><div class="ft" id="kBf">对比 20 日同一时刻</div></div>
  <div class="kpi"><div class="lb">已归档天数</div><div class="vl" id="k4">—</div><div class="ft" id="k4f">完整分时存档</div></div>
 </div>
@@ -288,7 +288,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
   <div class="ui-modal-body">
    <div class="msteps">
     <div class="mstep"><i>1</i><b>大额分钟成交额</b> —— 单分钟成交额超过 1 亿的分钟，合计成交了多少。</div>
-    <div class="mstep"><i>2</i><b>主动净买入（推算）</b> —— 方向：主动买更猛还是主动卖更猛，只是方向线索。</div>
+    <div class="mstep"><i>2</i><b>主动净买入（推算）</b> —— 方向：主动买更猛还是主动卖更猛，只是方向线索。买方主动接受卖方报价减去卖方主动接受买方报价，非资金净流入。</div>
     <div class="mstep"><i>3</i><b>同时点倍数</b> —— 今天热不热、比平时热多少。1 倍左右算平常，明显放大才叫活跃。</div>
     <div class="mstep"><i>4</i><b>已归档天数</b> —— 七组 ETF 分时完整保存了多少天。</div>
    </div>
@@ -430,7 +430,7 @@ function coverageRatio(a){
  const ratio=total>0?+(est/total*100).toFixed(1):null;
  return{est:+est.toFixed(3),total:+total.toFixed(3),ratio,n:valid.length,bad,incomplete:bad>0};
 }
-function head(n,code,est,pct,ratio,coverage,tm,interval=1){const cov=interval===5?'5分钟数据 · 不计算1分钟大额':('大额分钟占比 '+(coverage&&coverage.ratio!=null?coverage.ratio+'%':'—'));const tip='大额分钟成交额 = 单分钟成交额>1亿的合计'+(coverage?' · 截至 '+coverage.lastT+' · 有效'+coverage.n+'分钟':'')+(tm?' · 同时点基准 '+tm.avg.toFixed(1)+'亿 × 已走完 '+tm.prog+'%':'');return '<span class="nm">'+n+'</span><span class="cd">'+code+'</span>'+(pct!=null?'<span class="pc">'+(pct>=0?'+':'')+pct.toFixed(2)+'%</span>':'')+'<div class="es"><span class="k">大额</span><span class="v">'+(est!=null?(+est).toFixed(2):'—')+'</span><span class="u">亿</span></div>'+'<div class="m1" title="'+tip+'">'+cov+(tm?' · 同时点 <b style="color:var(--ink-2)">'+tm.x.toFixed(2)+'×</b>':'')+'</div>'}
+function head(n,code,est,pct,ratio,coverage,tm,interval=1){const cov=interval===5?'5分钟数据':('大额分钟占比 '+(coverage&&coverage.ratio!=null?coverage.ratio+'%':'—'));const tip='大额分钟成交额 = 单分钟成交额>1亿的合计'+(coverage?' · 截至 '+coverage.lastT+' · 有效'+coverage.n+'分钟':'')+(tm?' · 同时点基准 '+tm.avg.toFixed(1)+'亿 × 已走完 '+tm.prog+'%':'');return '<span class="nm">'+n+'</span><span class="cd">'+code+'</span>'+(pct!=null?'<span class="pc">'+(pct>=0?'+':'')+pct.toFixed(2)+'%</span>':'')+'<div class="es"><span class="k">大额</span><span class="v">'+(est!=null?(+est).toFixed(2):'—')+'</span><span class="u">亿</span></div>'+'<div class="m1" title="'+tip+'">'+cov+(tm?' · 同时点 <b style="color:var(--ink-2)">'+tm.x.toFixed(2)+'×</b>':'')+'</div>'}
 /* ===== Shared ETF percentage axis: prices never enter this scale ===== */
 function etfPercentSeries(m){
  const prices=Array.isArray(m?.p)?m.p:[];
@@ -513,21 +513,21 @@ function kpi(cur){const h=H[cur]||{},f=v=>v==null?"—":(+v).toFixed(2);
  if(ratio!=null){
   kB.innerHTML=ratio.toFixed(2)+"<small>×</small>";
   const baseSum=dens.reduce((a,b)=>a+b,0);
-  kBf.textContent=alignedTotal.toFixed(1)+" 亿 ÷ 20 日同时点基准 "+baseSum.toFixed(1)+" 亿";
+  kBf.textContent="近20日 · 同时点";
  }else{kB.textContent="—";kBf.textContent=""}
  if(nets.length){
   const nb=nets.reduce((a,b)=>a+b,0);
   kC.innerHTML=(nb>=0?"+":"")+nb.toFixed(1)+"<small>亿</small>";
-  kCf.textContent="买方主动接受卖方报价-卖方主动接受买方报价";
+  kCf.textContent="7 组 ETF";
  }else{kC.textContent="—";kCf.textContent=""}
  if(view!=="live"){
   const hist=historicalKpi(cur);
   kC.innerHTML=hist.net==null?'—':(hist.net>=0?'+':'')+hist.net.toFixed(1)+'<small>亿</small>';
-  kCf.textContent=hist.net==null?'':'买方主动接受卖方报价-卖方主动接受买方报价';
+  kCf.textContent=hist.net==null?'':'7 组 ETF · 收盘';
   kB.innerHTML=hist.ratio==null?'—':hist.ratio.toFixed(2)+'<small>×</small>';
-  kBf.textContent=hist.ratio==null?'':hist.total.toFixed(1)+' 亿 ÷ 20 日同时点基准 '+hist.den.toFixed(1)+' 亿';
+  kBf.textContent=hist.ratio==null?'':'近20日 · 同时点';
  }
- const k1f=document.getElementById('k1f');if(k1f)k1f.textContent=view!=='live'&&HIST_MINUTES?.etfs?.[E[0][1]]?.interval_minutes===5?'5分钟存档 · 不计算1分钟大额':'分钟成交额 > 1 亿的合计';
+ const k1f=document.getElementById('k1f');if(k1f)k1f.textContent=view!=='live'&&HIST_MINUTES?.etfs?.[E[0][1]]?.interval_minutes===5?'5分钟存档':'7 组 ETF · 分钟数据';
  document.getElementById("k1").innerHTML=h["合计"]!=null?f(h["合计"])+"<small>亿</small>":"—";
  renderArchiveStatus()}
 function renderArchiveStatus(){
@@ -628,7 +628,7 @@ async function refresh(){
    const localToday=bj().toISOString().slice(0,10);const stale=TODAY!==localToday;
    sel.options[0].textContent=stale?'最新快照 · '+TODAY:'最新行情 · '+TODAY;
    chartStatusSnapshot={view:'live',updated:LIVE.updated};renderMarketStatus();
-   bn.style.display=stale||count<7?'block':'none';bn.textContent=(stale?'当前为最近可用行情，不是今天实时数据。 ':'')+(count<7?'仅 '+count+'/7 组有分时数据；合计为已观测部分，不代表七组完整总量。':'');
+   bn.style.display=stale||count<7?'block':'none';bn.textContent=(stale?'当前为最近可用行情，不是今天实时数据。 ':'')+(count<7?'分时数据暂不完整。':'');
   }else{
    const d=requestView;let m=minuteCache.get(d)||null;
    await Promise.all([loadHist(),loadHistoricalOverview(),m?Promise.resolve():j('./data/minutes/'+d+'.json').then(doc=>{m=doc;minuteCache.set(d,doc)},()=>{})]);
@@ -637,7 +637,7 @@ async function refresh(){
    HIST_MINUTES=m;
    const pctAxis=sharedPctAxis(E.map(e=>m?.etfs?.[e[1]]),m?.date||d);
    E.forEach((e,i)=>{const x=m?.etfs?.[e[1]];x?drawEtf(i,{...x,date:m.date||d,index_minutes:m.index_minutes},pctAxis,h[e[0]]):noMin(i,h[e[0]])});
-   bn.style.display=!m?'block':'none';bn.textContent=d+'：分时未存档，仅显示当日汇总，缺失曲线不补造。';
+   bn.style.display=!m?'block':'none';bn.textContent=d+'：分时未存档';
    drawSum();table(d);chartStatusSnapshot={view:d};renderMarketStatus();
   }
  }catch(e){if(chartStatusSnapshot){chartStatusSnapshot.failed=true;renderMarketStatus()}else st.textContent=marketState()+' · 图表加载失败';pageNotice('本次读取失败。日期选择将回到上次已显示日期，点击刷新重试。');sel.value=displayedView||'live';view=sel.value}

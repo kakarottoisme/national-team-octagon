@@ -130,7 +130,7 @@ function isLicensed(m){return m.status==='connected'||m.status==='connected_stal
 let DATA=null,cur='全部',busy=false,curveChart=null,sparkCharts=[];
 function openDrawer(){uiPanel.open('mask')}
 function closeDrawer(){uiPanel.close()}
-function openRiskGuide(){uiPanel.open('riskGuide')}
+function openRiskGuide(){let detail=document.getElementById('riskLayerDetails');if(!detail){detail=document.createElement('div');detail.id='riskLayerDetails';document.querySelector('#riskGuide .ui-modal-body').appendChild(detail)}detail.innerHTML=Object.entries(PANEL_Q).map(([key,text])=>'<h4>'+uiEsc(GL[key]||key)+'</h4><p>'+uiEsc(text)+'</p>').join('');uiPanel.open('riskGuide')}
 function openLayerGuide(title,text){$('layerTitle').textContent=title+' · 口径说明';$('layerText').textContent=text||'暂无额外说明';uiPanel.open('layerGuide')}
 function safeUrl(u){if(!u||typeof u!=='string')return null;try{const url=new URL(u);if(!/^https?:$/.test(url.protocol))return null;return url.toString()}catch(e){return null}}
 function esc(s){return uiEsc(s==null?'—':s)}
@@ -146,11 +146,11 @@ function isLicensed(m){return m.status==='connected'||m.status==='connected_stal
   }
   return staleMark+esc(typeof m.value==='number'?m.value.toLocaleString('zh-CN',{maximumFractionDigits:3}):m.value)+(m.unit?' '+esc(unitName(m.unit)):'');
  }
- if(m.status==='link_only')return '<span style="color:var(--muted)">跳源查看 · 不转录数值</span>';
- if(m.status==='restricted')return '<span style="color:#8a6d2f">ICE 版权受限 · 不转录</span>';
- if(m.status==='pending')return '<span style="color:var(--muted)">待公开源接入</span>';
- if(m.status==='failed_no_cache')return '<span style="color:#8a6d2f">上次读取失败 · 无缓存</span>';
- return '<span style="color:var(--faint)">缺数据 · 不补 0</span>';
+ if(m.status==='link_only')return '<span style="color:var(--muted)">暂无数值</span>';
+ if(m.status==='restricted')return '<span style="color:#8a6d2f">暂无数值</span>';
+ if(m.status==='pending')return '<span style="color:var(--muted)">暂无数据</span>';
+ if(m.status==='failed_no_cache')return '<span style="color:#8a6d2f">读取失败</span>';
+ return '<span style="color:var(--faint)">暂无数据</span>';
 }
 function rowHtml(m){
  const btn=document.createElement('button');
@@ -203,7 +203,7 @@ function renderCurve(){
   if(realChart){try{realChart.dispose()}catch(e){}}
   $('curveRDate').textContent='数据日期 '+(rm.as_of||'—');realChart=drawCurveChart(rel,rm,'#5a8fa8','美债实际收益率曲线 TIPS（%）· 数据日期 '+(rm.as_of||'—'),true);
  }else{
-  rel.innerHTML='<div style="padding:16px;color:var(--muted);font-size:12.5px">TIPS 实际曲线待接入（已映射后自动显示）</div>';
+  rel.innerHTML='<div style="padding:16px;color:var(--muted);font-size:12.5px">TIPS 实际曲线暂无数据</div>';
  }
  setTimeout(()=>{if(curveChart)curveChart.resize();if(realChart)realChart.resize()},50);
 }
@@ -215,7 +215,7 @@ function fmtChange(m){
  const h=sortedHist(m);if(h.length<2)return '';
  const last=h[h.length-1];
  if(m.as_of&&last.date!==m.as_of){
-  return '趋势止于 '+last.date.slice(0,10)+'（与 as_of '+m.as_of+' 不一致，待 source 修正）';
+  return '趋势止于 '+last.date.slice(0,10);
  }
  const prev=h[h.length-2];
  const diff=last.value-prev.value;const sign=diff>=0?'+':'';
@@ -233,7 +233,7 @@ function renderSparks(){
  sparkCharts.forEach(c=>{try{c.dispose()}catch(e){}});sparkCharts=[];holder.innerHTML='';
  const connected=DATA.metrics.filter(m=>isLicensed(m)&&sortedHist(m).length>=2&&typeof m.value!=='object');
  if(!window.echarts){holder.innerHTML='<div class="quick-read">图表组件未加载；指标数值与来源仍可在目录中查看</div>';return}
- if(!connected.length){holder.innerHTML='<div style="padding:14px;color:var(--muted);font-size:12.5px">政府真实历史系列待接入</div>';return}
+ if(!connected.length){holder.innerHTML='<div style="padding:14px;color:var(--muted);font-size:12.5px">暂无历史数据</div>';return}
  const ctl=document.createElement('div');ctl.className='spark-toolbar';
  ctl.appendChild(document.createTextNode('历史窗口：'));
  [30,90,252].forEach(w=>{const b=document.createElement('button');b.type='button';b.textContent='近'+w+'条记录';b.className='chip'+(sparkWindow===w?' on':'');b.setAttribute('aria-pressed',String(sparkWindow===w));b.addEventListener('click',()=>{sparkWindow=w;renderSparks();[...document.querySelectorAll('.spark-toolbar button')].find(x=>x.textContent==='近'+w+'条记录')?.focus()});ctl.appendChild(b)});
@@ -263,7 +263,7 @@ function renderSparks(){
 const CN_FOCUS={
  A1b_vxtlt:'美债10年期波动率（VXTLT）',A4_fomc_path:'美联储政策路径',A3b_yield_curve_real:'美债实际收益率曲线（TIPS）',
  S3_real_10y:'10Y 实际利率（TIPS）',
- S4_term_premium:'持有长债所需模型补偿（ACM，NY Fed 估计）',
+ S4_term_premium:'持有长债所需补偿（ACM）',
  S9_sofr_level:'隔夜担保融资成本（SOFR）',
  S8_bei_10y:'名义-实际利率差（隐含通胀预期）',
  E4_margin_debt_yoy:'FINRA 保证金余额同比（自律组织数据）'
@@ -298,7 +298,7 @@ function render(){
   sec.innerHTML='<div class="panel-head"><span class="t"></span><span class="c"></span></div><div style="padding:6px 14px;font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--line-2)"></div>';
   sec.querySelector('.t').textContent=GL[l[0]];
   sec.querySelector('.c').textContent=items.length+' 项';
-  const note=sec.querySelector('.panel-head + div');note.remove();const help=document.createElement('button');help.type='button';help.textContent='口径说明';help.addEventListener('click',()=>openLayerGuide(GL[l[0]],PANEL_Q[l[0]]));sec.querySelector('.panel-head').appendChild(help);
+  const note=sec.querySelector('.panel-head + div');note.remove();
   items.forEach(m=>sec.appendChild(rowHtml(m)));
   grid.appendChild(sec);
  });
@@ -307,7 +307,7 @@ function render(){
   if(slow.length){
    const sec=document.createElement('section');sec.className='panel';sec.style.gridColumn='1/-1';
    sec.innerHTML='<div class="panel-head"><span class="t">背景慢变量</span><span class="c"></span></div><div style="padding:6px 14px;font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--line-2)">'+PANEL_Q.S_slow_variables+'</div>';
-   sec.querySelector('.c').textContent=slow.length+' 项';sec.querySelector('.panel-head + div').remove();const help=document.createElement('button');help.type='button';help.textContent='口径说明';help.addEventListener('click',()=>openLayerGuide('背景慢变量',PANEL_Q.S_slow_variables));sec.querySelector('.panel-head').appendChild(help);
+   sec.querySelector('.c').textContent=slow.length+' 项';sec.querySelector('.panel-head + div').remove();
    slow.forEach(m=>sec.appendChild(rowHtml(m)));
    grid.appendChild(sec);
   }
@@ -368,7 +368,7 @@ async function refresh(){
   const observed=d.metrics.filter(m=>m.status==='connected'||m.status==='connected_stale');
   const sourceDates=observed.map(m=>m.as_of).filter(v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')).sort();
   const latestDate=sourceDates.length?sourceDates[sourceDates.length-1]:'—';
-  $('st').textContent='最新源日期 '+latestDate+' · 可观察 '+observed.length+'/'+d.metrics.length+' 项';
+  $('st').textContent='数据日期 '+latestDate+' · '+d.metrics.length+' 项指标 · 更新 '+lastRun;
   $('riskFoot').textContent='最近检查 '+lastRun+' · 已接入 '+d.metrics.filter(isLicensed).length+'/'+d.metrics.length+' 项 · 数据日期、频率和来源见指标详情'+(runErrors.length?' · 未更新源 '+runErrors.map(e=>String(e).split(':')[0]).join('、'):'');
   if(!unchanged){renderGroups();render();}
  }finally{busy=false;rb.disabled=false;rb.textContent='刷新'}

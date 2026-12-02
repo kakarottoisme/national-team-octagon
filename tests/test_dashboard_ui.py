@@ -107,13 +107,13 @@ class DashboardContract(unittest.TestCase):
         t = self.sources["index.html"]
         kpis = re.search(r'<div class="kpis">(.*?)\n</div>', t, re.S).group(1)
         labels = re.findall(r'<div class="lb">(.*?)</div>', kpis)
-        self.assertEqual(labels, ["大额分钟成交额", "主动净买入（推算）", "同时点倍数", "已归档天数"])
-        explanation='买方主动接受卖方报价-卖方主动接受买方报价'
+        self.assertEqual(labels, ["大额分钟成交额", "主动净买入", "同时点倍数", "已归档天数"])
+        explanation='7 组 ETF'
         self.assertIn('id="kCf">'+explanation,t)
         self.assertIn('kCf.textContent="'+explanation+'";',t)
-        self.assertIn("kCf.textContent=hist.net==null?'':'"+explanation+"';",t)
+        self.assertIn("kCf.textContent=hist.net==null?'':'7 组 ETF · 收盘';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'national-intraday-20261202'",entry)
+        self.assertIn("'index.html':'clean-copy-20261202'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
@@ -256,8 +256,8 @@ async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return JS
  bad.etfs=structuredClone(good.etfs);bad.etfs.sh510050.a[0]=null;assert(!completeMinuteArchive(bad,expected[0]));
  LIVE={etfs:Object.fromEntries(E.map(e=>[e[1],{amt:20,t:['1430'],a:[20]}]))};kpi(TODAY);
  assert.equal(elements.k4.innerHTML,expected.length+'<small>天</small>');assert(elements.k4f.textContent.startsWith(expected[0]));
- assert.equal(elements.kBf.textContent,'140.0 亿 ÷ 20 日同时点基准 70.0 亿');assert.equal(elements.kB.innerHTML,'2.00<small>×</small>');
- view=expected[0];kpi(view);assert.equal(elements.kBf.textContent,'140.0 亿 ÷ 20 日同时点基准 70.0 亿');
+ assert.equal(elements.kBf.textContent,'近20日 · 同时点');assert.equal(elements.kB.innerHTML,'2.00<small>×</small>');
+ view=expected[0];kpi(view);assert.equal(elements.kBf.textContent,'近20日 · 同时点');
  hist={net:null,ratio:null,total:null,den:null};kpi(view);assert.equal(elements.kB.innerHTML,'—');assert.equal(elements.kBf.textContent,'');
  assert.equal(JSON.stringify(data),before);console.log(JSON.stringify({archive_days:expected.length,first:expected[0],daily_rows:Object.keys(H).length}));
 })().catch(e=>{console.error(e);process.exitCode=1});
@@ -269,8 +269,8 @@ async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return JS
         funds=self.sources['index.html']
         self.assertIn("fundsDates().reverse().filter(d=>d!=TODAY)",funds)
         self.assertIn("h=dates.includes(date)?H[date]:null",funds)
-        self.assertIn("5分钟存档 · 不计算1分钟大额",funds)
-        self.assertIn("5分钟数据 · 不计算1分钟大额",funds)
+        self.assertIn("5分钟存档",funds)
+        self.assertIn("5分钟数据",funds)
         self.assertIn("E[i][2].length+' 只合计'",funds)
         self.assertIn("成交额（亿元） · 上证指数（点）",funds)
         for name in ['futures-preview.html','ic_mo_panel.js']:
@@ -282,7 +282,7 @@ async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return JS
         self.assertIn("部分指标未更新 · 保留最后有效数据",risk)
         self.assertIn("未更新源 ",risk)
         self.assertIn('grid-template-columns:minmax(0,1fr);gap:4px',risk)
-        self.assertIn('收盘价与均线（点） · 因子满足比例（%）',(ROOT/'market-cycle.html').read_text())
+        self.assertIn('收盘价与均线（点） · 顶底评分（%）',(ROOT/'market-cycle.html').read_text())
 
     def test_cycle_navigation_has_all_shared_icons(self):
         cycle = (ROOT / 'market-cycle.html').read_text(encoding='utf-8')
@@ -325,7 +325,7 @@ assert.equal(nextObservationDate(null,null,[]),null);
 
     def test_dashboard_preserves_explicit_release_version(self):
         source = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
-        self.assertIn("'futures-preview.html':'unified-signal-20261202'", source)
+        self.assertIn("'futures-preview.html':'clean-copy-20261202'", source)
         self.assertIn("url.searchParams.set('v',requestedVersion===version?version:pageRevisions[name]||version)", source)
         code = source.split('const requestedVersion=',1)[1].split('function mount(',1)[0]
         for search, expected in [('?v=ic20-release','ic20-release'),('','tooltip-side-20261123'),('?v=bad%2Fpath','tooltip-side-20261123')]:
