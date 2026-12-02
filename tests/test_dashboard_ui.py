@@ -208,13 +208,17 @@ let view='live',TODAY='2026-12-02',sel={value:'live'},calls=0,option,click;
 const E=[['测试ETF','code']],COL=['#334155'],V={axis:'#aaa',grid:'#eee',sse:'#345'};
 const uiNumber=v=>v==null?null:+v,compactHover=()=>({}),pointNumber=String,onSel=()=>{};
 const charts=Array(8);charts[7]={setOption:o=>{calls++;option=o},off:()=>{},on:(_,f)=>click=f};
-const H={'2026-12-01':{'各组成交额':{'测试ETF':10},'总成交额':10,'上证收盘':3600},'2026-12-02':{'各组成交额':{'测试ETF':20},'总成交额':20,'上证收盘':3700}};
+const H={'2025-11-14':{'各组成交额':{'测试ETF':999},'总成交额':999},'2026-12-01':{'各组成交额':{'测试ETF':10},'总成交额':10,'上证收盘':3600},'2026-12-02':{'各组成交额':{'测试ETF':20},'总成交额':20,'上证收盘':3700},'2026-12-03':{'各组成交额':{'测试ETF':30},'总成交额':30,'上证收盘':3800}};
+const ARCHIVED=new Set(['2026-12-01','2026-12-02']);
 let sumRenderKey=null;
 '''
         checks=r'''
 const original=JSON.stringify(H);drawSum();assert.equal(calls,1);assert(title.innerHTML.includes('多日资金走势图'));assert(!title.innerHTML.includes('class="es"'));assert(!title.innerHTML.includes('2026-12-02'));assert.deepEqual(option.series[0].data,[10,20]);
-view='2026-12-01';sel.value=view;drawSum();assert.equal(calls,1);assert.deepEqual(option.xAxis[1].data,Object.keys(H));assert.equal(JSON.stringify(H),original);
+view='2026-12-01';sel.value=view;drawSum();assert.equal(calls,1);assert.deepEqual(option.xAxis[1].data,[...ARCHIVED].sort());assert.equal(JSON.stringify(H),original);
+assert.equal(option.xAxis[0].data.length,ARCHIVED.size);assert.deepEqual(option.series[1].data,[3600,3700]);
+H['2025-11-14']['各组成交额']['测试ETF']=1000;drawSum();assert.equal(calls,1);
 H['2026-12-02']['各组成交额']['测试ETF']=25;drawSum();assert.equal(calls,2);assert.deepEqual(option.series[0].data,[10,25]);
+ARCHIVED.add('2026-12-03');drawSum();assert.equal(calls,3);assert.deepEqual(option.xAxis[1].data,[...ARCHIVED].sort());assert.deepEqual(option.series[0].data,[10,25,30]);
 '''
         result=subprocess.run(['node','-'],input=stub+code+checks,text=True,capture_output=True)
         self.assertEqual(result.returncode,0,result.stderr)

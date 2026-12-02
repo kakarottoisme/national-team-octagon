@@ -528,7 +528,7 @@ function noMin(i,est){const [n,code]=E[i];if(charts[i])charts[i].clear();documen
 async function sseRows(){if(view=="live"&&LIVE&&LIVE.sse){SSEK=LIVE.sse;return SSEK}if(!SSEK||view=="live"){const k=(await j("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=sh000001,day,,,60,qfq")).data.sh000001;SSEK=(k.day||k.qfqday)}return SSEK}
 let sumRenderKey=null;
 function drawSum(){
- const ds=Object.keys(H).sort();
+ const ds=[...ARCHIVED].filter(d=>Object.hasOwn(H,d)).sort();
  document.getElementById('t7').innerHTML='<span class="nm">多日资金走势图</span><span class="cd">上下图：成交额（亿元）/上证指数（点）</span>';
  if(!charts[7])return;
  const key=JSON.stringify(ds.map(d=>[d,uiNumber(H[d]?.['总成交额']),...E.map(e=>uiNumber(H[d]?.['各组成交额']?.[e[0]])),uiNumber(H[d]?.['上证收盘'])]));
