@@ -1,10 +1,10 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="dashboard-tabs.js?v=svg-margin-20261120-4"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 资金观察</title>
+<script src="dashboard-tabs.js?v=fast-load-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 资金观察</title>
 <script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js'"></script>
 <script>/* Shared safe primitives: no data assumptions or account mutations. */
 window.uiEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
-window.readJSON=async(url)=>{const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);try{const r=await fetch(url,{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}};
+window.readJSON=async(url)=>{if(window.dashboardReadJSON)return window.dashboardReadJSON(url);const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);try{const r=await fetch(url,{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}};
 window.pageNotice=text=>{let el=document.getElementById('pageNotice');if(!el){el=document.createElement('div');el.id='pageNotice';el.className='data-notice';el.setAttribute('role','status');document.querySelector('main')?.prepend(el)}el.textContent=text;el.hidden=!text};
 window.addEventListener('error',event=>{if(event.target?.tagName==='SCRIPT')window.pageNotice?.('图表组件加载失败。已有文字数据仍可查看，请联网后刷新。')},true);
 window.syncPressed=()=>document.querySelectorAll('button[data-p],button[data-w],button[data-m],button.gchip').forEach(x=>x.setAttribute('aria-pressed',String(x.classList.contains('on'))));
@@ -652,20 +652,35 @@ function completeMinuteArchive(doc,date){
   common=JSON.stringify(m.t);return true;
  });
 }
-async function loadHist(){try{
+let historyInFlight=null;
+const archiveChecks=new Map(),minuteCache=new Map();
+async function verifyArchives(candidates){
+ let cursor=0;
+ async function worker(){while(cursor<candidates.length){const d=candidates[cursor++],checked=archiveChecks.get(d);if(checked&&(checked.valid||Date.now()-checked.at<60000))continue;
+  const entry={at:Date.now(),valid:false};
+  const request=j('./data/minutes/'+d+'.json').then(doc=>{minuteCache.set(d,doc);if(completeMinuteArchive(doc,d)){entry.valid=true;ARCHIVED.add(d)}},()=>{});
+  archiveChecks.set(d,entry);await request;
+ }}
+ await Promise.all(Array.from({length:Math.min(3,candidates.length)},worker));
+ if(TODAY){fillSel();drawSum();table(view==='live'?TODAY:view)}
+}
+async function loadHist(){
+ if(historyInFlight)return historyInFlight;
+ historyInFlight=(async()=>{try{
  const r=await j("./data/history.json?t="+Date.now());pageNotice('');H={...H,...r};
- // Daily source backfills are not minute archives. Validate the actual packet before counting.
  const candidates=Object.keys(r).filter(d=>uiNumber(r[d]?.['上证收盘'])>0&&!ARCHIVED.has(d));
- await Promise.all(candidates.map(async d=>{try{const doc=await j('./data/minutes/'+d+'.json');if(completeMinuteArchive(doc,d))ARCHIVED.add(d)}catch(e){}}));
- }catch(e){pageNotice("历史存档读取失败，保留已加载数据，点击刷新重试")}}
+ // Verify real minute packets in background, not on the latest-quote critical path.
+ verifyArchives(candidates).catch(()=>{});
+ }catch(e){pageNotice("历史存档读取失败，保留已加载数据，点击刷新重试")}})();
+ try{return await historyInFlight}finally{historyInFlight=null}
+}
 let refreshQueued=false;
 async function refresh(){
  if(busy){refreshQueued=true;return}
  busy=true;const requestView=view,rb=document.getElementById('rb'),st=document.getElementById('st'),bn=document.getElementById('banner');rb.disabled=true;rb.textContent='刷新中…';document.getElementById('dashboard').setAttribute('aria-busy','true');
  try{
-  await loadHist();
   if(requestView==='live'){
-   await loadBaseline();await loadLive();let rows=[];try{rows=await sseRows()}catch(e){rows=Object.keys(H).sort().map(d=>[d,0,H[d]['上证收盘']])}
+   await Promise.all([loadHist(),loadBaseline(),loadLive()]);let rows=[];try{rows=await sseRows()}catch(e){rows=Object.keys(H).sort().map(d=>[d,0,H[d]['上证收盘']])}
    if(view!==requestView)return;
    const ms=E.map(e=>LIVE.etfs?.[e[1]]),raw=String(LIVE.date||ms.find(x=>x?.date)?.date||'');
    if(!raw)throw new Error('行情缺少日期');
@@ -680,8 +695,9 @@ async function refresh(){
    chartStatusSnapshot={view:'live',updated:LIVE.updated};renderMarketStatus();
    bn.style.display=stale||count<7?'block':'none';bn.textContent=(stale?'当前为最近可用行情，不是今天实时数据。 ':'')+(count<7?'仅 '+count+'/7 组有分时数据；合计为已观测部分，不代表七组完整总量。':'');
   }else{
-   await loadHistoricalOverview();
-   const d=requestView,h=H[d]||{};let m=null;try{m=await j('./data/minutes/'+d+'.json')}catch(e){}
+   const d=requestView;let m=minuteCache.get(d)||null;
+   await Promise.all([loadHist(),loadHistoricalOverview(),m?Promise.resolve():j('./data/minutes/'+d+'.json').then(doc=>{m=doc;minuteCache.set(d,doc)},()=>{})]);
+   const h=H[d]||{};fillSel();sel.value=d;
    if(view!==requestView)return;
    HIST_MINUTES=m;
    const pctAxis=sharedPctAxis(E.map(e=>m?.etfs?.[e[1]]),m?.date||d);
@@ -705,7 +721,8 @@ seedFundsSkeleton();
 let displayedView='live';
 function onSel(){view=sel.value;const u=new URL(location.href);u.searchParams.set('date',view);history.replaceState(null,'',u);refresh()}
 sel.onchange=onSel;
-(async()=>{await loadHist();await loadBaseline();fillSel();const q=new URLSearchParams(location.search).get('date');if(q&&[...sel.options].some(o=>o.value===q)){sel.value=q;view=q}await refresh();setInterval(()=>{if(view==='live'&&!document.hidden)refresh()},60000)})();
+const initialDate=new URLSearchParams(location.search).get('date');if(initialDate&&/^\d{4}-\d{2}-\d{2}$/.test(initialDate))view=initialDate;
+(async()=>{await refresh();setInterval(()=>{if(view==='live'&&!document.hidden&&window.dashboardVisible!==false)refresh()},60000)})();
 // State can change at lunch/close without a new market snapshot.
 setInterval(()=>{if(!document.hidden)renderMarketStatus()},15000);
 addEventListener('pageshow',()=>renderMarketStatus());document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderMarketStatus()});

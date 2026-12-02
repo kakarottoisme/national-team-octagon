@@ -14,6 +14,24 @@
     location.replace(target.href);
     return;
   }
+  // Same-origin public JSON only: share in-flight requests and revalidate stable URLs.
+  // No storage of credentials or account data, and no stale-on-error substitution.
+  const jsonRequests=new Map();
+  window.dashboardVisible=window===window.top;
+  window.dashboardReadJSON=(input)=>{
+    const u=new URL(input,location.href);
+    if(u.origin!==location.origin)return fetch(input,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()});
+    u.searchParams.delete('t');const key=u.href,entry=jsonRequests.get(key);
+    if(entry&&(entry.pending||Date.now()-entry.at<3000))return entry.promise;
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000),next={pending:true,at:0};
+    next.promise=fetch(key,{cache:'no-cache',signal:ctl.signal}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{next.pending=false;next.at=Date.now();return data},error=>{jsonRequests.delete(key);throw error}).finally(()=>clearTimeout(timer));
+    jsonRequests.set(key,next);return next.promise;
+  };
+  const early={'index.html':['data/live.json','data/history.json','preview-data/turnover-baseline.json'],
+    'margin.html':['data/margin_balance.json','data/etf_share_flows.json'],
+    'futures-preview.html':['data/ic_mo_strategy.json','preview-data/official/futures/IH.json','preview-data/official/futures/IF.json','preview-data/official/futures/IC.json','preview-data/official/futures/IM.json'],
+    'risk-preview.html':['preview-data/global.json'],'market-cycle.html':['data/market_cycle.json']};
+  for(const url of early[page]||[])window.dashboardReadJSON(url).catch(()=>{});
   if (window === window.top || !embedded) return;
   let ready = false;
   const origin = location.origin;
@@ -28,12 +46,8 @@
     });
   }
   function complete() {
-    if (document.querySelector('#rb')?.disabled) return false;
-    if (page === 'index.html') return !!document.querySelector('#tb tr') && document.querySelector('#ds')?.options.length>0;
-    if (page === 'margin.html') return !!document.querySelector('#marginKpis .kpi') && document.querySelector('#marginDate')?.options.length>0;
-    if (page === 'futures-preview.html') return !!document.querySelector('#icDynamic .model') && document.querySelector('#icDate')?.options.length>0;
-    if (page === 'market-cycle.html') return !!document.querySelector('#metrics tr') || document.querySelector('#st')?.textContent==='暂不能判断';
-    return !!document.querySelector('#grid .mrow');
+    // Navigation readiness means the page shell exists, never that remote data finished.
+    return !!document.querySelector('header.top .view-tabs');
   }
   function report() {
     if (ready || !complete()) return;
@@ -51,6 +65,7 @@
   }, true);
   addEventListener('message',event => {
     if(event.source!==parent || event.origin!==origin) return;
+    if(event.data?.kind==='view-visibility' && event.data.page===page)window.dashboardVisible=!!event.data.visible;
     if(event.data?.kind==='view-visibility' && event.data.page===page && event.data.visible && !document.hidden && ['index.html','risk-preview.html','market-cycle.html'].includes(page)) {
       if(page!=='index.html' || typeof view==='undefined' || view==='live') {
         if(typeof refresh==='function')refresh();
@@ -67,11 +82,10 @@
       a.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2.5 0 2.5-7 5.5-7s2.5 10 5.5 10 2.5-7 5-7"/><circle cx="7.5" cy="5" r="1.25" fill="currentColor" stroke="none"/><circle cx="13" cy="15" r="1.25" fill="currentColor" stroke="none"/></svg><span>市场顶底</span>';nav.append(a);
     });
     document.querySelector('a.view-tab[aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
-    new MutationObserver(report).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
     report();
     if(page==='margin.html'&&new URLSearchParams(location.search).get('section')==='shareFlows')document.getElementById('shareFlows')?.scrollIntoView({block:'start'});
-    // Errors stay on the original page. Never leave a requested tab waiting forever.
-    setTimeout(() => {if(!ready){ready=true;sizeCharts();post({kind:'view-ready',page,width:innerWidth,height:innerHeight});}},14000);
+    // Report shell readiness even when a chart or optional resource fails.
+    setTimeout(report,0);
   });
   addEventListener('load',report);
 })();

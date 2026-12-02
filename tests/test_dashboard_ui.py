@@ -112,7 +112,7 @@ class DashboardContract(unittest.TestCase):
         self.assertIn('kCf.textContent="'+explanation+'";',t)
         self.assertIn("kCf.textContent=hist.net==null?'':'"+explanation+"';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'design-audit-20261202'",entry)
+        self.assertIn("'index.html':'fast-load-20261202'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
@@ -241,14 +241,14 @@ const E=[["上证50","sh510050",["sh510050"]],["沪深300","sh510300",["sh510300
 const uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
 const elements={},document={getElementById:id=>elements[id]||(elements[id]={innerHTML:'',textContent:''})};
 const ARCHIVED=new Set();let H={},TODAY='2026-12-02',view='live',LIVE=null,BASE=null,HIST_MINUTES=null;
-const pageNotice=()=>{},sameTime=()=>({den:10,prog:50});
+const pageNotice=()=>{},drawSum=()=>{},fillSel=()=>{},table=()=>{},sameTime=()=>({den:10,prog:50});
 let hist={net:null,ratio:2,total:140,den:70};const historicalKpi=()=>hist;
 const data=JSON.parse(fs.readFileSync('data/history.json'));const before=JSON.stringify(data);
 async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return path==='data/history.json'?data:JSON.parse(fs.readFileSync(path))}
 '''
         checks=r'''
 (async()=>{
- await loadHist();const expected=fs.readdirSync('data/minutes').filter(f=>f.endsWith('.json')).filter(f=>completeMinuteArchive(JSON.parse(fs.readFileSync('data/minutes/'+f)),f.slice(0,10))).map(f=>f.slice(0,10)).sort();
+ await loadHist();await new Promise(resolve=>setTimeout(resolve,25));const expected=fs.readdirSync('data/minutes').filter(f=>f.endsWith('.json')).filter(f=>completeMinuteArchive(JSON.parse(fs.readFileSync('data/minutes/'+f)),f.slice(0,10))).map(f=>f.slice(0,10)).sort();
  assert.deepEqual([...ARCHIVED].sort(),expected);assert(expected.length>0);assert(expected.length<Object.keys(H).length);
  const good=JSON.parse(fs.readFileSync('data/minutes/'+expected[0]+'.json'));assert(completeMinuteArchive(good,expected[0]));
  const bad=structuredClone(good);delete bad.etfs.sh510050;assert(!completeMinuteArchive(bad,expected[0]));assert(!completeMinuteArchive(good,'2099-01-01'));
@@ -323,7 +323,7 @@ assert.equal(nextObservationDate(null,null,[]),null);
 
     def test_dashboard_preserves_explicit_release_version(self):
         source = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
-        self.assertIn("'futures-preview.html':'design-audit-20261202'", source)
+        self.assertIn("'futures-preview.html':'fast-load-20261202'", source)
         self.assertIn("url.searchParams.set('v',requestedVersion===version?version:pageRevisions[name]||version)", source)
         code = source.split('const requestedVersion=',1)[1].split('function mount(',1)[0]
         for search, expected in [('?v=ic20-release','ic20-release'),('','tooltip-side-20261123'),('?v=bad%2Fpath','tooltip-side-20261123')]:

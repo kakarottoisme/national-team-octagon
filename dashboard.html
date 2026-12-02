@@ -2,9 +2,10 @@
 'use strict';
 const names=['index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html'];
 const frames=Object.create(null),switchStats=[];let active='',desired='',clickStarted=0;
+window.dashboardPerformance={switches:switchStats};
 const requestedVersion=new URLSearchParams(location.search).get('v');
 const version=requestedVersion&&/^[A-Za-z0-9_-]{1,64}$/.test(requestedVersion)?requestedVersion:'tooltip-side-20261123';
-const pageRevisions={'index.html':'funds-authoritative-20261202','margin.html':'combined-actions-20261202','futures-preview.html':'design-audit-20261202','risk-preview.html':'design-audit-20261202','market-cycle.html':'design-audit-20261202'};
+const pageRevisions={'index.html':'fast-load-20261202','margin.html':'fast-load-20261202','futures-preview.html':'fast-load-20261202','risk-preview.html':'fast-load-20261202','market-cycle.html':'fast-load-20261202'};
 function mount(name){
  if(frames[name])return frames[name];
  const frame=document.createElement('iframe');frame.className='page-frame';frame.title='捞金自由看板';frame.dataset.page=name;frame.setAttribute('aria-hidden','true');frame.inert=true;
@@ -16,18 +17,19 @@ function mount(name){
 function signalVisibility(entry,visible){entry.frame.contentWindow.postMessage({kind:'view-visibility',page:entry.frame.dataset.page,visible:visible&&!document.hidden},location.origin);}
 function prepare(e){e.frame.contentWindow.postMessage({kind:'prepare-view'},location.origin);}
 function reveal(name){
- const next=frames[name];if(!next||!next.ready||desired!==name||active===name)return;
- if(Math.abs(next.width-innerWidth)>1||Math.abs(next.height-innerHeight)>1){prepare(next);return;}
+ const next=frames[name];if(!next||desired!==name||active===name)return;
  const start=performance.now();
  if(active){const previous=frames[active],f=previous.frame;f.classList.remove('active');f.setAttribute('aria-hidden','true');f.inert=true;signalVisibility(previous,false);}
  next.frame.classList.add('active');next.frame.removeAttribute('aria-hidden');next.frame.inert=false;active=name;signalVisibility(next,true);
- switchStats.push({page:name,commitMs:performance.now()-start,clickToCommitMs:clickStarted?Date.now()-clickStarted:null});clickStarted=0;
+ const clickMs=clickStarted?Date.now()-clickStarted:null;
+ next.frame.dataset.switchMs=String(clickMs??0);
+ switchStats.push({page:name,commitMs:performance.now()-start,clickToCommitMs:clickMs});clickStarted=0;
 }
 function show(name){
  if(name==='etf-flows.html'){name='margin.html';const u=new URL(location.href);u.searchParams.set('section','shareFlows');u.hash='margin.html';history.replaceState(null,'',u)}if(!names.includes(name))name='index.html';desired=name;const e=mount(name);
  if(!active){e.frame.classList.add('active');e.frame.removeAttribute('aria-hidden');e.frame.inert=false;active=name;}else reveal(name);
 }
-function preloadNext(){const next=['margin.html','index.html','futures-preview.html','risk-preview.html','market-cycle.html'].find(n=>!frames[n]);if(next)setTimeout(()=>mount(next),0);}
+function preloadNext(){names.filter(n=>!frames[n]).forEach((name,i)=>setTimeout(()=>mount(name),150+i*250));}
 addEventListener('message',event=>{
  if(event.origin!==location.origin)return;
  const entry=Object.values(frames).find(e=>e.frame.contentWindow===event.source);if(!entry)return;const m=event.data;
@@ -40,5 +42,5 @@ addEventListener('message',event=>{
 let resizeTimer;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>Object.values(frames).filter(e=>e.ready).forEach(prepare),30);});
 addEventListener('visibilitychange',()=>{if(active)signalVisibility(frames[active],true);});
 addEventListener('pageshow',()=>{if(active)signalVisibility(frames[active],true);});
-addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1));preloadNext();
 </script></body></html>

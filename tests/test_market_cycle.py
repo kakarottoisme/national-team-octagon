@@ -79,7 +79,7 @@ class CycleTests(unittest.TestCase):
         self.assertNotIn('趋势修复确认',text)
     def test_navigation(self):
         self.assertIn("'market-cycle.html'",(ROOT/'dashboard.html').read_text())
-        self.assertIn("page === 'market-cycle.html'",(ROOT/'dashboard-tabs.js').read_text())
+        self.assertIn("'market-cycle.html':['data/market_cycle.json']",(ROOT/'dashboard-tabs.js').read_text())
         self.assertIn('repeat(5,minmax(0,1fr))',(ROOT/'dashboard-shell.css').read_text())
 
 if __name__=='__main__':unittest.main()
