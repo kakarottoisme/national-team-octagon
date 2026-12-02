@@ -88,3 +88,7 @@
 `python3 -m unittest discover -s tests -p test_ashare_tasks.py -v`
 8项离线测试覆盖假日/周末/未知日历、交易窗口、2pp边界、强制换月、最新价非结算价、旧行情拒绝、余额无新数据静默、停更去重、归档失败无写入。前端/账户/IC源与本次起点保持字节一致。
 既有check_backend基线在改动前已存在2项失败（Python版本AST差异、另一次期指页面修改未更新旧hash）；本次不篡改基线掩盖问题。
+
+## 2026-12-02 归档索引发布修复
+
+用户要求修复归档长期“核验中”：追加派生`data/archive-index.json`为归档与同日修订的同commit授权路径，原history/minutes数值及source/策略不变。索引由真实分钟文件逐份完整性核验产生，首屏不再全量下载核验；原15:12/15:22/Git阶段/日内日更节点与静默规则不变。`apply_complete`返回的history、target minutes、archive-index及可选原修订备份必须显式stage并一起Pages核验；未知写入不重放。原两个归档内容不为了生成索引重写。

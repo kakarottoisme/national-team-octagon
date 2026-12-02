@@ -27,7 +27,7 @@
     next.promise=fetch(key,{cache:'no-cache',signal:ctl.signal}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{next.pending=false;next.at=Date.now();return data},error=>{jsonRequests.delete(key);throw error}).finally(()=>clearTimeout(timer));
     jsonRequests.set(key,next);return next.promise;
   };
-  const early={'index.html':['data/live.json','data/history.json','preview-data/turnover-baseline.json'],
+  const early={'index.html':['data/live.json','data/archive-index.json','preview-data/turnover-baseline.json'],
     'margin.html':['data/margin_balance.json','data/etf_share_flows.json'],
     'futures-preview.html':['data/ic_mo_strategy.json','preview-data/official/futures/IH.json','preview-data/official/futures/IF.json','preview-data/official/futures/IC.json','preview-data/official/futures/IM.json'],
     'risk-preview.html':['preview-data/global.json'],'market-cycle.html':['data/market_cycle.json']};

@@ -151,6 +151,10 @@ def apply_complete(directory, date, summary, minutes, old_observed_at=None):
     validate_complete(summary, minutes, date)
     if (date in history) != (old_m is not None):
         raise ValueError('单边归档，停止覆盖')
+    from archive_index import build as build_index
+    index_path = directory/'archive-index.json'
+    old_index = index_path.read_bytes() if index_path.exists() else None
+    index = build_index(directory, {date:(summary,minutes)})
     revision = None
     if old_m is not None:
         previous = json.loads(old_m)
@@ -169,20 +173,24 @@ def apply_complete(directory, date, summary, minutes, old_observed_at=None):
         revision=directory/'archive_revisions'/date/(digest+'.json')
         backup={'date':date,'summary':copy.deepcopy(history[date]),'minutes':previous,'minutes_sha256':hashlib.sha256(old_m).hexdigest()}
         if revision.exists() and json.loads(revision.read_text()) != backup:raise ValueError('旧版存档冲突')
-    if hp.read_bytes()!=old_h or (mp.read_bytes() if mp.exists() else None)!=old_m:
+    if (hp.read_bytes()!=old_h or (mp.read_bytes() if mp.exists() else None)!=old_m or
+            (index_path.read_bytes() if index_path.exists() else None)!=old_index):
         raise ValueError('归档并发变化，停止覆盖')
     history[date]=summary
     if revision is not None and not revision.exists():write_json_atomic(revision,backup,ensure_ascii=False,indent=1)
     try:
         write_json_atomic(mp,minutes,separators=(',',':'))
         write_json_atomic(hp,dict(sorted(history.items())),ensure_ascii=False,indent=1)
+        write_json_atomic(index_path,index,ensure_ascii=False,separators=(',',':'),allow_nan=False)
     except Exception:
         from backend_io import write_text_atomic
         if old_m is not None:write_text_atomic(mp,old_m.decode())
         elif mp.exists():mp.unlink()
         write_text_atomic(hp,old_h.decode())
+        if old_index is not None:write_text_atomic(index_path,old_index.decode())
+        elif index_path.exists():index_path.unlink()
         raise
-    paths=['data/history.json',f'data/minutes/{date}.json']
+    paths=['data/history.json',f'data/minutes/{date}.json','data/archive-index.json']
     if revision is not None:paths.append('data/'+str(revision.relative_to(directory)))
     return paths
 

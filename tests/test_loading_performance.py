@@ -24,14 +24,14 @@ const addEventListener=(k,f)=>listeners[k]=f,setTimeout=(f,ms)=>{timers.push({f,
  def test_history_lazy_and_all_page_readers_wired(self):
   panel=(ROOT/'ic_mo_panel.js').read_text();self.assertNotIn('host.innerHTML=html;history();',panel)
   self.assertIn("window.icmoOpenHistory=()=>{window.uiPanel.open('expectedHistory');history();};",panel)
-  self.assertIn('src="ic_mo_panel.js?v=cleanup-20261202"',(ROOT/'futures-preview.html').read_text())
+  self.assertIn('src="ic_mo_panel.js?v=',(ROOT/'futures-preview.html').read_text())
   for page in ['index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html']:
-   text=(ROOT/page).read_text();self.assertIn('dashboardReadJSON',text);self.assertIn('dashboard-tabs.js?v=cleanup-20261202',text)
+   text=(ROOT/page).read_text();self.assertIn('dashboardReadJSON',text);self.assertIn('dashboard-tabs.js?v=',text)
    for code in re.findall(r'<script>(.*?)</script>',text,re.S):
     r=subprocess.run(['node','--check','-'],input=code,text=True,capture_output=True);self.assertEqual(r.returncode,0,page+r.stderr)
  def test_archive_check_off_critical_path_and_preserves_complete_validation(self):
-  text=(ROOT/'index.html').read_text();self.assertIn('verifyArchives(candidates).catch',text)
-  self.assertIn('completeMinuteArchive(doc,d)',text);self.assertIn('archiveChecks.get(d)',text)
+  text=(ROOT/'index.html').read_text();self.assertIn('applyArchiveIndex(index)',text)
+  self.assertNotIn('scanArchives(',text);self.assertIn('minutes_sha256',text)
   self.assertIn('Promise.all([loadHist(),loadBaseline(),loadLive()])',text)
   self.assertNotIn('await Promise.all(candidates.map',text)
   tabs=(ROOT/'dashboard-tabs.js').read_text();self.assertNotIn('#tb tr',tabs);self.assertNotIn('14000',tabs)

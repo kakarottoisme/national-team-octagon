@@ -81,6 +81,8 @@ def apply_missing(directory,date,summary,minutes):
     history[date]=summary
     write_json_atomic(mpath,minutes,separators=(',',':'))
     write_json_atomic(hpath,dict(sorted(history.items())),ensure_ascii=False,indent=1)
+    from archive_index import write as write_index
+    write_index(directory)
     return True
 
 

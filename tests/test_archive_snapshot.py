@@ -75,7 +75,7 @@ class RestoreSnapshot(unittest.TestCase):
                 out=a.archive(dt.datetime(2026,11,20,15,35),state,timing)
                 self.assertFalse(out['notify']);self.assertEqual(out['state'],'archived');self.assertEqual(state['archive_success'],'2026-11-20')
                 source.assert_called_once_with(root,'2026-11-20')
-                self.assertEqual(push.call_args.args[0],['data/history.json','data/minutes/2026-11-20.json'])
+                self.assertEqual(push.call_args.args[0],['data/history.json','data/minutes/2026-11-20.json','data/archive-index.json'])
                 again=a.archive(dt.datetime(2026,11,20,20),state)
                 self.assertEqual(again['state'],'already_archived');self.assertEqual(source.call_count,2);self.assertEqual(push.call_count,1)
                 self.assertIn('snapshot_seconds',timing);self.assertIn('publish_seconds',timing)

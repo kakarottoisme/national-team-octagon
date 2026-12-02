@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="dashboard-tabs.js?v=cleanup-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 资金观察</title>
+<script src="dashboard-tabs.js?v=archive-index-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 资金观察</title>
 <script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js'"></script>
 <script>/* Shared safe primitives: no data assumptions or account mutations. */
 window.uiEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -533,8 +533,8 @@ function kpi(cur){const h=H[cur]||{},f=v=>v==null?"—":(+v).toFixed(2);
 function renderArchiveStatus(){
  const ks=[...ARCHIVED].sort(),value=document.getElementById('k4'),note=document.getElementById('k4f');
  const pending=archiveStatus.phase==='loading',failed=archiveStatus.phase==='error';
- value.innerHTML=ks.length?ks.length+'<small>天</small>':pending?'核验中':failed?'—':'0<small>天</small>';
- note.textContent=ks.length?ks[0]+' 起 · 分时存档'+(failed?' · 部分读取失败':''):pending?'分时存档核验中':failed?'分时存档读取失败，点击刷新重试':'暂无完整分时存档';
+ value.innerHTML=ks.length?ks.length+'<small>天</small>':pending?'—':failed?'—':'0<small>天</small>';
+ note.textContent=ks.length?ks[0]+' 起 · 分时存档'+(failed?' · 部分读取失败':''):pending?'分时存档':failed?'分时存档读取失败，点击刷新重试':'暂无完整分时存档';
 }
 
 /* ===== Calendar selection: shared date state, no fabricated missing days ===== */
@@ -544,7 +544,7 @@ function heatColor(value,max){const v=uiNumber(value);if(v==null)return '#f5f6f8
 function fundsDates(){return [...new Set([...ARCHIVED,TODAY].filter(d=>d&&Object.hasOwn(H,d)))].sort()}
 function chooseCalendarDate(date){if(!fundsDates().includes(date))return;sel.value=date===TODAY?'live':date;onSel()}
 function renderCalendar(cur,follow=false){
- calendarCurrentDate=cur;const dates=fundsDates(),months=calendarMonths(archiveStatus.phase==='loading'?[...new Set([...dates,...archiveCandidateDates])].sort():dates),monthSelect=document.getElementById('calendarMonth');
+ calendarCurrentDate=cur;const dates=fundsDates(),months=calendarMonths(dates),monthSelect=document.getElementById('calendarMonth');
  if(follow||!months.includes(calendarMonth))calendarMonth=cur?.slice(0,7)||months.at(-1);
  monthSelect.innerHTML=months.map(m=>'<option value="'+m+'">'+m.replace('-','年')+'月</option>').join('');monthSelect.value=calendarMonth;
  const pos=months.indexOf(calendarMonth);document.getElementById('calendarPrev').disabled=pos<=0;document.getElementById('calendarNext').disabled=pos<0||pos===months.length-1;
@@ -554,8 +554,8 @@ function renderCalendar(cur,follow=false){
  const max=Math.max(0,...dates.map(d=>uiNumber(H[d]?.['总成交额'])??0));
  for(let i=0,slots=Math.ceil((offset+count)/7)*7;i<slots;i++){
   const day=i-offset+1;if(day<1||day>count){box.insertAdjacentHTML('beforeend','<span aria-hidden="true"></span>');continue}
-  const date=calendarMonth+'-'+String(day).padStart(2,'0'),pending=archiveStatus.phase!=='ready'&&archiveCandidateDates.includes(date)&&!ARCHIVED.has(date),h=dates.includes(date)?H[date]:null,value=uiNumber(h?.['总成交额']),pct=uiNumber(h?.['上证涨跌幅']),label=pct==null?'':(pct>0?'+':'')+pct.toFixed(2)+'%';
-  const b=document.createElement('button');b.type='button';b.className='calendar-day';b.dataset.date=date;b.disabled=!h;b.style.setProperty('--heat',heatColor(value,max));b.setAttribute('aria-pressed',String(date===cur));b.setAttribute('aria-label',date+(h?' · 成交额合计 '+pointNumber(value,2,' 亿')+' · 上证涨跌幅 '+pointNumber(pct,2,'%'):pending?' · 分时存档待核验':' · 无数据'));b.title=b.getAttribute('aria-label');b.innerHTML='<span>'+day+'</span><span class="day-pct">'+uiEsc(label)+'</span>';b.onclick=()=>chooseCalendarDate(date);box.appendChild(b);
+  const date=calendarMonth+'-'+String(day).padStart(2,'0'),h=dates.includes(date)?H[date]:null,value=uiNumber(h?.['总成交额']),pct=uiNumber(h?.['上证涨跌幅']),label=pct==null?'':(pct>0?'+':'')+pct.toFixed(2)+'%';
+  const b=document.createElement('button');b.type='button';b.className='calendar-day';b.dataset.date=date;b.disabled=!h;b.style.setProperty('--heat',heatColor(value,max));b.setAttribute('aria-pressed',String(date===cur));b.setAttribute('aria-label',date+(h?' · 成交额合计 '+pointNumber(value,2,' 亿')+' · 上证涨跌幅 '+pointNumber(pct,2,'%'):' · 无数据'));b.title=b.getAttribute('aria-label');b.innerHTML='<span>'+day+'</span><span class="day-pct">'+uiEsc(label)+'</span>';b.onclick=()=>chooseCalendarDate(date);box.appendChild(b);
  }
  const h=H[cur]||{},rows=[['成交额合计',pointNumber(h['总成交额'],2,' 亿')],['上证'+(cur===TODAY&&marketState()!=='休市（已收盘）'?'现值':'收盘'),pointNumber(h['上证收盘'],2,' 点')],['上证涨跌幅',pointNumber(h['上证涨跌幅'],2,'%')]];
  document.getElementById('calendarSummary').innerHTML=rows.map(([name,value])=>'<div><span>'+name+'</span><b>'+uiEsc(value)+'</b></div>').join('')+'<div class="calendar-scale" aria-label="成交额热度：浅色少、深色多"><span>成交额</span><span>少</span><i aria-hidden="true"></i><span>多</span></div>';
@@ -566,7 +566,7 @@ document.getElementById('calendarPrev').onclick=()=>moveCalendarMonth(-1);docume
 document.getElementById('calendarMonth').onchange=event=>{calendarMonth=event.target.value;renderCalendar(calendarCurrentDate)};
 /* ===== End calendar selection ===== */
 let TODAY=null;const ARCHIVED=new Set();const todayStr=()=>TODAY;
-const archiveStatus={phase:'loading'};let archiveCandidateDates=[];
+const archiveStatus={phase:'loading'};
 function fillSel(){
  const v=sel.value,latest=sel.options[0]?.textContent||'最新行情';
  const html='<option value="live">'+uiEsc(latest)+'</option>'+fundsDates().reverse().filter(d=>d!=TODAY).map(d=>'<option value="'+d+'">'+d+'</option>').join('');
@@ -590,39 +590,25 @@ function completeMinuteArchive(doc,date){
  });
 }
 let historyInFlight=null;
-const archiveChecks=new Map(),minuteCache=new Map();let archiveSweep=null;
-function verifyArchives(candidates){
- if(archiveSweep)return archiveSweep;
- archiveSweep=scanArchives(candidates).finally(()=>{archiveSweep=null});return archiveSweep;
+const minuteCache=new Map();
+function applyArchiveIndex(index){
+ if(index?.schema!=='archive-index-1'||index.group_version!=='etf-groups-v1'||!Array.isArray(index.dates)||index.count!==index.dates.length||!index.records)throw Error('invalid archive index');
+ const dates=index.dates;
+ if(JSON.stringify(dates)!==JSON.stringify([...new Set(dates)].sort())||dates.some(d=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||!index.records[d]||!/^[a-f0-9]{64}$/.test(index.records[d].minutes_sha256)||![1,5].includes(index.records[d].interval_minutes)||!(uiNumber(index.records[d].summary?.['上证收盘'])>0)))throw Error('invalid archive dates');
+ if(index.first!==(dates[0]||null)||index.last!==(dates.at(-1)||null))throw Error('invalid archive range');
+ // A published index is generated only from locally validated real minute files.
+ const summaries=Object.fromEntries(dates.map(d=>[d,index.records[d].summary]));
+ H={...H,...summaries};ARCHIVED.clear();dates.forEach(d=>ARCHIVED.add(d));archiveStatus.phase='ready';
 }
-async function scanArchives(candidates){
- let cursor=0,failed=false;const verified=[];
- archiveStatus.phase='loading';archiveCandidateDates=[...new Set([...archiveCandidateDates,...candidates])].sort();
- async function worker(){while(cursor<candidates.length){const d=candidates[cursor++],checked=archiveChecks.get(d);
-  if(checked?.valid){verified.push(d);continue;}
-  if(checked?.invalid&&Date.now()-checked.at<60000)continue;
-  const entry={at:Date.now(),valid:false};
-  archiveChecks.set(d,entry);
-  try{const doc=await j('./data/minutes/'+d+'.json');minuteCache.set(d,doc);
-   if(completeMinuteArchive(doc,d)){entry.valid=true;verified.push(d)}else entry.invalid=true;
-  }catch(e){failed=true;archiveChecks.delete(d)}
- }}
- await Promise.all(Array.from({length:Math.min(3,candidates.length)},worker));
- // Publish one complete validation batch; partial reads are not an empty archive.
- verified.forEach(d=>ARCHIVED.add(d));archiveStatus.phase=failed?'error':'ready';
- if(TODAY){fillSel();drawSum();table(view==='live'?TODAY:view)}
-}
-
 async function loadHist(){
  if(historyInFlight)return historyInFlight;
  historyInFlight=(async()=>{try{
- const r=await j("./data/history.json?t="+Date.now());pageNotice('');H={...H,...r};
- const candidates=Object.keys(r).filter(d=>uiNumber(r[d]?.['上证收盘'])>0&&!ARCHIVED.has(d));
- // Verify real minute packets in background, not on the latest-quote critical path.
- verifyArchives(candidates).catch(()=>{});
- }catch(e){archiveStatus.phase='error';renderArchiveStatus();pageNotice("历史存档读取失败，保留已加载数据，点击刷新重试")}})();
+ const index=await j('./data/archive-index.json?t='+Date.now());
+ applyArchiveIndex(index);pageNotice('');
+ }catch(e){archiveStatus.phase='error';renderArchiveStatus();pageNotice('历史存档读取失败，保留已加载数据，点击刷新重试')}})();
  try{return await historyInFlight}finally{historyInFlight=null}
 }
+
 let refreshQueued=false;
 async function refresh(){
  if(busy){refreshQueued=true;return}

@@ -113,7 +113,7 @@ class DashboardContract(unittest.TestCase):
         self.assertIn('kCf.textContent="'+explanation+'";',t)
         self.assertIn("kCf.textContent=hist.net==null?'':'"+explanation+"';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'archive-loading-20261202'",entry)
+        self.assertIn("'index.html':'archive-index-20261202'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
@@ -192,7 +192,7 @@ const elements={},create=()=>({dataset:{},attrs:{},style:{setProperty(k,v){this[
 const document={getElementById:id=>elements[id]||(elements[id]=create()),createElement:create};
 const uiEsc=String,uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v,pointNumber=(v,n,u='')=>uiNumber(v)==null?'—':(+v).toFixed(n)+u;
 let H={'2025-11-14':{'总成交额':999},'2026-11-02':{'合计':0,'总成交额':0,'上证收盘':3500,'上证涨跌幅':0},'2026-11-30':{'合计':200,'总成交额':200,'上证收盘':3600,'上证涨跌幅':1},'2026-12-02':{'合计':100,'总成交额':100,'上证收盘':3700,'上证涨跌幅':-1},'2026-12-03':{'合计':null}};
-const ARCHIVED=new Set(['2026-11-02','2026-11-30']),archiveStatus={phase:'ready'};const archiveCandidateDates=[];
+const ARCHIVED=new Set(['2026-11-02','2026-11-30']),archiveStatus={phase:'ready'};
 const TODAY='2026-12-02',sel={value:'live'},onSel=()=>selected=sel.value,kpi=()=>{},marketState=()=> '交易中';let selected=null;
 '''
         checks = r'''
@@ -245,12 +245,12 @@ const ARCHIVED=new Set(),archiveStatus={phase:'loading'};let archiveCandidateDat
 const pageNotice=()=>{},drawSum=()=>{},fillSel=()=>{},table=()=>{},sameTime=()=>({den:10,prog:50});
 let hist={net:null,ratio:2,total:140,den:70};const historicalKpi=()=>hist;
 const data=JSON.parse(fs.readFileSync('data/history.json'));const before=JSON.stringify(data);
-async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return path==='data/history.json'?data:JSON.parse(fs.readFileSync(path))}
+async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return JSON.parse(fs.readFileSync(path))}
 '''
         checks=r'''
 (async()=>{
  await loadHist();await new Promise(resolve=>setTimeout(resolve,25));const expected=fs.readdirSync('data/minutes').filter(f=>f.endsWith('.json')).filter(f=>completeMinuteArchive(JSON.parse(fs.readFileSync('data/minutes/'+f)),f.slice(0,10))).map(f=>f.slice(0,10)).sort();
- assert.deepEqual([...ARCHIVED].sort(),expected);assert(expected.length>0);assert(expected.length<Object.keys(H).length);
+ assert.deepEqual([...ARCHIVED].sort(),expected);assert(expected.length>0);assert(expected.length<Object.keys(data).length);assert.equal(Object.keys(H).length,expected.length);
  const good=JSON.parse(fs.readFileSync('data/minutes/'+expected[0]+'.json'));assert(completeMinuteArchive(good,expected[0]));
  const bad=structuredClone(good);delete bad.etfs.sh510050;assert(!completeMinuteArchive(bad,expected[0]));assert(!completeMinuteArchive(good,'2099-01-01'));
  bad.etfs=structuredClone(good.etfs);bad.etfs.sh510050.a[0]=null;assert(!completeMinuteArchive(bad,expected[0]));

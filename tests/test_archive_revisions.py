@@ -25,7 +25,7 @@ class ArchiveRevisions(unittest.TestCase):
    root=Path(t);(root/'history.json').write_text(json.dumps({'2026-11-19':{'合计':42}}))
    a.apply_complete(root,'2026-11-20',old,packet)
    paths=a.apply_complete(root,'2026-11-20',new,latest)
-   self.assertEqual(len(paths),3)
+   self.assertEqual(len(paths),4)
    saved=json.loads((root/'history.json').read_text())
    self.assertEqual(saved['2026-11-20'],new);self.assertEqual(saved['2026-11-19'],{'合计':42})
    self.assertEqual(json.loads((root/'minutes/2026-11-20.json').read_text()),latest)

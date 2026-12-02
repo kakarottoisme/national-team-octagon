@@ -120,3 +120,7 @@ python3 etf_share_flows.py
 `etf_group_backfill.py`恢复完整60分钟的逐日成交额；5分钟只作历史端点成交额，不伪造1分钟大额/方向；5分钟缺bar仅当独立同日60分钟总额精确核至1元以内才认零成交，价格不插值。原22日期单ETF数据和基准字节留于`archive/etf-single-v1/`。同日前20个完整共同日期合计构建历史日倍数，滚动5分钟基准不能用于之前的观察日。
 
 `preview-tools/turnover_baseline.py`、`turnover_history.py`调用统一生成器，仅各写原授权文件，其他任务窗口不动。正式 `index.html`使用7组合计，历史日表改展示总成交额；没有可复原1分钟的历史大额保持null。单ETF主图价格不与成分价格求和。
+
+## 2026-12-02 归档轻量索引
+
+`archive_index.py`只读真实history/minutes，从实际完整七组成分/时段/价格/前收/分钟额生成`data/archive-index.json`，每条保留原摘要、文件SHA256和原1/5分钟粒度。首屏直接读取索引，原分钟只选日时加载；不联网、不重算或篡改原汇总。`archive.apply_complete`在写前生成候选索引并将history/minute/index一起CAS保护和异常回滚，返回三路径同commit发布；Git恢复沿相同路径，不新增调度。已有1/5分钟历史标准与原前端完整性核验一致，不因索引生成补零或扩大多日图。
