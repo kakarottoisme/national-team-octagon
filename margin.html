@@ -166,7 +166,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
  </div></div><div class="wrap nav-row"><nav class="view-tabs" aria-label="数据视图导航"><a class="view-tab" href="index.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 14V9m5 5V5m5 9V8m4 6V3"/></svg><span>资金观察</span></a><a class="view-tab" href="margin.html" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h10M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg><span>申赎两融</span></a><a class="view-tab" href="futures-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3h7l4 4v10H6z"/><path d="M13 3v4h4M9 11h5M9 14.5h5"/></svg><span>期指持仓</span></a><a class="view-tab" href="risk-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c-2.8 2.8-2.8 10.2 0 13 2.8-2.8 2.8-10.2 0-13Z"/></svg><span>全球风险</span></a></nav></div></header>
 <main class="wrap" id="dashboard">
 <!-- ===== 日度份额申赎：独立口径、独立截止日 ===== -->
-<div class="sec sec-first" id="shareFlows"><h2>ETF 份额与申赎</h2><span class="side" id="flowStatus" role="status">份额数据加载中…</span><div class="section-actions"><button type="button" class="chip" onclick="uiPanel.open('flowGuide')">申赎口径</button><button type="button" class="chip" id="flowRefresh" onclick="etfFlows.refresh()">刷新份额</button></div></div>
+<div class="sec sec-first" id="shareFlows"><h2>ETF 份额与申赎</h2><span class="side" id="flowStatus" role="status">份额数据加载中…</span></div>
 <div class="kpis" id="flowKpis"></div>
 <p class="funds-context">ETF 申赎估算看份额增减，两融余额看融资融券存量。两块各用自己的披露日期与观察区间，不混算、不相加。</p>
 <div class="ctl-row funds-flow-controls"><div class="filter-group" role="group" aria-label="申赎观察区间"><button type="button" class="chip" data-flow-window="30" onclick="etfFlows.setSpan(30)">最近30天</button><button type="button" class="chip on" data-flow-window="90" onclick="etfFlows.setSpan(90)">最近90天</button><button type="button" class="chip" data-flow-window="1Y" onclick="etfFlows.setSpan('1Y')">最近1年</button><button type="button" class="chip" data-flow-window="3Y" onclick="etfFlows.setSpan('3Y')">最近3年</button><button type="button" class="chip" data-flow-window="ALL" onclick="etfFlows.setSpan('ALL')">全部</button></div></div>
@@ -178,31 +178,13 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 
 <div class="sec" id="marginSection"><h2>两融余额与指数走势</h2><span class="side" id="st">加载中…</span></div>
  <div id="marginKpis" class="kpis"></div><div class="ctl-row"><div class="date-tools" aria-label="两融观察区间"><button data-range="30" onclick="setMarginRange(30)">最近30天</button><button data-range="90" class="on" onclick="setMarginRange(90)">最近90天</button><button data-range="1Y" onclick="setMarginRange('1Y')">最近1年</button><button data-range="3Y" onclick="setMarginRange('3Y')">最近3年</button><button data-range="ALL" onclick="setMarginRange('ALL')">全部</button></div><label for="marginIndex">对照指数</label><select id="marginIndex" onchange="drawMargin()"></select><label for="marginDate">日期 <select id="marginDate" onchange="selectMarginDay()"></select></label></div><div class="ctl-row" id="marginReadout"><span id="marginDayValues" class="side" role="status"></span></div><section class="panel"><div id="ch"></div></section>
-</main><div class="ui-mask" id="combinedGuide" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="combinedGuideTitle"><div class="ui-modal-head"><h3 id="combinedGuideTitle">申赎两融 · 口径说明</h3><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body"><p>上方为 ETF 份额与申赎估算，下方为沪深两融余额及指数走势。它们反映不同维度，不把申赎流量与两融存量相加；截止日期分别标注，缺失不当成零。</p><div class="ctl-row"><button type="button" onclick="uiPanel.open('flowGuide')">ETF 申赎口径</button><button type="button" onclick="openMarginGuide()">两融余额口径</button></div></div></section></div><div class="ui-mask" id="flowGuide" hidden>
-<div class="ui-backdrop" onclick="uiPanel.close()"></div>
-<section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="flowGuideTitle">
-<div class="ui-modal-head"><div><h3 id="flowGuideTitle">份额与申赎 · 口径说明</h3></div><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div>
-<div class="ui-modal-body"><p>这是全市场申购赎回估算，不能单独算成国家队买卖，也不是资金观察页里「分钟成交额大于 1 亿元」的代理。</p>
+</main><div class="ui-mask" id="combinedGuide" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="combinedGuideTitle"><div class="ui-modal-head"><h3 id="combinedGuideTitle">申赎两融 · 口径说明</h3><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body"><p>上方为 ETF 份额与申赎估算，下方为沪深两融余额及指数走势。它们反映不同维度，不把申赎流量与两融存量相加；截止日期分别标注，缺失不当成零。</p><h4>ETF 份额与申赎</h4><p>这是全市场申购赎回估算，不能单独算成国家队买卖，也不是资金观察页里「分钟成交额大于 1 亿元」的代理。</p>
 <dl><dt>份额</dt><dd>上交所 query.sse.com.cn 的 TOT_VOL，请求日必须等于该行 STAT_DATE。单位万份。对不上日期的行丢掉。</dd>
 <dt>成交均价</dt><dd>东方财富日 K 的成交额除以成交量。成交量为 0 或缺失时，均价和净流入都是空，不拿收盘价代替。</dd>
 <dt>估算净流入</dt><dd>（当日份额 − 前一官方交易日份额）× 当日成交均价。窗口里任何一天缺份额或均价，这一窗口就是空，不跨缺口凑，也不把空当成 0。</dd>
 <dt>深市</dt><dd>主源为深交所 fund_jjgm 逐基金历史规模接口，每行自带官方 size_date（万份），与沪市同一交易日对齐后才参与计算。接口失败时降级保留基金列表「当前规模」无日期快照，只留痕，不写成交易日，不参与合计。</dd>
-</dl></div>
-</section>
-</div>
+</dl><h4>两融余额与指数</h4><p>日频收盘数据（非分钟级）。两融余额 = 沪市 + 深市融资融券余额（亿元，上图），交易所次日披露，通常滞后 1 个交易日。指数为收盘点位（下图，线性刻度）；通过指数选择器切换。科创板用科创50（000688）。数据：akshare（交易所/新浪）。</p></div></section></div>
 
-<div class="ui-mask" id="marginGuide" hidden>
- <div class="ui-backdrop" onclick="uiPanel.close()"></div>
- <section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="marginGuideTitle">
-  <div class="ui-modal-head"><div><h3 id="marginGuideTitle">两融余额 · 口径说明</h3></div><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div>
-  <div class="ui-modal-body"><p>日频收盘数据（非分钟级）。两融余额 = 沪市 + 深市融资融券余额（亿元，上图），交易所次日披露，通常滞后 1 个交易日。指数为收盘点位（下图，线性刻度）；通过指数选择器切换。科创板用科创50（000688）。数据：akshare（交易所/新浪）。</p></div>
- </section>
-</div>
-
-<script>
-function openMarginGuide(){uiPanel.open('marginGuide')}
-
-</script>
 <script>
 // Calendar windows end at each section's own latest data date, not row counts.
 function observationWindow(dates,span,end=dates.at(-1)){
@@ -250,13 +232,13 @@ function drawMargin(){
  const u=new URL(location.href);u.searchParams.set('range',marginRange);u.searchParams.set('index',key);history.replaceState(null,'',u);
 }
 async function refreshMargin(){
- if(marginBusy)return;marginBusy=true;const rb=document.getElementById('rb');rb.disabled=true;rb.textContent='刷新中…';
+ if(marginBusy)return;marginBusy=true;
  try{const d=await readJSON('data/margin_balance.json?t='+Date.now());if(!d.margin||!Object.keys(d.margin).length||!d.index)throw new Error('数据结构无效');marginData=d;const select=document.getElementById('marginIndex'),old=select.value||new URLSearchParams(location.search).get('index');select.replaceChildren();Object.keys(d.index).forEach(k=>{const opt=document.createElement('option');opt.value=k;opt.textContent=k;select.append(opt)});select.value=Object.keys(d.index).includes(old)?old:(d.index['沪深300']?'沪深300':Object.keys(d.index)[0]);const q=new URLSearchParams(location.search).get('range');if(['ALL','1Y','3Y','1','30','90'].includes(q))marginRange=q==='1'?'1Y':(['ALL','1Y','3Y'].includes(q)?q:+q);
  setMarginRange(marginRange);window.dispatchEvent(new Event('etf-index-ready'));document.getElementById('st').textContent='余额截至 '+Object.keys(d.margin).sort().at(-1)+' · 数据包更新 '+d.updated+' · 日度披露 · 非实时';pageNotice('')
  }catch(e){document.getElementById('st').textContent='刷新失败 · '+e.message+' · 保留上次可用数据';if(!marginData)document.getElementById('ch').textContent='暂未加载到数据，点击刷新重试';pageNotice('本次数据未更新成功，缺失不表示余额为零。')}
- finally{marginBusy=false;rb.disabled=false;rb.textContent='刷新'}
+ finally{marginBusy=false}
 }
-addEventListener('resize',()=>marginChart&&marginChart.resize());refreshMargin();
+addEventListener('resize',()=>marginChart&&marginChart.resize());
 </script><script>
 /* ===== Unified dashboard dialogs and route continuity ===== */
 window.uiPanel=(()=>{
@@ -377,19 +359,24 @@ async function refreshIndexReference(){
 addEventListener('etf-index-ready',()=>{if(pack)drawOne()});
 function renderKpis(){const s=pack.summary||{};const cards=[['当日估算净流入',money(s.inflow_1d_yi)+' 亿元'],['近 5 个交易日',money(s.inflow_5d_yi)+' 亿元'],['近 20 个交易日',money(s.inflow_20d_yi)+' 亿元'],['同日规模',s.aum_yi==null?'—':money(s.aum_yi)+' 亿元']];document.getElementById('flowKpis').innerHTML=cards.map(x=>'<div class="kpi"><div class="lb">'+uiEsc(x[0])+'</div><div class="vl">'+uiEsc(x[1])+'</div></div>').join('')}
 async function refreshFlows(){
- if(busy)return;busy=true;const rb=document.getElementById('flowRefresh');rb.disabled=true;rb.textContent='读取中…';
+ if(busy)return;busy=true;
  try{const next=await readJSON('data/etf_share_flows.json?t='+Date.now());if(!next.etfs?.length||!next.dates?.length)throw new Error('份额数据为空');pack=next;
  const sel=document.getElementById('etfSelect'),q=new URLSearchParams(location.search),prev=sel.value||q.get('flow_code')||q.get('code')||'510300';sel.replaceChildren();(pack.etfs||[]).forEach(etf=>{const o=document.createElement('option');o.value=etf.code;o.textContent=etf.code+' '+etf.name;sel.append(o)});if([...sel.options].some(o=>o.value===prev))sel.value=prev;
- const w=q.get('flow_window')||q.get('window');if(w==='1')span='1Y';else if(['30','90'].includes(w))span=+w;else if(['ALL','1Y','3Y'].includes(w))span=w;setSpan(span);renderKpis();refreshIndexReference();
+ const w=q.get('flow_window')||q.get('window');if(w==='1')span='1Y';else if(['30','90'].includes(w))span=+w;else if(['ALL','1Y','3Y'].includes(w))span=w;setSpan(span);renderKpis();await refreshIndexReference();
  const degraded=pack.szse_snapshot?.date_status==='undated_fallback',u=pack.summary?.universe||17,n=pack.summary?.inflow_1d_covered||0;document.getElementById('flowStatus').textContent='统计日 '+(pack.as_of||'—')+' · '+u+' 只宽基 · 日度披露'+(degraded?' · 深市降级 · 未计入合计':'')+(n<u?' · 申赎覆盖 '+n+'/'+u+' · 缺项未计入':'');
- }catch(err){document.getElementById('flowStatus').textContent='份额读取失败'+(pack?' · 保留上次数据':' · 点击刷新重试')+' · 缺失不等于零'}finally{busy=false;rb.disabled=false;rb.textContent='刷新份额'}
+ }catch(err){document.getElementById('flowStatus').textContent='份额读取失败'+(pack?' · 保留上次数据':' · 点击刷新重试')+' · 缺失不等于零'}finally{busy=false}
 }
 window.etfFlows={setSpan,drawOne,refresh:refreshFlows};
 addEventListener('resize',()=>{aggChart?.resize();oneChart?.resize()});
-refreshFlows();
 })();
 </script><script>
-function refreshCombined(){return Promise.all([refreshMargin(),window.etfFlows?.refresh()])}
+let combinedPending=null;
+function refreshCombined(){
+ if(combinedPending)return combinedPending;
+ const rb=document.getElementById('rb'),main=document.getElementById('dashboard');rb.disabled=true;rb.textContent='刷新中…';main.setAttribute('aria-busy','true');
+ combinedPending=Promise.all([refreshMargin(),window.etfFlows.refresh()]).finally(()=>{combinedPending=null;rb.disabled=false;rb.textContent='刷新';main.setAttribute('aria-busy','false')});
+ return combinedPending;
+}
 let combinedVisible=parent===window;
 function refreshCombinedIfVisible(){if(combinedVisible&&!document.hidden)refreshCombined()}
 setInterval(refreshCombinedIfVisible,5*60*1000);
@@ -397,4 +384,5 @@ addEventListener('message',event=>{if(event.source!==parent||event.origin!==loca
 document.addEventListener('visibilitychange',refreshCombinedIfVisible);
 addEventListener('pageshow',refreshCombinedIfVisible);
 function openCombinedGuide(){uiPanel.open('combinedGuide')}
+refreshCombined();
 </script></body></html>
