@@ -183,6 +183,28 @@ assert.equal(heatColor(null,200),'#f5f6f8');assert.notEqual(heatColor(0,200),hea
         result = subprocess.run(['node','-'],input=stub+code+checks,text=True,capture_output=True)
         self.assertEqual(result.returncode,0,result.stderr)
 
+    def test_multi_day_chart_is_independent_of_selected_date(self):
+        source=self.sources['index.html']
+        self.assertIn('<h2>分时走势</h2>',source)
+        self.assertNotIn('<h2>今日分时走势</h2>',source)
+        code=source.split('let sumRenderKey=null;',1)[1].split('/* 概览指标：',1)[0]
+        stub=r'''
+const assert=require('assert'),title={innerHTML:''},document={getElementById:()=>title};
+let view='live',TODAY='2026-12-02',sel={value:'live'},calls=0,option,click;
+const E=[['测试ETF','code']],COL=['#334155'],V={axis:'#aaa',grid:'#eee',sse:'#345'};
+const uiNumber=v=>v==null?null:+v,compactHover=()=>({}),pointNumber=String,onSel=()=>{};
+const charts=Array(8);charts[7]={setOption:o=>{calls++;option=o},off:()=>{},on:(_,f)=>click=f};
+const H={'2026-12-01':{'各组成交额':{'测试ETF':10},'总成交额':10,'上证收盘':3600},'2026-12-02':{'各组成交额':{'测试ETF':20},'总成交额':20,'上证收盘':3700}};
+let sumRenderKey=null;
+'''
+        checks=r'''
+const original=JSON.stringify(H);drawSum();assert.equal(calls,1);assert(title.innerHTML.includes('多日资金走势图'));assert(!title.innerHTML.includes('class="es"'));assert(!title.innerHTML.includes('2026-12-02'));assert.deepEqual(option.series[0].data,[10,20]);
+view='2026-12-01';sel.value=view;drawSum();assert.equal(calls,1);assert.deepEqual(option.xAxis[1].data,Object.keys(H));assert.equal(JSON.stringify(H),original);
+H['2026-12-02']['各组成交额']['测试ETF']=25;drawSum();assert.equal(calls,2);assert.deepEqual(option.series[0].data,[10,25]);
+'''
+        result=subprocess.run(['node','-'],input=stub+code+checks,text=True,capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+
     def test_cycle_navigation_has_all_shared_icons(self):
         cycle = (ROOT / 'market-cycle.html').read_text(encoding='utf-8')
         nav = re.search(r'<nav class="view-tabs"[^>]*>(.*?)</nav>', cycle, re.S).group(1)

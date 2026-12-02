@@ -270,6 +270,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 .history-more{text-align:center}.history-more[hidden]{display:none}.history-more button{min-height:44px;padding:8px 20px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--muted);font:inherit;cursor:pointer}.history-more button:hover{background:#f4f6f9}.history-more button:focus-visible{outline:2px solid #325b90;outline-offset:3px}
 /* Calendar is the first card; history summary spans the entire grid. */
 #g>.c.sum{grid-column:1/-1}
+.ui-page[data-ui-view="funds"] .c.sum .t{min-height:0}
 .calendar-card{padding:12px;gap:8px}
 .calendar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .calendar-head .nm{font-weight:600;color:var(--ink)}
@@ -314,7 +315,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 <div id="banner"></div>
 
 <!-- ===== 日历 + 七ETF：4 + 4 + 通栏汇总 ===== -->
-<div class="sec"><h2>今日分时走势</h2><span class="side">日历选日 · 7 组 ETF 分时与成交强度</span></div>
+<div class="sec"><h2>分时走势</h2><span class="side">日历选日 · 7 组 ETF 分时与成交强度</span></div>
 <div class="g" id="g">
  <section class="c calendar-card" aria-label="日度成交热力日历">
   <div class="calendar-head"><span class="nm">日度热力图</span><span class="calendar-date" id="calendarSelected">—</span></div>
@@ -409,7 +410,7 @@ function compactHover(chart,times,fields){
 }
 /* End compact floating readout. */
 const g=document.getElementById("g"),charts=[],sel=document.getElementById("ds");let H={},view="live",busy=false,SSEK=null,LIVE=null;
-E.concat([["大额分钟成交额估算（近N日）","sum"]]).forEach((e,i)=>{const isSum=e[1]=="sum";g.insertAdjacentHTML("beforeend",'<div class="c'+(isSum?' sum':'')+'"><div class="t" id="t'+i+'"><span class="nm">'+e[0]+'</span>'+(isSum?'<span class="cd">每日成交额与上证背景（上下图）</span>':'<span class="cd">'+e[1].slice(2)+'</span>')+'</div><div class="ch" id="c'+i+'"></div>'+(isSum?'':'<div class="lg"><span><i style="background:#334155"></i>涨跌幅</span><span><i style="background:#3d6a9e"></i>分钟成交额 &gt; 1 亿</span><span><i style="background:#c3cad3"></i>MACD</span></div>')+'<div class="na" id="n'+i+'" style="display:none"></div></div>');charts.push(window.echarts?echarts.init(document.getElementById("c"+i)):null)});
+E.concat([["多日资金走势图","sum"]]).forEach((e,i)=>{const isSum=e[1]=="sum";g.insertAdjacentHTML("beforeend",'<div class="c'+(isSum?' sum':'')+'"><div class="t" id="t'+i+'"><span class="nm">'+e[0]+'</span>'+(isSum?'<span class="cd">每日成交额与上证背景（上下图）</span>':'<span class="cd">'+e[1].slice(2)+'</span>')+'</div><div class="ch" id="c'+i+'"></div>'+(isSum?'':'<div class="lg"><span><i style="background:#334155"></i>涨跌幅</span><span><i style="background:#3d6a9e"></i>分钟成交额 &gt; 1 亿</span><span><i style="background:#c3cad3"></i>MACD</span></div>')+'<div class="na" id="n'+i+'" style="display:none"></div></div>');charts.push(window.echarts?echarts.init(document.getElementById("c"+i)):null)});
 addEventListener("resize",()=>charts.forEach(c=>c&&c.resize()));
 const ema=(a,n)=>{const k=2/(n+1),o=[];a.forEach((v,i)=>o.push(i?v*k+o[i-1]*(1-k):v));return o};
 const bj=()=>new Date(Date.now()+(new Date().getTimezoneOffset()+480)*6e4);
@@ -527,10 +528,13 @@ function drawEtf(i,m,pctAxis=sharedPctAxis([m])){const [n,code]=E[i];if(!m||!Arr
  return est}
 function noMin(i,est){const [n,code]=E[i];if(charts[i])charts[i].clear();document.getElementById("t"+i).innerHTML=head(n,E[i][2].length>1?E[i][2].length+' 只合计':code.slice(2),est!=null?est:null,null,null,null);const x=document.getElementById("n"+i);x.style.display="flex";x.textContent="该日没有可恢复的分时，显示日成交额汇总"}
 async function sseRows(){if(view=="live"&&LIVE&&LIVE.sse){SSEK=LIVE.sse;return SSEK}if(!SSEK||view=="live"){const k=(await j("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=sh000001,day,,,60,qfq")).data.sh000001;SSEK=(k.day||k.qfqday)}return SSEK}
-function drawSum(rows,cur){
- const ds=Object.keys(H).sort(),tot=H[cur]?.['总成交额'];
- document.getElementById('t7').innerHTML='<span class="nm">每日成交额合计</span><span class="cd">上下图：成交额（亿元）/上证指数（点）</span><div class="es"><span class="k">'+uiEsc(cur)+' 合计</span><span class="v">'+(tot!=null?(+tot).toFixed(2):'—')+'</span><span class="u">亿</span></div>';
+let sumRenderKey=null;
+function drawSum(){
+ const ds=Object.keys(H).sort();
+ document.getElementById('t7').innerHTML='<span class="nm">多日资金走势图</span><span class="cd">上下图：成交额（亿元）/上证指数（点）</span>';
  if(!charts[7])return;
+ const key=JSON.stringify(ds.map(d=>[d,uiNumber(H[d]?.['总成交额']),...E.map(e=>uiNumber(H[d]?.['各组成交额']?.[e[0]])),uiNumber(H[d]?.['上证收盘'])]));
+ if(key===sumRenderKey)return;sumRenderKey=key;
  const ax=gridIndex=>({type:'category',gridIndex,data:ds,axisLabel:{fontSize:12,color:V.axis,hideOverlap:true},axisTick:{show:false}});
  const tooltip=compactHover(charts[7],ds,[{name:'合计',data:ds.map(d=>H[d]?.['总成交额']),format:v=>pointNumber(v,2,' 亿')},...E.map(e=>({name:e[0],data:ds.map(d=>H[d]?.['各组成交额']?.[e[0]]),format:v=>pointNumber(v,2,' 亿')})),{name:'上证指数',data:ds.map(d=>H[d]?.['上证收盘']),format:v=>pointNumber(v,2,' 点')}]);
  charts[7].setOption({animation:false,tooltip,axisPointer:{link:[{xAxisIndex:'all'}]},legend:{type:'scroll',top:2,left:4,right:4,textStyle:{fontSize:12,color:'#606c7c'}},
@@ -637,7 +641,7 @@ async function refresh(){
    ms.forEach((m,i)=>{const v=drawEtf(i,m,pctAxis);o[E[i][0]]=v==null?null:+v.toFixed(2);if(v!=null){sum+=v;count++}});
    o['合计']=count?+sum.toFixed(2):null;o['总成交额']=E.reduce((s,e)=>s+(LIVE.etfs[e[1]]?.amt||0),0);o['各组成交额']=Object.fromEntries(E.map(e=>[e[0],LIVE.etfs[e[1]]?.amt??null]));
    const ix=rows.findIndex(x=>x[0]===TODAY);if(ix>=0&&uiNumber(rows[ix][2])!=null){o['上证收盘']=+rows[ix][2];if(ix>0&&rows[ix-1][2]>0)o['上证涨跌幅']=+((rows[ix][2]/rows[ix-1][2]-1)*100).toFixed(2)}
-   H[TODAY]={...H[TODAY],...o};fillSel();drawSum(rows,TODAY);table(TODAY);
+   H[TODAY]={...H[TODAY],...o};fillSel();drawSum();table(TODAY);
    const localToday=bj().toISOString().slice(0,10);const stale=TODAY!==localToday;
    sel.options[0].textContent=stale?'最新快照 · '+TODAY:'最新行情 · '+TODAY;
    chartStatusSnapshot={view:'live',updated:LIVE.updated};renderMarketStatus();
@@ -650,7 +654,7 @@ async function refresh(){
    const pctAxis=sharedPctAxis(E.map(e=>m?.etfs?.[e[1]]),m?.date||d);
    E.forEach((e,i)=>{const x=m?.etfs?.[e[1]];x?drawEtf(i,{...x,date:m.date||d,index_minutes:m.index_minutes},pctAxis):noMin(i,h[e[0]])});
    bn.style.display=!m?'block':'none';bn.textContent=d+'：分时未存档，仅显示当日汇总，缺失曲线不补造。';
-   drawSum(Object.keys(H).sort().map(x=>[x,0,H[x]['上证收盘']]),d);table(d);chartStatusSnapshot={view:d};renderMarketStatus();
+   drawSum();table(d);chartStatusSnapshot={view:d};renderMarketStatus();
   }
  }catch(e){if(chartStatusSnapshot){chartStatusSnapshot.failed=true;renderMarketStatus()}else st.textContent=marketState()+' · 图表加载失败';pageNotice('本次读取失败。日期选择将回到上次已显示日期，点击刷新重试。');sel.value=displayedView||'live';view=sel.value}
  finally{if(requestView===view)displayedView=view;busy=false;rb.disabled=false;rb.textContent='刷新';document.getElementById('dashboard').setAttribute('aria-busy','false');if(refreshQueued){refreshQueued=false;refresh()}}
