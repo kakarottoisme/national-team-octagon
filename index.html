@@ -307,7 +307,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 <div class="sec sec-first"><h2 id="kt">当日概览</h2><div class="section-actions"><label for="ds">日期<select id="ds"><option value="live">最新行情</option></select></label></div><span class="side" id="st">加载中…</span></div>
 <div class="kpis">
  <div class="kpi"><div class="lb">大额分钟成交额</div><div class="vl" id="k1">—</div><div class="ft">分钟成交额 &gt; 1 亿的合计</div></div>
- <div class="kpi"><div class="lb">主动净买入（推算）</div><div class="vl" id="kC">—</div><div class="ft" id="kCf">外盘 − 内盘推算，非资金净流入</div></div>
+ <div class="kpi"><div class="lb">主动净买入（推算）</div><div class="vl" id="kC">—</div><div class="ft" id="kCf">买方主动接受卖方报价-卖方主动接受买方报价</div></div>
  <div class="kpi"><div class="lb">同时点倍数</div><div class="vl" id="kB">—</div><div class="ft" id="kBf">对比 20 日同一时刻</div></div>
  <div class="kpi"><div class="lb">已归档天数</div><div class="vl" id="k4">—</div><div class="ft" id="k4f">data/history.json</div></div>
 </div>
@@ -580,12 +580,12 @@ function kpi(cur){const h=H[cur]||{},f=v=>v==null?"—":(+v).toFixed(2);
  if(nets.length){
   const nb=nets.reduce((a,b)=>a+b,0);
   kC.innerHTML=(nb>=0?"+":"")+nb.toFixed(1)+"<small>亿</small>";
-  kCf.textContent="外盘−内盘推算 · "+nets.length+"/7 组 · 非净流入";
+  kCf.textContent="买方主动接受卖方报价-卖方主动接受买方报价";
  }else{kC.textContent="—";kCf.textContent=""}
  if(view!=="live"){
   const hist=historicalKpi(cur);
   kC.innerHTML=hist.net==null?'—':(hist.net>=0?'+':'')+hist.net.toFixed(1)+'<small>亿</small>';
-  kCf.textContent=hist.net==null?'':'收盘外盘−内盘推算 · 7/7 组 · 非净流入';
+  kCf.textContent=hist.net==null?'':'买方主动接受卖方报价-卖方主动接受买方报价';
   kB.innerHTML=hist.ratio==null?'—':hist.ratio.toFixed(2)+'<small>×</small>';
   kBf.textContent=hist.ratio==null?'':hist.total.toFixed(1)+' 亿 ÷ 20 日同时点基准 '+hist.den.toFixed(1)+' 亿';
  }

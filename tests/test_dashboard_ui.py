@@ -107,6 +107,12 @@ class DashboardContract(unittest.TestCase):
         kpis = re.search(r'<div class="kpis">(.*?)\n</div>', t, re.S).group(1)
         labels = re.findall(r'<div class="lb">(.*?)</div>', kpis)
         self.assertEqual(labels, ["大额分钟成交额", "主动净买入（推算）", "同时点倍数", "已归档天数"])
+        explanation='买方主动接受卖方报价-卖方主动接受买方报价'
+        self.assertIn('id="kCf">'+explanation,t)
+        self.assertIn('kCf.textContent="'+explanation+'";',t)
+        self.assertIn("kCf.textContent=hist.net==null?'':'"+explanation+"';",t)
+        entry=(ROOT/'dashboard.html').read_text()
+        self.assertIn("'index.html':'active-side-copy-20261202'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
