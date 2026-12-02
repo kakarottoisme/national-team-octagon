@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="dashboard-tabs.js?v=fast-load-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 全球风险</title>
+<script src="dashboard-tabs.js?v=cleanup-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 全球风险</title>
 <script>/* Shared safe primitives: no data assumptions or account mutations. */
 window.uiEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
@@ -68,78 +68,7 @@ h2{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
 @media(min-width:1100px){.grid{grid-template-columns:1fr 1fr}}
 @media(max-width:699px){.view-tabs{display:flex;width:100%;overflow-x:auto;scrollbar-width:none}.view-tab{flex:none;min-height:40px;padding:0 14px}.view-tab svg{display:none}}
 
-/* ===== Reviewed shared UI: scoped tokens, mobile-first ===== */
-:root{--page:#f5f6f8;--card:#fff;--line:#e6e8ec;--line-2:#f0f1f4;--ink:#1f2733;--ink-2:#4a5260;--muted:#606c7c;--faint:#697586;--accent:#3d6a9e;--chip:#f2f4f7;--accent-bg:#edf2f8}
-html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
-body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink-2);background:var(--page);margin:0}
-.ui-page .wrap{width:100%;max-width:1600px;margin:auto;min-width:0}
-/* 页眉高度、图标、标题行高和页边距只在 dashboard-shell.css，四页共用。 */
-.ui-page .ctl{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0}
-.ui-page button:not(.mrow),.ui-page select{font:inherit;font-size:14px;line-height:22px;min-height:44px;height:auto;min-width:44px;padding:10px 12px;border:1px solid #ccd5df;border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:none}
-.ui-page select{font-size:16px;padding:8px 10px;max-width:100%}
-.ui-page button:disabled{opacity:.6;cursor:default}
-.ui-page button.on,.ui-page [aria-pressed="true"]{background:#edf3fc;border-color:#9db8db;color:#325b90;font-weight:600}
-.ui-page :focus-visible{outline:3px solid #3d6a9e;outline-offset:3px}
-.ui-page .top .nav-row{display:block;padding-top:0;padding-bottom:12px}
-.ui-page .view-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:660px;gap:2px;padding:4px;background:#f4f6f9;border:1px solid #e7ebf0;border-radius:14px;overflow:visible}
-.ui-page .view-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px;min-width:0;color:var(--muted);font-size:14px;line-height:20px;white-space:normal;text-align:center;text-decoration:none}
-.ui-page .view-tab svg{display:none;width:16px;height:16px;flex:none}
-.ui-page .view-tab[aria-current="page"]{background:#fff;color:#325b90;font-weight:600;border-radius:10px}
-.ui-page main.wrap{padding-top:20px;padding-bottom:32px}
-.ui-page .sec{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin:24px 0 12px;min-height:40px}
-.ui-page main>.sec:first-child{margin-top:0}
-.ui-page h2{font-size:16px;line-height:24px;color:var(--ink);margin:0}
-.ui-page .sec .side,.ui-page #st{font-size:14px;line-height:22px;color:var(--muted);white-space:normal;overflow-wrap:anywhere;max-width:100%}
-.ui-page .section-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
-.ui-page .section-actions label,.ui-page .inline-select{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
-.ui-page .panel{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:20px;min-width:0;overflow:hidden}
-.ui-page .panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 16px}
-.ui-page .panel-head .t{padding:0;min-height:0;font-size:15px}
-.ui-page .panel-head .c{font-size:14px}
-.ui-page .foot,.ui-page .hold-note{padding:12px 16px;font-size:14px;line-height:22px;color:var(--muted)}
-.ui-page .kpis{display:grid;grid-template-columns:1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ui-page .kpi{padding:16px;background:#fff;min-width:0;min-height:112px}
-.ui-page .kpi:only-child{grid-column:1/-1}
-.ui-page .kpi .lb,.ui-page .kpi .ft{font-size:14px;line-height:22px;white-space:normal;overflow:visible;color:var(--muted);overflow-wrap:anywhere}
-.ui-page .kpi .vl{font-size:26px;line-height:34px;margin:4px 0;font-weight:600;color:var(--ink);white-space:normal;overflow:visible;overflow-wrap:anywhere}
-.ui-page .kpi .vl small{font-size:14px;font-weight:400}
-.ui-page .tbx{overflow:auto;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%}
-.ui-page table{font-size:14px}
-.ui-page th,.ui-page td{padding:10px 12px;line-height:22px}
-.ui-page th{font-size:14px}
-.ui-page table.wrap-cells{min-width:0;table-layout:fixed}
-.ui-page table.wrap-cells td{white-space:normal;overflow-wrap:anywhere}
-.ui-page .ctl-row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:16px}
-.ui-page .filter-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
-.ui-page .filter-group>label{flex-basis:100%;font-size:14px;font-weight:500}
-.ui-page .filter-panel{margin-bottom:0}
-.ui-page .groups{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
-.ui-page .ui-mask{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:12px}
-.ui-page .ui-mask[hidden]{display:none}
-.ui-page .ui-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.48)}
-.ui-page .ui-dialog{position:relative;display:flex;flex-direction:column;width:min(920px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden;background:#fff;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.2);min-width:0}
-.ui-page .ui-modal-head{display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line-2)}
-.ui-page .ui-modal-head h3{font-size:16px;line-height:24px;margin:0;color:var(--ink);overflow-wrap:anywhere}
-.ui-page .ui-modal-head .sub,.ui-page #dCat{font-size:14px;line-height:22px;color:var(--muted)}
-.ui-page button.ui-close{width:44px;height:44px;min-width:44px;padding:0;flex:none;font-size:24px}
-.ui-page .ui-modal-body{min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 16px 20px;font-size:14px;line-height:1.75;overflow-wrap:anywhere}
-.ui-page .ui-modal-body dl,.ui-page .ui-modal-body .mf{display:grid;grid-template-columns:1fr;gap:4px;margin:16px 0 0;font-size:14px}
-.ui-page .ui-modal-body dd{margin:0 0 12px;word-break:normal;overflow-wrap:anywhere}
-.ui-page .ui-modal-body .foot{padding:12px 0;border:0}
-.ui-page .ui-modal-body .mstep,.ui-page .ui-modal-body .mmore ul,.ui-page .ui-modal-body .mmore h4,.ui-page .rules-note{font-size:14px}
-.quick-read{margin:0 0 16px;padding:12px 16px;background:#edf2f8;border-radius:8px;font-size:14px;line-height:1.7;color:#4a5260}
-.quick-read p{margin:0}.quick-read b{color:#1f2733}
-.data-notice{padding:12px 16px;background:#fff6e4;color:#705217;border:1px solid #dfc688;border-radius:8px;margin:12px 0;font-size:14px}
-.chart-help,.window-note{font-size:14px;color:var(--muted);margin:8px 0 12px}
-.scroll-hint{font-size:14px;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--line);display:none}
-.date-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.skip-link{position:fixed;top:-90px;left:12px;z-index:200;background:#fff;padding:12px;color:#325b90}.skip-link:focus{top:12px}
-@media(min-width:500px){.ui-page .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:900px){.ui-page .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(min-width:700px){.ui-page .view-tab svg{display:block}.ui-page .ui-mask{padding:24px}.ui-page .ui-dialog{max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px)}.ui-page .ui-modal-body dl,.ui-page .ui-modal-body .mf{grid-template-columns:132px minmax(0,1fr);gap:12px 16px}.ui-page .ui-modal-body dd{margin:0}.ui-page .filter-group>label{flex-basis:auto}}
-@media(max-width:699px){.ui-page .section-actions{width:100%}.scroll-hint{display:block}.ui-page .sec #st{flex-basis:100%}}
-@media(prefers-reduced-motion:reduce){.ui-page *{scroll-behavior:auto!important;transition:none!important}}
-/* ===== End reviewed shared UI ===== */
+</style><link rel="stylesheet" href="dashboard-base.css?v=cleanup-20261202"><style>
 .ui-page .risk-chart-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:16px;margin-bottom:16px}.ui-page .curve-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:8px 0 12px}.ui-page .curve-heading h2{font-size:var(--type-sec-title);line-height:var(--type-sec-title-lh)}.ui-page .curve-heading span{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);color:var(--muted)}.ui-page .spark-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%;font-size:14px}.ui-page .spark-grid{display:grid;grid-template-columns:1fr;gap:12px;width:100%}.ui-page .spark-card{padding:16px;background:#fff;border:1px solid var(--line);border-radius:10px;min-width:0}.ui-page .spark-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}.ui-page .spark-name{font-size:14px;min-width:0;overflow-wrap:anywhere}.ui-page .spark-value{font-size:26px;color:var(--ink);font-weight:600;margin-top:8px}.ui-page .spark-change{font-size:14px;color:var(--muted)}.ui-page .mrow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;padding:14px 16px;min-height:110px;white-space:normal;height:auto;border-radius:0;font:inherit;line-height:22px}.ui-page .mrow .n,.ui-page .mrow .v,.ui-page .mrow .b{font-size:14px;line-height:22px;overflow-wrap:anywhere;min-width:0}.ui-page .mrow .b{grid-column:1;grid-row:auto;display:flex;flex-direction:row;justify-content:space-between;align-items:center;white-space:normal}.ui-page .mrow .tag,.ui-page .mrow .b span:last-child{font-size:14px!important;line-height:22px}.ui-page #sparks[hidden]{display:none!important}
 .ui-page .spark-head>button{flex:0 0 auto;white-space:nowrap}
 @media(min-width:650px){.ui-page .spark-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1200px){.ui-page .spark-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -432,7 +361,7 @@ async function refresh(){
  try{
   let d=null;try{d=await readJSON('preview-data/global.json?t='+Date.now())}catch(e){}
   if(!d||!Array.isArray(d.metrics)){$('banner').style.display='block';$('banner').textContent='本次快照读取失败；保留上次可用结果，未更新成功。点击刷新重试';$('st').textContent='快照未加载';if(!DATA){$('grid').innerHTML='';$('groups').innerHTML='';$('curve').parentElement.hidden=true;$('sparks').hidden=true}return}
-  DATA=d;$('banner').style.display='none';const query=new URLSearchParams(location.search).get('group');if(query==='全部'||LAYERS.some(l=>l[1]===query))cur=query;
+  const unchanged=DATA&&JSON.stringify(DATA)===JSON.stringify(d);DATA=d;$('banner').style.display='none';const query=new URLSearchParams(location.search).get('group');if(query==='全部'||LAYERS.some(l=>l[1]===query))cur=query;
   const runErrors=Array.isArray(d.errors)?d.errors:[];
   $('banner').style.display=runErrors.length?'block':'none';if(runErrors.length)$('banner').textContent='部分指标未更新 · 保留最后有效数据';
   const attempted=d.generated_at;let lastRun='—';if(attempted){const stamp=new Date(attempted);if(!Number.isNaN(stamp.getTime()))lastRun=stamp.toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false}).slice(0,16)}
@@ -441,7 +370,7 @@ async function refresh(){
   const latestDate=sourceDates.length?sourceDates[sourceDates.length-1]:'—';
   $('st').textContent='最新源日期 '+latestDate+' · 可观察 '+observed.length+'/'+d.metrics.length+' 项';
   $('riskFoot').textContent='最近检查 '+lastRun+' · 已接入 '+d.metrics.filter(isLicensed).length+'/'+d.metrics.length+' 项 · 数据日期、频率和来源见指标详情'+(runErrors.length?' · 未更新源 '+runErrors.map(e=>String(e).split(':')[0]).join('、'):'');
-  renderGroups();render();
+  if(!unchanged){renderGroups();render();}
  }finally{busy=false;rb.disabled=false;rb.textContent='刷新'}
 }
 refresh();

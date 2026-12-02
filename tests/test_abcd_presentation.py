@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 class ABCDPresentation(unittest.TestCase):
  def test_uniform_leg_copy_and_missing_states(self):
   script=r'''const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const html=fs.readFileSync('futures-preview.html','utf8');let code=html.split('/* Only the current-signal and estimated-holdings host. Member/ranking modules are untouched. */')[1].split('</script>')[0];
+const html=fs.readFileSync('futures-preview.html','utf8');let code=fs.readFileSync('ic_mo_panel.js','utf8');
 code=code.replace("setInterval(()=>{if(!document.hidden)render()},30000);window.refresh();",'globalThis.verify={set:p=>PACK=p,icCard,nextA,nextB};');
 const ctx={document:{getElementById:()=>({})},window:{uiEsc:s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;')},Intl,Date,console};vm.createContext(ctx);vm.runInContext(code,ctx);
 const pack=JSON.parse(fs.readFileSync('data/ic_mo_strategy.json')),f=ctx.verify,saved=JSON.stringify(pack);f.set(pack);
@@ -26,7 +26,7 @@ let noData=structuredClone(base);noData.snapshot.index500=null;noData.snapshot.m
 let initC=structuredClone(base);initC.c=0;initC.cinfo={};assert.equal(hits(initC)[2],0);assert.equal(judgments(initC)[2],false);
 let conflict=structuredClone(base);conflict.c=-2;assert.equal(hits(conflict)[2],0);
 let gain=structuredClone(base);gain.snapshot.index500=8000;gain.d=2;gain.d_pnl=1000000;assert.equal(hits(gain)[3],1);assert.ok(articles(gain)[3].includes('<span class="rule-hit">重置后累计期货净盈利'));
-const css=html.split('</style>')[0];assert.ok(css.includes('--icmo-match-color:#3f6baf'));assert.ok(css.includes('.rule-hit'));assert.ok(css.includes('.judgment-hit'));
+const css=(html.match(/<style>[\s\S]*?<\/style>/g)||[]).join('');assert.ok(css.includes('--icmo-match-color:#3f6baf'));assert.ok(css.includes('.rule-hit'));assert.ok(css.includes('.judgment-hit'));
 for(const row of rows){assert.ok(row.includes('规则'));assert.ok(row.includes('当前判定'));assert.ok(row.includes('变化条件'));assert.ok(!row.includes('现状'));assert.ok(!row.includes('下次变化'));}
 assert.ok(rows[0].includes('中证500 6,496.361 → 2 手'));assert.ok(rows[0].includes('指数 ≤ 6,000 → 4 手'));assert.ok(!rows[0].includes('/ IC'));assert.ok(!rows[0].includes('A4'));
 assert.ok(rows[1].includes('低于下轨 → 0 手'));assert.ok(rows[1].includes('指数 >'));assert.ok(!rows[1].includes('B2'));

@@ -232,7 +232,7 @@ class TestDLeg(unittest.TestCase):
 class TestPageCopy(unittest.TestCase):
     def test_rules_holdings_and_no_broker_rate(self):
         from pathlib import Path
-        page = Path(__file__).resolve().parents[1].joinpath("futures-preview.html").read_text(encoding="utf-8")
+        page = Path(__file__).resolve().parents[1].joinpath("futures-preview.html").read_text(encoding="utf-8") + Path(__file__).resolve().parents[1].joinpath("ic_mo_panel.js").read_text(encoding="utf-8")
         self.assertIn("D：重置后累计期货净收益的50%覆盖一手12%估算保证金才加1手", page)
         self.assertIn("模拟仓位、成本和净资产已承接", page)
         self.assertNotIn("全样本年化 43.96%", page)

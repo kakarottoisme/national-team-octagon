@@ -53,7 +53,7 @@ class IVGate(unittest.TestCase):
  def test_legacy_audit_explicit_ungated(self):
   src=(ROOT/'ic_mo_update.py').read_text();self.assertIn("step(state,packet['previous_signal'],snap,ds,iv_gate=False)",src)
  def test_ui_two_renderers_and_rules(self):
-  js=(ROOT/'ic_mo_panel.js').read_text().strip();html=(ROOT/'futures-preview.html').read_text();start=html.index('/* Only the current-signal');end=html.index('})();',start)+5;self.assertEqual(html[start:end].strip(),js)
+  js=(ROOT/'ic_mo_panel.js').read_text().strip();html=(ROOT/'futures-preview.html').read_text();self.assertNotIn(js,html);self.assertIn('src="ic_mo_panel.js?v=cleanup-20261202"',html)
   self.assertIn('近ATM隐波低于30%',html);self.assertIn('无首次或季度豁免',html);self.assertIn('moGate(preview)',js);self.assertIn('且近ATM隐波 &lt;30%',js)
 
 if __name__=='__main__':unittest.main()

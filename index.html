@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="dashboard-tabs.js?v=fast-load-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 资金观察</title>
+<script src="dashboard-tabs.js?v=cleanup-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 资金观察</title>
 <script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js'"></script>
 <script>/* Shared safe primitives: no data assumptions or account mutations. */
 window.uiEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -179,78 +179,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .mx{flex:none;width:44px;height:44px;padding:0;min-width:44px}
 @media(max-width:560px){.mask{padding:12px}.mbox{max-height:calc(100dvh - 24px)}.mhd{padding:12px}.mbd{padding:0 12px 14px}.mhd .sub{display:block;margin:4px 0 0}.guide-link .gl-r{white-space:normal}}
 
-/* ===== Reviewed shared UI: scoped tokens, mobile-first ===== */
-:root{--page:#f5f6f8;--card:#fff;--line:#e6e8ec;--line-2:#f0f1f4;--ink:#1f2733;--ink-2:#4a5260;--muted:#606c7c;--faint:#697586;--accent:#3d6a9e;--chip:#f2f4f7;--accent-bg:#edf2f8}
-html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
-body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink-2);background:var(--page);margin:0}
-.ui-page .wrap{width:100%;max-width:1600px;margin:auto;min-width:0}
-/* 页眉高度、图标、标题行高和页边距只在 dashboard-shell.css，四页共用。 */
-.ui-page .ctl{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0}
-.ui-page button:not(.mrow),.ui-page select{font:inherit;font-size:14px;line-height:22px;min-height:44px;height:auto;min-width:44px;padding:10px 12px;border:1px solid #ccd5df;border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:none}
-.ui-page select{font-size:16px;padding:8px 10px;max-width:100%}
-.ui-page button:disabled{opacity:.6;cursor:default}
-.ui-page button.on,.ui-page [aria-pressed="true"]{background:#edf3fc;border-color:#9db8db;color:#325b90;font-weight:600}
-.ui-page :focus-visible{outline:3px solid #3d6a9e;outline-offset:3px}
-.ui-page .top .nav-row{display:block;padding-top:0;padding-bottom:12px}
-.ui-page .view-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:660px;gap:2px;padding:4px;background:#f4f6f9;border:1px solid #e7ebf0;border-radius:14px;overflow:visible}
-.ui-page .view-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px;min-width:0;color:var(--muted);font-size:14px;line-height:20px;white-space:normal;text-align:center;text-decoration:none}
-.ui-page .view-tab svg{display:none;width:16px;height:16px;flex:none}
-.ui-page .view-tab[aria-current="page"]{background:#fff;color:#325b90;font-weight:600;border-radius:10px}
-.ui-page main.wrap{padding-top:20px;padding-bottom:32px}
-.ui-page .sec{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin:24px 0 12px;min-height:40px}
-.ui-page main>.sec:first-child{margin-top:0}
-.ui-page h2{font-size:16px;line-height:24px;color:var(--ink);margin:0}
-.ui-page .sec .side,.ui-page #st{font-size:14px;line-height:22px;color:var(--muted);white-space:normal;overflow-wrap:anywhere;max-width:100%}
-.ui-page .section-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
-.ui-page .section-actions label,.ui-page .inline-select{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
-.ui-page .panel{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:20px;min-width:0;overflow:hidden}
-.ui-page .panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 16px}
-.ui-page .panel-head .t{padding:0;min-height:0;font-size:15px}
-.ui-page .panel-head .c{font-size:14px}
-.ui-page .foot,.ui-page .hold-note{padding:12px 16px;font-size:14px;line-height:22px;color:var(--muted)}
-.ui-page .kpis{display:grid;grid-template-columns:1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ui-page .kpi{padding:16px;background:#fff;min-width:0;min-height:112px}
-.ui-page .kpi:only-child{grid-column:1/-1}
-.ui-page .kpi .lb,.ui-page .kpi .ft{font-size:14px;line-height:22px;white-space:normal;overflow:visible;color:var(--muted);overflow-wrap:anywhere}
-.ui-page .kpi .vl{font-size:26px;line-height:34px;margin:4px 0;font-weight:600;color:var(--ink);white-space:normal;overflow:visible;overflow-wrap:anywhere}
-.ui-page .kpi .vl small{font-size:14px;font-weight:400}
-.ui-page .tbx{overflow:auto;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%}
-.ui-page table{font-size:14px}
-.ui-page th,.ui-page td{padding:10px 12px;line-height:22px}
-.ui-page th{font-size:14px}
-.ui-page table.wrap-cells{min-width:0;table-layout:fixed}
-.ui-page table.wrap-cells td{white-space:normal;overflow-wrap:anywhere}
-.ui-page .ctl-row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:16px}
-.ui-page .filter-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
-.ui-page .filter-group>label{flex-basis:100%;font-size:14px;font-weight:500}
-.ui-page .filter-panel{margin-bottom:0}
-.ui-page .groups{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
-.ui-page .ui-mask{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:12px}
-.ui-page .ui-mask[hidden]{display:none}
-.ui-page .ui-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.48)}
-.ui-page .ui-dialog{position:relative;display:flex;flex-direction:column;width:min(920px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden;background:#fff;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.2);min-width:0}
-.ui-page .ui-modal-head{display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line-2)}
-.ui-page .ui-modal-head h3{font-size:16px;line-height:24px;margin:0;color:var(--ink);overflow-wrap:anywhere}
-.ui-page .ui-modal-head .sub,.ui-page #dCat{font-size:14px;line-height:22px;color:var(--muted)}
-.ui-page button.ui-close{width:44px;height:44px;min-width:44px;padding:0;flex:none;font-size:24px}
-.ui-page .ui-modal-body{min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 16px 20px;font-size:14px;line-height:1.75;overflow-wrap:anywhere}
-.ui-page .ui-modal-body dl,.ui-page .ui-modal-body .mf{display:grid;grid-template-columns:1fr;gap:4px;margin:16px 0 0;font-size:14px}
-.ui-page .ui-modal-body dd{margin:0 0 12px;word-break:normal;overflow-wrap:anywhere}
-.ui-page .ui-modal-body .foot{padding:12px 0;border:0}
-.ui-page .ui-modal-body .mstep,.ui-page .ui-modal-body .mmore ul,.ui-page .ui-modal-body .mmore h4,.ui-page .rules-note{font-size:14px}
-.quick-read{margin:0 0 16px;padding:12px 16px;background:#edf2f8;border-radius:8px;font-size:14px;line-height:1.7;color:#4a5260}
-.quick-read p{margin:0}.quick-read b{color:#1f2733}
-.data-notice{padding:12px 16px;background:#fff6e4;color:#705217;border:1px solid #dfc688;border-radius:8px;margin:12px 0;font-size:14px}
-.chart-help,.window-note{font-size:14px;color:var(--muted);margin:8px 0 12px}
-.scroll-hint{font-size:14px;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--line);display:none}
-.date-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.skip-link{position:fixed;top:-90px;left:12px;z-index:200;background:#fff;padding:12px;color:#325b90}.skip-link:focus{top:12px}
-@media(min-width:500px){.ui-page .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:900px){.ui-page .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(min-width:700px){.ui-page .view-tab svg{display:block}.ui-page .ui-mask{padding:24px}.ui-page .ui-dialog{max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px)}.ui-page .ui-modal-body dl,.ui-page .ui-modal-body .mf{grid-template-columns:132px minmax(0,1fr);gap:12px 16px}.ui-page .ui-modal-body dd{margin:0}.ui-page .filter-group>label{flex-basis:auto}}
-@media(max-width:699px){.ui-page .section-actions{width:100%}.scroll-hint{display:block}.ui-page .sec #st{flex-basis:100%}}
-@media(prefers-reduced-motion:reduce){.ui-page *{scroll-behavior:auto!important;transition:none!important}}
-/* ===== End reviewed shared UI ===== */
+</style><link rel="stylesheet" href="dashboard-base.css?v=cleanup-20261202"><style>
 .ui-page[data-ui-view="funds"] .c{min-width:0;overflow:hidden}.ui-page[data-ui-view="funds"] .t{min-height:104px;padding:12px 14px}.ui-page .t .nm,.ui-page .t .cd,.ui-page .t .m1{white-space:normal;overflow:visible;font-size:14px;line-height:22px}.ui-page[data-ui-view="funds"] #g>.c:not(.sum):not(.calendar-card){align-self:start}.ui-page .lg{font-size:14px;line-height:22px;min-height:0;padding:0 12px 6px;align-content:start}.ui-page .ch{height:244px}.ui-page .c.sum .ch{height:360px}.share-snapshot .section-actions{display:none}.share-snapshot .ch{height:260px}.share-snapshot .c.sum .ch{height:360px}.share-snapshot .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ui-page .tbx>table{min-width:900px}.ui-page .chart-help{padding:0 12px}.ui-page .data-notice[hidden]{display:none}
 /* Original four-tab density, no onboarding layer. */
@@ -379,7 +308,6 @@ function closeGuide(){uiPanel.close()}
 </script>
 <script>
 const E=[["上证50","sh510050",["sh510050"]],["沪深300","sh510300",["sh510300","sh510310","sh510330","sz159919"]],["中证A500","sz159352",["sz159352","sh563220","sz159353"]],["中证500","sh510500",["sh510500","sz159922","sh512500","sh510580"]],["中证1000","sh512100",["sh512100","sz159845","sh560010","sz159629"]],["创业板","sz159915",["sz159915","sz159952","sz159949","sz159977"]],["科创50","sh588000",["sh588000","sh588080"]]];
-const KEY="nt-octagon-history";
 /* ===== 视觉常量（只影响样式，不影响计算） ===== */
 const COL=["#2f4f75","#43668f","#5b7ea6","#7695ba","#93acca","#b1c4da","#cfdbe8"];
 const V={axis:"#9aa1ab",grid:"#f0f1f4",base:"#e1e4e9",line:"#334155",zero:"#c9ced6",
@@ -561,36 +489,21 @@ function drawSum(){
 function kpi(cur){const h=H[cur]||{},f=v=>v==null?"—":(+v).toFixed(2);
  document.getElementById("kt").textContent=(view=="live"?"今日概览":"当日概览")+(cur?" · "+cur:"");
  const kB=document.getElementById("kB"),kBf=document.getElementById("kBf"),kC=document.getElementById("kC"),kCf=document.getElementById("kCf");
- let tot=null,nets=[],dens=[],progs=[],lastT="",alignedTotal=0;
+ let nets=[],dens=[],alignedTotal=0;
  if(view=="live"&&LIVE&&LIVE.etfs){
   E.forEach(([n,code])=>{const m=LIVE.etfs[code];if(!m)return;
-   const ownT=m.t&&m.t.length?m.t[m.t.length-1]:'';if(ownT)lastT=lastT?(ownT<lastT?ownT:lastT):ownT;
+   const ownT=m.t&&m.t.length?m.t[m.t.length-1]:'';
    const amt=(m.amt!=null?+m.amt:null);
-   if(amt!=null){tot=(tot||0)+amt;
-    const st=sameTime(code,amt,ownT);if(st){alignedTotal+=amt;dens.push(st.den);progs.push(st.prog)}
+   if(amt!=null){
+    const st=sameTime(code,amt,ownT);if(st){alignedTotal+=amt;dens.push(st.den)}
    }
    if(m.net_buy!=null)nets.push(+m.net_buy);
   });
  }
- let totF="—",tailTxt="";
- if(tot!=null){
-  totF=tot.toFixed(1);
-  const hhmm=lastT?(lastT.slice(0,2)+":"+lastT.slice(2)):"";
-  if(hhmm>="15:00"&&LIVE&&LIVE.etfs){
-   let todayTail=0,todayTot=0,baseTail=0,baseW=0;
-   E.forEach(([n,code])=>{const m=LIVE.etfs[code],b=BASE&&BASE.codes&&BASE.codes[code];if(!m||!m.a||!b)return;
-    const s=m.a.reduce((x,v)=>x+Math.max(0,v),0);if(!(s>0))return;
-    // 尾盘固定取 14:35–15:00 六根 bar 按时间定位，不按"最后 6 根"（收盘后行情商常追加一根时间大于 15:00 的空 bar）
-    const tb=(m.t||[]).map((x,i)=>[String(x).replace(/\D/g,''),m.a[i]]).filter(x=>x[0]>"1430"&&x[0]<="1500");
-    if(tb.length<4)return;
-    todayTail+=tb.reduce((x,v)=>x+Math.max(0,v[1]||0),0);todayTot+=s;baseTail+=b.avg_amt_yi*b.tail_share;baseW+=b.avg_amt_yi});
-   if(todayTot>0&&baseW>0)tailTxt="尾盘 "+(todayTail/todayTot*100).toFixed(1)+"% · 20 日均 "+(baseTail/baseW*100).toFixed(1)+"%";
-  }
- }
  const ratio=dens.length?alignedTotal/dens.reduce((a,b)=>a+b,0):null;
  if(ratio!=null){
   kB.innerHTML=ratio.toFixed(2)+"<small>×</small>";
-  const baseSum=dens.reduce((a,b)=>a+b,0),ap=Math.round(progs.reduce((a,b)=>a+b,0)/progs.length);
+  const baseSum=dens.reduce((a,b)=>a+b,0);
   kBf.textContent=alignedTotal.toFixed(1)+" 亿 ÷ 20 日同时点基准 "+baseSum.toFixed(1)+" 亿";
  }else{kB.textContent="—";kBf.textContent=""}
  if(nets.length){
@@ -606,7 +519,7 @@ function kpi(cur){const h=H[cur]||{},f=v=>v==null?"—":(+v).toFixed(2);
   kBf.textContent=hist.ratio==null?'':hist.total.toFixed(1)+' 亿 ÷ 20 日同时点基准 '+hist.den.toFixed(1)+' 亿';
  }
  const k1f=document.getElementById('k1f');if(k1f)k1f.textContent=view!=='live'&&HIST_MINUTES?.etfs?.[E[0][1]]?.interval_minutes===5?'5分钟存档 · 不计算1分钟大额':'分钟成交额 > 1 亿的合计';
- const c=h["上证涨跌幅"];document.getElementById("k1").innerHTML=h["合计"]!=null?f(h["合计"])+"<small>亿</small>":"—";
+ document.getElementById("k1").innerHTML=h["合计"]!=null?f(h["合计"])+"<small>亿</small>":"—";
  const ks=[...ARCHIVED].sort();document.getElementById("k4").innerHTML=ks.length+"<small>天</small>";document.getElementById("k4f").textContent=ks.length?ks[0]+" 起 · 分时存档":"暂无完整分时存档"}
 /* ===== Calendar selection: shared date state, no fabricated missing days ===== */
 let calendarMonth=null,calendarCurrentDate=null;
@@ -653,8 +566,12 @@ function completeMinuteArchive(doc,date){
  });
 }
 let historyInFlight=null;
-const archiveChecks=new Map(),minuteCache=new Map();
-async function verifyArchives(candidates){
+const archiveChecks=new Map(),minuteCache=new Map();let archiveSweep=null;
+function verifyArchives(candidates){
+ if(archiveSweep)return archiveSweep;
+ archiveSweep=scanArchives(candidates).finally(()=>{archiveSweep=null});return archiveSweep;
+}
+async function scanArchives(candidates){
  let cursor=0;
  async function worker(){while(cursor<candidates.length){const d=candidates[cursor++],checked=archiveChecks.get(d);if(checked&&(checked.valid||Date.now()-checked.at<60000))continue;
   const entry={at:Date.now(),valid:false};

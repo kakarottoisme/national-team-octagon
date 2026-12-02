@@ -24,9 +24,9 @@ const addEventListener=(k,f)=>listeners[k]=f,setTimeout=(f,ms)=>{timers.push({f,
  def test_history_lazy_and_all_page_readers_wired(self):
   panel=(ROOT/'ic_mo_panel.js').read_text();self.assertNotIn('host.innerHTML=html;history();',panel)
   self.assertIn("window.icmoOpenHistory=()=>{window.uiPanel.open('expectedHistory');history();};",panel)
-  self.assertIn(panel,(ROOT/'futures-preview.html').read_text())
+  self.assertIn('src="ic_mo_panel.js?v=cleanup-20261202"',(ROOT/'futures-preview.html').read_text())
   for page in ['index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html']:
-   text=(ROOT/page).read_text();self.assertIn('dashboardReadJSON',text);self.assertIn('dashboard-tabs.js?v=fast-load-20261202',text)
+   text=(ROOT/page).read_text();self.assertIn('dashboardReadJSON',text);self.assertIn('dashboard-tabs.js?v=cleanup-20261202',text)
    for code in re.findall(r'<script>(.*?)</script>',text,re.S):
     r=subprocess.run(['node','--check','-'],input=code,text=True,capture_output=True);self.assertEqual(r.returncode,0,page+r.stderr)
  def test_archive_check_off_critical_path_and_preserves_complete_validation(self):

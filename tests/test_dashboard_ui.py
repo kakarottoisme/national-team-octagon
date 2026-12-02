@@ -57,7 +57,8 @@ class DashboardContract(unittest.TestCase):
             cls.parsed[name] = p
 
     def test_common_style_is_identical(self):
-        styles = [re.search(r"/\* ===== Reviewed shared UI:.*?/\* ===== End reviewed shared UI ===== \*/", text, re.S).group() for text in self.sources.values()]
+        styles = [(ROOT / "dashboard-base.css").read_text() for text in self.sources.values() if 'href="dashboard-base.css?v=cleanup-20261202"' in text]
+        self.assertEqual(len(styles),len(self.sources))
         self.assertEqual(len(set(styles)), 1)
         self.assertIn("min-height:44px", styles[0])
         self.assertIn("repeat(4,minmax(0,1fr))", styles[0])
@@ -112,7 +113,7 @@ class DashboardContract(unittest.TestCase):
         self.assertIn('kCf.textContent="'+explanation+'";',t)
         self.assertIn("kCf.textContent=hist.net==null?'':'"+explanation+"';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'fast-load-20261202'",entry)
+        self.assertIn("'index.html':'cleanup-20261202'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
@@ -148,7 +149,7 @@ class DashboardContract(unittest.TestCase):
         for name, text in self.sources.items():
             with self.subTest(page=name):
                 self.assertIn('href="dashboard-shell.css"', text)
-                tail = text.split("/* ===== End reviewed shared UI ===== */", 1)[1]
+                tail = text.split('href="dashboard-base.css?v=cleanup-20261202"', 1)[1]
                 self.assertNotIn(".ui-page .top .shell-head{", tail)
                 self.assertNotIn(".ui-page .crumb{font-size:13px}", tail)
                 header = re.search(r"<header\b[^>]*>(.*?)</header>", text, re.S).group(1)
@@ -274,6 +275,7 @@ async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return pa
         self.assertIn("成交额（亿元） · 上证指数（点）",funds)
         for name in ['futures-preview.html','ic_mo_panel.js']:
             src=(ROOT/name).read_text()
+            if name=='futures-preview.html':src+=(ROOT/'ic_mo_panel.js').read_text()
             self.assertIn('→ 每档 1 手，最多4手',src)
             self.assertNotIn('→ 加1手，最多4手',src)
         risk=self.sources['risk-preview.html']
@@ -323,7 +325,7 @@ assert.equal(nextObservationDate(null,null,[]),null);
 
     def test_dashboard_preserves_explicit_release_version(self):
         source = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
-        self.assertIn("'futures-preview.html':'fast-load-20261202'", source)
+        self.assertIn("'futures-preview.html':'cleanup-20261202'", source)
         self.assertIn("url.searchParams.set('v',requestedVersion===version?version:pageRevisions[name]||version)", source)
         code = source.split('const requestedVersion=',1)[1].split('function mount(',1)[0]
         for search, expected in [('?v=ic20-release','ic20-release'),('','tooltip-side-20261123'),('?v=bad%2Fpath','tooltip-side-20261123')]:
