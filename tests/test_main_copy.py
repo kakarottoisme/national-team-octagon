@@ -9,7 +9,7 @@ class MainCopy(unittest.TestCase):
    for text in ['不混算','不相加','缺项未计入','申赎覆盖','不是概率','模拟执行仓位','未来窗口未满不计入']:
     self.assertNotIn(text,main,name)
    self.assertIn('口径说明',s,name)
-   self.assertIn("'"+name+"':'design-audit-20261202'",(ROOT/'dashboard.html').read_text())
+   self.assertIn("'"+name+"':'brand-yellow-20261202'",(ROOT/'dashboard.html').read_text())
   s=(ROOT/'margin.html').read_text();self.assertIn('flowCoverageDetail',s);self.assertIn('coverageNote:',s)
   cycle=(ROOT/'market-cycle.html').read_text();self.assertIn('cycleMethodStore',cycle);self.assertIn('固定因子满足比例',cycle)
   f=(ROOT/'futures-preview.html').read_text();self.assertNotIn('currentRuleDetails',f);self.assertIn('没有连接券商账户',f)

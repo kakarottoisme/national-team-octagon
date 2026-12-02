@@ -46,7 +46,7 @@ const addEventListener=(k,f)=>listeners[k]=f,setTimeout=(f,ms)=>{timers.push({f,
   self.assertIn('const i=dateIndices.get(r.date)',src)
   self.node(r'''const assert=require('assert'),all=Array.from({length:500},(_,i)=>({date:'day'+i,close:100+Math.sin(i)*10})),rows=all.slice(-252),map=new Map(all.map((r,i)=>[r.date,i]));for(const n of [20,50,200]){const old=rows.map(r=>{const i=all.findIndex(x=>x.date===r.date);return i>=n-1?all.slice(i-n+1,i+1).reduce((s,r)=>s+r.close,0)/n:null}),next=rows.map(r=>{const i=map.get(r.date);return i>=n-1?all.slice(i-n+1,i+1).reduce((s,r)=>s+r.close,0)/n:null});assert.deepStrictEqual(old,next)}''')
  def test_shared_type_and_observer_entry_all_pages(self):
-  css=(ROOT/'dashboard-shell.css').read_text();self.assertIn('font-size:14px;line-height:20px;font-weight:500',css);self.assertIn('.scroll-hint[hidden]{display:none}',css)
+  css=(ROOT/'dashboard-shell.css').read_text();self.assertIn('font-size:14px;line-height:20px;font-weight:400',css);self.assertIn('.scroll-hint[hidden]{display:none}',css)
   for page in ('index.html','margin.html','futures-preview.html','risk-preview.html'):
    src=(ROOT/page).read_text();self.assertIn('window.dashboardObserveContent(main,update)',src);self.assertNotIn('new MutationObserver(()=>{update();observeCharts()})',src)
   text=(ROOT/'market-cycle.html').read_text();self.assertGreater(text.rfind('dashboard-shell.css'),text.index('</style>'))

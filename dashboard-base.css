@@ -8,13 +8,13 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 .ui-page button:not(.mrow),.ui-page select{font:inherit;font-size:14px;line-height:22px;min-height:44px;height:auto;min-width:44px;padding:10px 12px;border:1px solid #ccd5df;border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:none}
 .ui-page select{font-size:16px;padding:8px 10px;max-width:100%}
 .ui-page button:disabled{opacity:.6;cursor:default}
-.ui-page button.on,.ui-page [aria-pressed="true"]{background:#edf3fc;border-color:#9db8db;color:#325b90;font-weight:600}
+.ui-page button.on,.ui-page [aria-pressed="true"]{background:#edf3fc;border-color:#9db8db;color:#325b90;font-weight:400}
 .ui-page :focus-visible{outline:3px solid #3d6a9e;outline-offset:3px}
 .ui-page .top .nav-row{display:block;padding-top:0;padding-bottom:12px}
 .ui-page .view-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:660px;gap:2px;padding:4px;background:#f4f6f9;border:1px solid #e7ebf0;border-radius:14px;overflow:visible}
 .ui-page .view-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px;min-width:0;color:var(--muted);font-size:14px;line-height:20px;white-space:normal;text-align:center;text-decoration:none}
 .ui-page .view-tab svg{display:none;width:16px;height:16px;flex:none}
-.ui-page .view-tab[aria-current="page"]{background:#fff;color:#325b90;font-weight:600;border-radius:10px}
+.ui-page .view-tab[aria-current="page"]{background:#fff;color:#325b90;font-weight:400;border-radius:10px}
 .ui-page main.wrap{padding-top:20px;padding-bottom:32px}
 .ui-page .sec{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin:24px 0 12px;min-height:40px}
 .ui-page main>.sec:first-child{margin-top:0}
@@ -31,7 +31,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 .ui-page .kpi{padding:16px;background:#fff;min-width:0;min-height:112px}
 .ui-page .kpi:only-child{grid-column:1/-1}
 .ui-page .kpi .lb,.ui-page .kpi .ft{font-size:14px;line-height:22px;white-space:normal;overflow:visible;color:var(--muted);overflow-wrap:anywhere}
-.ui-page .kpi .vl{font-size:26px;line-height:34px;margin:4px 0;font-weight:600;color:var(--ink);white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.ui-page .kpi .vl{font-size:26px;line-height:34px;margin:4px 0;font-weight:400;color:var(--ink);white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .ui-page .kpi .vl small{font-size:14px;font-weight:400}
 .ui-page .tbx{overflow:auto;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%}
 .ui-page table{font-size:14px}
@@ -41,7 +41,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 .ui-page table.wrap-cells td{white-space:normal;overflow-wrap:anywhere}
 .ui-page .ctl-row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:16px}
 .ui-page .filter-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
-.ui-page .filter-group>label{flex-basis:100%;font-size:14px;font-weight:500}
+.ui-page .filter-group>label{flex-basis:100%;font-size:14px;font-weight:400}
 .ui-page .filter-panel{margin-bottom:0}
 .ui-page .groups{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
 .ui-page .ui-mask{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:12px}

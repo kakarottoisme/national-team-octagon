@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="dashboard-tabs.js?v=design-audit-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 全球风险</title>
+<script src="dashboard-tabs.js?v=brand-yellow-20261202"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 全球风险</title>
 <script>/* Shared safe primitives: no data assumptions or account mutations. */
 window.uiEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
@@ -18,41 +18,41 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding-top:12px;padding-bottom:12px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .mark{width:38px;height:38px;flex:none}.mark svg{display:block;width:38px;height:38px}
-h1{margin:0;font-size:17px;font-weight:600;color:var(--ink);line-height:1.3}
+h1{margin:0;font-size:17px;font-weight:400;color:var(--ink);line-height:1.3}
 .crumb{font-size:12px;color:var(--muted)}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 button{font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid #e0e5ed;border-radius:14px;height:38px;padding:0 16px;cursor:pointer}
 .top .nav-row{padding-top:0;padding-bottom:12px}
 .view-tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;border:1px solid #e7ebf0;border-radius:18px;background:#f4f6f9}
-.view-tab{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 19px;border-radius:14px;color:#7b8492;font-size:14px;font-weight:500;white-space:nowrap;text-decoration:none}
+.view-tab{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 19px;border-radius:14px;color:#7b8492;font-size:14px;font-weight:400;white-space:nowrap;text-decoration:none}
 .view-tab:hover{background:#e9edf4;color:#4c678e;text-decoration:none}
-.view-tab[aria-current="page"]{background:#fff;color:#3f6baf;box-shadow:0 1px 4px rgba(39,63,101,.09);font-weight:600}
+.view-tab[aria-current="page"]{background:#fff;color:#3f6baf;box-shadow:0 1px 4px rgba(39,63,101,.09);font-weight:400}
 .view-tab svg{width:16px;height:16px;flex:none}
-.pv-chip{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:500;color:#8a6d2f;background:#fdf3e0;border:1px solid #ecd9a6;vertical-align:middle;white-space:nowrap}
+.pv-chip{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:400;color:var(--brand-ink);background:#fdf3e0;border:1px solid #ecd9a6;vertical-align:middle;white-space:nowrap}
 .sec{margin:16px 0 10px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
-h2{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+h2{margin:0;font-size:15px;font-weight:400;color:var(--ink)}
 .sec .side{font-size:12px;color:var(--muted)}
 #st{font-size:12px;color:var(--muted);line-height:1.7}
 .groups{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
 .gchip{height:32px;padding:0 14px;border-radius:14px;font-size:13px;border:1px solid #e0e5ed;background:#fff;color:#4a5260;cursor:pointer}
-.gchip.on{background:#edf3fc;border-color:#c8daf2;color:#3f6baf;font-weight:600}
+.gchip.on{background:#edf3fc;border-color:#c8daf2;color:#3f6baf;font-weight:400}
 #banner{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:var(--chip);border:1px solid var(--line);font-size:13px;line-height:1.7}
 .grid{display:grid;grid-template-columns:1fr;gap:12px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:visible}
 .panel-head{display:flex;align-items:baseline;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line-2);background:#fafbfc}
-.panel-head .t{font-size:13px;font-weight:600;color:var(--ink)}
+.panel-head .t{font-size:13px;font-weight:400;color:var(--ink)}
 .panel-head .c{font-size:11px;color:var(--faint)}
 .mrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:start;width:100%;padding:10px 14px;border:0;background:#fff;border-bottom:1px solid var(--line-2);cursor:pointer;text-align:left;font:inherit;height:auto;min-height:64px;white-space:normal}
 .mrow:last-child{border-bottom:0}
 .mrow:hover{background:#f6f9fd}
-.mrow .n{grid-column:1;font-size:13px;color:var(--ink);font-weight:500;line-height:1.4;min-width:0}
+.mrow .n{grid-column:1;font-size:13px;color:var(--ink);font-weight:400;line-height:1.4;min-width:0}
 .mrow .v{grid-column:1;font-size:12.5px;color:var(--muted);line-height:1.5;min-width:0;word-break:break-word}
 .mrow .b{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:11px;color:var(--faint);white-space:nowrap;padding-top:2px}
 .tag{display:inline-block;padding:0 5px;border-radius:4px;font-size:10px;line-height:16px}
 .t-connected{color:#fff;background:#3d6a9e}
-.t-stale{color:#8a6d2f;background:#fdf3e0;border:1px solid #ecd9a6}
+.t-stale{color:var(--brand-ink);background:#fdf3e0;border:1px solid #ecd9a6}
 .t-link{color:#3d6a9e;background:#edf3fc;border:1px solid #c8daf2}
-.t-restricted{color:#8a6d2f;background:#fdf3e0;border:1px solid #ecd9a6}
+.t-restricted{color:var(--brand-ink);background:#fdf3e0;border:1px solid #ecd9a6}
 .t-pending{color:#5a6470;background:#f2f4f7;border:1px solid #e0e5ed}
 .t-missing{color:#868e9a;background:#f6f7f9;border:1px dashed #d6dae0}
 .foot{padding:10px 0 6px;font-size:12px;color:var(--faint);line-height:1.8}
@@ -69,7 +69,7 @@ h2{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
 @media(max-width:699px){.view-tabs{display:flex;width:100%;overflow-x:auto;scrollbar-width:none}.view-tab{flex:none;min-height:40px;padding:0 14px}.view-tab svg{display:none}}
 
 </style><link rel="stylesheet" href="dashboard-base.css?v=cleanup-20261202"><style>
-.ui-page .risk-chart-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:16px;margin-bottom:16px}.ui-page .curve-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:8px 0 12px}.ui-page .curve-heading h2{font-size:var(--type-sec-title);line-height:var(--type-sec-title-lh)}.ui-page .curve-heading span{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);color:var(--muted)}.ui-page .spark-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%;font-size:14px}.ui-page .spark-grid{display:grid;grid-template-columns:1fr;gap:12px;width:100%}.ui-page .spark-card{padding:16px;background:#fff;border:1px solid var(--line);border-radius:10px;min-width:0}.ui-page .spark-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}.ui-page .spark-name{font-size:14px;min-width:0;overflow-wrap:anywhere}.ui-page .spark-value{font-size:26px;color:var(--ink);font-weight:600;margin-top:8px}.ui-page .spark-change{font-size:14px;color:var(--muted)}.ui-page .mrow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;padding:14px 16px;min-height:110px;white-space:normal;height:auto;border-radius:0;font:inherit;line-height:22px}.ui-page .mrow .n,.ui-page .mrow .v,.ui-page .mrow .b{font-size:14px;line-height:22px;overflow-wrap:anywhere;min-width:0}.ui-page .mrow .b{grid-column:1;grid-row:auto;display:flex;flex-direction:row;justify-content:space-between;align-items:center;white-space:normal}.ui-page .mrow .tag,.ui-page .mrow .b span:last-child{font-size:14px!important;line-height:22px}.ui-page #sparks[hidden]{display:none!important}
+.ui-page .risk-chart-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:16px;margin-bottom:16px}.ui-page .curve-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:8px 0 12px}.ui-page .curve-heading h2{font-size:var(--type-sec-title);line-height:var(--type-sec-title-lh)}.ui-page .curve-heading span{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);color:var(--muted)}.ui-page .spark-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%;font-size:14px}.ui-page .spark-grid{display:grid;grid-template-columns:1fr;gap:12px;width:100%}.ui-page .spark-card{padding:16px;background:#fff;border:1px solid var(--line);border-radius:10px;min-width:0}.ui-page .spark-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}.ui-page .spark-name{font-size:14px;min-width:0;overflow-wrap:anywhere}.ui-page .spark-value{font-size:26px;color:var(--ink);font-weight:400;margin-top:8px}.ui-page .spark-change{font-size:14px;color:var(--muted)}.ui-page .mrow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;padding:14px 16px;min-height:110px;white-space:normal;height:auto;border-radius:0;font:inherit;line-height:22px}.ui-page .mrow .n,.ui-page .mrow .v,.ui-page .mrow .b{font-size:14px;line-height:22px;overflow-wrap:anywhere;min-width:0}.ui-page .mrow .b{grid-column:1;grid-row:auto;display:flex;flex-direction:row;justify-content:space-between;align-items:center;white-space:normal}.ui-page .mrow .tag,.ui-page .mrow .b span:last-child{font-size:14px!important;line-height:22px}.ui-page #sparks[hidden]{display:none!important}
 .ui-page .spark-head>button{flex:0 0 auto;white-space:nowrap}
 @media(min-width:650px){.ui-page .spark-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1200px){.ui-page .spark-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ui-page .tbx>table{min-width:900px}.ui-page .chart-help{padding:0 12px}.ui-page .data-notice[hidden]{display:none}
@@ -87,7 +87,7 @@ h2{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
 @media(min-width:700px){.ui-page .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ui-page .kpis:has(>.kpi:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:699px){.ui-page .kpi .ft,.ui-page .blk .s,.ui-page .foot{font-size:14px}}
 .ui-page #curveN,.ui-page #curveR{overflow:hidden;max-width:100%}.ui-page .spark-card>div:last-child{overflow:hidden;max-width:100%}.ui-page .mrow{min-height:88px;padding:12px 16px}.ui-page .spark-card{padding:14px}.ui-page .spark-head{min-height:0}.ui-page .spark-value{font-size:25px}.ui-page .spark-change{font-size:13px}
-</style><link rel="stylesheet" href="dashboard-shell.css"></head><body data-ui-version="3" class="ui-page" data-ui-view="risk">
+</style><link rel="stylesheet" href="dashboard-shell.css?v=brand-yellow-20261202"></head><body data-ui-version="3" class="ui-page" data-ui-view="risk">
 <header class="top"><div class="wrap shell-head"><div class="brand"><span class="mark" aria-hidden="true"><img src="logo-mark.png?v=lk-1" width="38" height="38" alt="捞金自由看板"></span><div class="brand-copy"><h1>全球风险</h1><div class="crumb" title="利率条件与融资成本 · 读最新值与历史">利率条件与融资成本 · 读最新值与历史</div></div></div><div class="ctl"><button type="button" onclick="openRiskGuide()">口径说明</button><button id="rb" type="button" onclick="refresh()">刷新</button></div></div><div class="wrap nav-row"><nav class="view-tabs" aria-label="数据视图导航"><a class="view-tab" href="index.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 14V9m5 5V5m5 9V8m4 6V3"/></svg><span>资金观察</span></a><a class="view-tab" href="margin.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h10M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg><span>申赎两融</span></a><a class="view-tab" href="futures-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3h7l4 4v10H6z"/><path d="M13 3v4h4M9 11h5M9 14.5h5"/></svg><span>期指持仓</span></a><a class="view-tab" href="risk-preview.html" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c-2.8 2.8-2.8 10.2 0 13 2.8-2.8 2.8-10.2 0-13Z"/></svg><span>全球风险</span></a></nav></div></header>
 
 <main class="wrap">
@@ -136,7 +136,7 @@ function safeUrl(u){if(!u||typeof u!=='string')return null;try{const url=new URL
 function esc(s){return uiEsc(s==null?'—':s)}
 function isLicensed(m){return m.status==='connected'||m.status==='connected_stale'}
  function shortValue(m){
- const staleMark=m.status==='connected_stale'?'<span style="color:#8a6d2f">陈旧·</span>':'';
+ const staleMark=m.status==='connected_stale'?'<span style="color:var(--brand-ink)">陈旧·</span>':'';
  if(isLicensed(m)&&m.value!=null){
   if(typeof m.value==='object'){
    const keys=Object.keys(m.value);
@@ -147,9 +147,9 @@ function isLicensed(m){return m.status==='connected'||m.status==='connected_stal
   return staleMark+esc(typeof m.value==='number'?m.value.toLocaleString('zh-CN',{maximumFractionDigits:3}):m.value)+(m.unit?' '+esc(unitName(m.unit)):'');
  }
  if(m.status==='link_only')return '<span style="color:var(--muted)">暂无数值</span>';
- if(m.status==='restricted')return '<span style="color:#8a6d2f">暂无数值</span>';
+ if(m.status==='restricted')return '<span style="color:var(--brand-ink)">暂无数值</span>';
  if(m.status==='pending')return '<span style="color:var(--muted)">暂无数据</span>';
- if(m.status==='failed_no_cache')return '<span style="color:#8a6d2f">读取失败</span>';
+ if(m.status==='failed_no_cache')return '<span style="color:var(--brand-ink)">读取失败</span>';
  return '<span style="color:var(--faint)">暂无数据</span>';
 }
 function rowHtml(m){
@@ -177,12 +177,12 @@ function drawCurveChart(el,m,color,title,yMinZero){
  const ys=xs.map(k=>map[k]);
  if(!el||!xs.length)return null;
  const c=echarts.init(el);
- const yAxis={type:'value',axisLabel:{fontSize:10,color:'#868e9a',formatter:'{value}%'}};
+ const yAxis={type:'value',axisLabel:{fontSize:10,color:'#1f2733',formatter:'{value}%'}};
  // Real yields can be negative. Do not clip below zero.
  c.setOption({backgroundColor:'transparent',animation:false,
   grid:{left:46,right:20,top:26,bottom:38},
   tooltip:{trigger:'axis',confine:true},
-  xAxis:{type:'category',data:xs.map(k=>TENOR_LABEL[k]||k),axisLabel:{fontSize:12,color:'#707b8b',hideOverlap:true}},
+  xAxis:{type:'category',data:xs.map(k=>TENOR_LABEL[k]||k),axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true}},
   yAxis,
   series:[{type:'line',data:ys,smooth:false,symbol:'circle',symbolSize:4,
    lineStyle:{color,width:2},itemStyle:{color},
@@ -254,7 +254,7 @@ function renderSparks(){
   const c=echarts.init(chEl);sparkCharts.push(c);
   c.setOption({backgroundColor:'transparent',animation:false,
    tooltip:{trigger:'axis',confine:true,valueFormatter:v=>Number(v).toLocaleString('zh-CN',{maximumFractionDigits:3})+' '+unitName(m.unit)},grid:{left:8,right:8,top:8,bottom:28},
-   xAxis:{type:'category',data:hist.map(h=>h.date),axisLabel:{fontSize:12,color:'#606c7c',hideOverlap:true}},
+   xAxis:{type:'category',data:hist.map(h=>h.date),axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true}},
    yAxis:{type:'value',scale:true,axisLabel:{show:false},splitLine:{lineStyle:{color:'#eef1f5'}}},
    series:[{type:'line',data:hist.map(h=>h.value),showSymbol:hist.length===1,connectNulls:false,lineStyle:{color:'#3d6a9e',width:1.5},areaStyle:{color:'rgba(61,106,158,.08)'}}]
   });
