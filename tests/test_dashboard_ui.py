@@ -157,26 +157,28 @@ class DashboardContract(unittest.TestCase):
         self.assertIn("--type-sec-meta:13px", css)
         self.assertIn("--type-ctrl-h:36px", css)
 
-    def test_funds_history_collapses_to_latest_thirty(self):
+    def test_funds_calendar_selects_shared_date_and_preserves_history(self):
         source = self.sources['index.html']
-        self.assertIn('<h2>今日分时走势</h2>', source)
-        self.assertNotIn('历史只含已归档日期（data/history.json），不补造。', source)
-        code = source.split('let historyExpanded=false,historyCurrentDate=null;', 1)[1].split('let TODAY=null;', 1)[0]
+        self.assertIn('id="calendarDays"', source)
+        self.assertIn('#g>.c.sum{grid-column:1/-1}', source)
+        self.assertLess(source.index('class="c calendar-card"'), source.index('E.concat('))
+        self.assertNotIn('id="tb"', source)
+        self.assertNotIn('<h2>日度汇总</h2>', source)
+        code = source.split('/* ===== Calendar selection: shared date state, no fabricated missing days ===== */',1)[1].split('/* ===== End calendar selection ===== */',1)[0]
         stub = r'''
 const assert=require('assert');
-const elements={tb:{rows:[],set innerHTML(v){this.rows=[]},appendChild(r){this.rows.push(r)}},historyMore:{hidden:true},historyToggle:{attrs:{},setAttribute(k,v){this.attrs[k]=v},scrollIntoView(){}}};
-const document={getElementById:id=>elements[id],createElement:()=>({})};
-let H={},historyExpanded=false,historyCurrentDate=null,sel={value:'live'},selected=null;
-const todayStr=()=>null,onSel=()=>{selected=sel.value},kpi=()=>{};
-for(let i=1;i<=40;i++)H[new Date(Date.UTC(2026,0,i)).toISOString().slice(0,10)]={'合计':i,'上证收盘':3000+i,'上证涨跌幅':0};
+const elements={},create=()=>({dataset:{},attrs:{},style:{setProperty(k,v){this[k]=v}},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},children:[],set innerHTML(v){this.html=v;this.children=[]},get innerHTML(){return this.html||''},appendChild(b){this.children.push(b)},insertAdjacentHTML(_,v){this.children.push({html:v})}});
+const document={getElementById:id=>elements[id]||(elements[id]=create()),createElement:create};
+const uiEsc=String,uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v,pointNumber=(v,n,u='')=>uiNumber(v)==null?'—':(+v).toFixed(n)+u;
+let H={'2026-11-02':{'合计':0,'上证收盘':3500,'上证涨跌幅':0},'2026-11-30':{'合计':200,'上证收盘':3600,'上证涨跌幅':1},'2026-12-02':{'合计':100,'上证收盘':3700,'上证涨跌幅':-1},'2026-12-03':{'合计':null}};
+const TODAY='2026-12-02',sel={value:'live'},onSel=()=>selected=sel.value,kpi=()=>{},marketState=()=> '交易中';let selected=null;
 '''
         checks = r'''
-const original=JSON.stringify(H),dates=Object.keys(H).sort().reverse(),cur=dates[2];
-table(cur);assert.equal(elements.tb.rows.length,30);assert(elements.tb.rows[0].innerHTML.includes(dates[0]));assert.equal(elements.tb.rows[2].className,'sel');assert.equal(elements.historyToggle.attrs['aria-expanded'],'false');assert.equal(elements.historyMore.hidden,false);
-elements.historyToggle.onclick();assert.equal(elements.tb.rows.length,40);assert.equal(elements.historyToggle.textContent,'收起');assert.equal(elements.historyToggle.attrs['aria-expanded'],'true');table(cur);assert.equal(elements.tb.rows.length,40);
-elements.tb.rows[35].onclick();assert.equal(selected,dates[35]);
-elements.historyToggle.onclick();assert.equal(elements.tb.rows.length,30);assert.equal(elements.historyToggle.textContent,'展开全部');assert.equal(JSON.stringify(H),original);
-H=Object.fromEntries(Object.entries(H).slice(0,5));table(cur);assert.equal(elements.tb.rows.length,5);assert.equal(elements.historyMore.hidden,true);
+const before=JSON.stringify(H);table(TODAY);assert.equal(calendarMonth,'2026-12');assert.equal(elements.calendarSelected.textContent,TODAY);assert(elements.calendarSummary.innerHTML.includes('现值'));assert(elements.calendarSummary.innerHTML.includes('100.00 亿'));
+let chosen=elements.calendarDays.children.find(b=>b.dataset?.date===TODAY);assert.equal(chosen.attrs['aria-pressed'],'true');chosen.onclick();assert.equal(selected,'live');
+moveCalendarMonth(-1);assert.equal(calendarMonth,'2026-11');assert.equal(elements.calendarDays.children.filter(b=>b.dataset&&!b.disabled).length,2);chosen=elements.calendarDays.children.find(b=>b.dataset?.date==='2026-11-30');chosen.onclick();assert.equal(selected,'2026-11-30');table(selected);assert(elements.calendarSummary.innerHTML.includes('200.00 亿'));assert(elements.calendarSummary.innerHTML.includes('上证收盘'));assert.equal(calendarMonth,'2026-11');
+chooseCalendarDate('2026-11-29');assert.equal(selected,'2026-11-30');table(TODAY);assert.equal(calendarMonth,'2026-12');assert.equal(elements.calendarDays.children.find(b=>b.dataset?.date==='2026-12-01').disabled,true);
+assert.equal(heatColor(null,200),'#f5f6f8');assert.notEqual(heatColor(0,200),heatColor(100,200));assert(elements.calendarMonth.innerHTML.includes('2026-11'));assert.equal(JSON.stringify(H),before);console.log('date linkage, month navigation, null/zero, live and history preserved');
 '''
         result = subprocess.run(['node','-'],input=stub+code+checks,text=True,capture_output=True)
         self.assertEqual(result.returncode,0,result.stderr)
