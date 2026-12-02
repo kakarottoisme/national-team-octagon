@@ -140,7 +140,7 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 @media(max-width:699px){.ui-page .section-actions{width:100%}.scroll-hint{display:block}.ui-page .sec #st{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.ui-page *{scroll-behavior:auto!important;transition:none!important}}
 /* ===== End reviewed shared UI ===== */
-.ui-page .risk-chart-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:16px;margin-bottom:16px}.ui-page .curve-heading{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:8px 0 12px}.ui-page .curve-heading span{font-size:14px}.ui-page .spark-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%;font-size:14px}.ui-page .spark-grid{display:grid;grid-template-columns:1fr;gap:12px;width:100%}.ui-page .spark-card{padding:16px;background:#fff;border:1px solid var(--line);border-radius:10px;min-width:0}.ui-page .spark-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}.ui-page .spark-name{font-size:14px;min-width:0;overflow-wrap:anywhere}.ui-page .spark-value{font-size:26px;color:var(--ink);font-weight:600;margin-top:8px}.ui-page .spark-change{font-size:14px;color:var(--muted)}.ui-page .mrow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;padding:14px 16px;min-height:110px;white-space:normal;height:auto;border-radius:0;font:inherit;line-height:22px}.ui-page .mrow .n,.ui-page .mrow .v,.ui-page .mrow .b{font-size:14px;line-height:22px;overflow-wrap:anywhere;min-width:0}.ui-page .mrow .b{grid-column:1;grid-row:auto;display:flex;flex-direction:row;justify-content:space-between;align-items:center;white-space:normal}.ui-page .mrow .tag,.ui-page .mrow .b span:last-child{font-size:14px!important;line-height:22px}.ui-page #sparks[hidden]{display:none!important}
+.ui-page .risk-chart-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:16px;margin-bottom:16px}.ui-page .curve-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:8px 0 12px}.ui-page .curve-heading h2{font-size:var(--type-sec-title);line-height:var(--type-sec-title-lh)}.ui-page .curve-heading span{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);color:var(--muted)}.ui-page .spark-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%;font-size:14px}.ui-page .spark-grid{display:grid;grid-template-columns:1fr;gap:12px;width:100%}.ui-page .spark-card{padding:16px;background:#fff;border:1px solid var(--line);border-radius:10px;min-width:0}.ui-page .spark-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}.ui-page .spark-name{font-size:14px;min-width:0;overflow-wrap:anywhere}.ui-page .spark-value{font-size:26px;color:var(--ink);font-weight:600;margin-top:8px}.ui-page .spark-change{font-size:14px;color:var(--muted)}.ui-page .mrow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;padding:14px 16px;min-height:110px;white-space:normal;height:auto;border-radius:0;font:inherit;line-height:22px}.ui-page .mrow .n,.ui-page .mrow .v,.ui-page .mrow .b{font-size:14px;line-height:22px;overflow-wrap:anywhere;min-width:0}.ui-page .mrow .b{grid-column:1;grid-row:auto;display:flex;flex-direction:row;justify-content:space-between;align-items:center;white-space:normal}.ui-page .mrow .tag,.ui-page .mrow .b span:last-child{font-size:14px!important;line-height:22px}.ui-page #sparks[hidden]{display:none!important}
 .ui-page .spark-head>button{flex:0 0 auto;white-space:nowrap}
 @media(min-width:650px){.ui-page .spark-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1200px){.ui-page .spark-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ui-page .tbx>table{min-width:900px}.ui-page .chart-help{padding:0 12px}.ui-page .data-notice[hidden]{display:none}
@@ -196,7 +196,7 @@ const CN={
 };
 function cnName(m){return CN[m.id]||m.name}
 function isLicensed(m){return m.status==='connected'||m.status==='connected_stale'}
- ST_TXT={connected:'已直取',connected_stale:'已直取·陈旧',link_only:'跳源',restricted:'受限',pending:'待接入',missing:'缺数据',failed_no_cache:'读取失败'},
+ ST_TXT={connected:'已直取',connected_stale:'已直取 · 陈旧',link_only:'跳源',restricted:'受限',pending:'待接入',missing:'缺数据',failed_no_cache:'读取失败'},
  ST_CLS={connected:'t-connected',connected_stale:'t-stale',link_only:'t-link',restricted:'t-restricted',pending:'t-pending',missing:'t-missing',failed_no_cache:'t-restricted'};
 let DATA=null,cur='全部',busy=false,curveChart=null,sparkCharts=[];
 function openDrawer(){uiPanel.open('mask')}
@@ -434,13 +434,13 @@ async function refresh(){
   if(!d||!Array.isArray(d.metrics)){$('banner').style.display='block';$('banner').textContent='本次快照读取失败；保留上次可用结果，未更新成功。点击刷新重试';$('st').textContent='快照未加载';if(!DATA){$('grid').innerHTML='';$('groups').innerHTML='';$('curve').parentElement.hidden=true;$('sparks').hidden=true}return}
   DATA=d;$('banner').style.display='none';const query=new URLSearchParams(location.search).get('group');if(query==='全部'||LAYERS.some(l=>l[1]===query))cur=query;
   const runErrors=Array.isArray(d.errors)?d.errors:[];
-  $('banner').style.display=runErrors.length?'block':'none';if(runErrors.length)$('banner').textContent='部分数据源本次采集失败，已保留可用数据；失败源：'+runErrors.map(e=>String(e).split(':')[0]).join('、');
+  $('banner').style.display=runErrors.length?'block':'none';if(runErrors.length)$('banner').textContent='部分指标未更新 · 保留最后有效数据';
   const attempted=d.generated_at;let lastRun='—';if(attempted){const stamp=new Date(attempted);if(!Number.isNaN(stamp.getTime()))lastRun=stamp.toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false}).slice(0,16)}
   const observed=d.metrics.filter(m=>m.status==='connected'||m.status==='connected_stale');
   const sourceDates=observed.map(m=>m.as_of).filter(v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')).sort();
   const latestDate=sourceDates.length?sourceDates[sourceDates.length-1]:'—';
   $('st').textContent='最新源日期 '+latestDate+' · 可观察 '+observed.length+'/'+d.metrics.length+' 项';
-  $('riskFoot').textContent='最近检查 '+lastRun+' · 已接入 '+d.metrics.filter(isLicensed).length+'/'+d.metrics.length+' 项 · 数据日期、频率和来源见指标详情';
+  $('riskFoot').textContent='最近检查 '+lastRun+' · 已接入 '+d.metrics.filter(isLicensed).length+'/'+d.metrics.length+' 项 · 数据日期、频率和来源见指标详情'+(runErrors.length?' · 未更新源 '+runErrors.map(e=>String(e).split(':')[0]).join('、'):'');
   renderGroups();render();
  }finally{busy=false;rb.disabled=false;rb.textContent='刷新'}
 }

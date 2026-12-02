@@ -112,7 +112,7 @@ class DashboardContract(unittest.TestCase):
         self.assertIn('kCf.textContent="'+explanation+'";',t)
         self.assertIn("kCf.textContent=hist.net==null?'':'"+explanation+"';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'active-side-copy-20261202'",entry)
+        self.assertIn("'index.html':'design-audit-20261202'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
@@ -190,13 +190,15 @@ const assert=require('assert');
 const elements={},create=()=>({dataset:{},attrs:{},style:{setProperty(k,v){this[k]=v}},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},children:[],set innerHTML(v){this.html=v;this.children=[]},get innerHTML(){return this.html||''},appendChild(b){this.children.push(b)},insertAdjacentHTML(_,v){this.children.push({html:v})}});
 const document={getElementById:id=>elements[id]||(elements[id]=create()),createElement:create};
 const uiEsc=String,uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v,pointNumber=(v,n,u='')=>uiNumber(v)==null?'—':(+v).toFixed(n)+u;
-let H={'2026-11-02':{'合计':0,'上证收盘':3500,'上证涨跌幅':0},'2026-11-30':{'合计':200,'上证收盘':3600,'上证涨跌幅':1},'2026-12-02':{'合计':100,'上证收盘':3700,'上证涨跌幅':-1},'2026-12-03':{'合计':null}};
+let H={'2025-11-14':{'总成交额':999},'2026-11-02':{'合计':0,'总成交额':0,'上证收盘':3500,'上证涨跌幅':0},'2026-11-30':{'合计':200,'总成交额':200,'上证收盘':3600,'上证涨跌幅':1},'2026-12-02':{'合计':100,'总成交额':100,'上证收盘':3700,'上证涨跌幅':-1},'2026-12-03':{'合计':null}};
+const ARCHIVED=new Set(['2026-11-02','2026-11-30']);
 const TODAY='2026-12-02',sel={value:'live'},onSel=()=>selected=sel.value,kpi=()=>{},marketState=()=> '交易中';let selected=null;
 '''
         checks = r'''
 const before=JSON.stringify(H);table(TODAY);assert.equal(calendarMonth,'2026-12');assert.equal(elements.calendarSelected.textContent,TODAY);assert(elements.calendarSummary.innerHTML.includes('现值'));assert(elements.calendarSummary.innerHTML.includes('100.00 亿'));
 let chosen=elements.calendarDays.children.find(b=>b.dataset?.date===TODAY);assert.equal(chosen.attrs['aria-pressed'],'true');chosen.onclick();assert.equal(selected,'live');
 moveCalendarMonth(-1);assert.equal(calendarMonth,'2026-11');assert.equal(elements.calendarDays.children.filter(b=>b.dataset&&!b.disabled).length,2);chosen=elements.calendarDays.children.find(b=>b.dataset?.date==='2026-11-30');chosen.onclick();assert.equal(selected,'2026-11-30');table(selected);assert(elements.calendarSummary.innerHTML.includes('200.00 亿'));assert(elements.calendarSummary.innerHTML.includes('上证收盘'));assert.equal(calendarMonth,'2026-11');
+chooseCalendarDate('2025-11-14');assert.equal(selected,'2026-11-30');assert.deepEqual(fundsDates(),['2026-11-02','2026-11-30',TODAY]);
 chooseCalendarDate('2026-11-29');assert.equal(selected,'2026-11-30');table(TODAY);assert.equal(calendarMonth,'2026-12');assert.equal(elements.calendarDays.children.find(b=>b.dataset?.date==='2026-12-01').disabled,true);
 assert.equal(heatColor(null,200),'#f5f6f8');assert.notEqual(heatColor(0,200),heatColor(100,200));assert(elements.calendarMonth.innerHTML.includes('2026-11'));assert.equal(JSON.stringify(H),before);console.log('date linkage, month navigation, null/zero, live and history preserved');
 '''
@@ -238,7 +240,7 @@ const assert=require('assert'),fs=require('fs');
 const E=[["上证50","sh510050",["sh510050"]],["沪深300","sh510300",["sh510300","sh510310","sh510330","sz159919"]],["中证A500","sz159352",["sz159352","sh563220","sz159353"]],["中证500","sh510500",["sh510500","sz159922","sh512500","sh510580"]],["中证1000","sh512100",["sh512100","sz159845","sh560010","sz159629"]],["创业板","sz159915",["sz159915","sz159952","sz159949","sz159977"]],["科创50","sh588000",["sh588000","sh588080"]]];
 const uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
 const elements={},document={getElementById:id=>elements[id]||(elements[id]={innerHTML:'',textContent:''})};
-const ARCHIVED=new Set();let H={},TODAY='2026-12-02',view='live',LIVE=null,BASE=null;
+const ARCHIVED=new Set();let H={},TODAY='2026-12-02',view='live',LIVE=null,BASE=null,HIST_MINUTES=null;
 const pageNotice=()=>{},sameTime=()=>({den:10,prog:50});
 let hist={net:null,ratio:2,total:140,den:70};const historicalKpi=()=>hist;
 const data=JSON.parse(fs.readFileSync('data/history.json'));const before=JSON.stringify(data);
@@ -261,6 +263,24 @@ async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return pa
 '''
         result=subprocess.run(['node','-'],input=stub+'function completeMinuteArchive('+validation+'function kpi('+kpi_code+checks,text=True,capture_output=True,cwd=ROOT)
         self.assertEqual(result.returncode,0,result.stderr)
+
+    def test_design_audit_scope_and_display_states(self):
+        funds=self.sources['index.html']
+        self.assertIn("fundsDates().reverse().filter(d=>d!=TODAY)",funds)
+        self.assertIn("h=dates.includes(date)?H[date]:null",funds)
+        self.assertIn("5分钟存档 · 不计算1分钟大额",funds)
+        self.assertIn("5分钟数据 · 不计算1分钟大额",funds)
+        self.assertIn("E[i][2].length+' 只合计'",funds)
+        self.assertIn("成交额（亿元） · 上证指数（点）",funds)
+        for name in ['futures-preview.html','ic_mo_panel.js']:
+            src=(ROOT/name).read_text()
+            self.assertIn('→ 每档 1 手，最多4手',src)
+            self.assertNotIn('→ 加1手，最多4手',src)
+        risk=self.sources['risk-preview.html']
+        self.assertIn("部分指标未更新 · 保留最后有效数据",risk)
+        self.assertIn("未更新源 ",risk)
+        self.assertIn('grid-template-columns:minmax(0,1fr);gap:4px',risk)
+        self.assertIn('收盘价与均线（点） · 因子满足比例（%）',(ROOT/'market-cycle.html').read_text())
 
     def test_cycle_navigation_has_all_shared_icons(self):
         cycle = (ROOT / 'market-cycle.html').read_text(encoding='utf-8')
@@ -303,7 +323,7 @@ assert.equal(nextObservationDate(null,null,[]),null);
 
     def test_dashboard_preserves_explicit_release_version(self):
         source = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
-        self.assertIn("'futures-preview.html':'preview-panels-20261202'", source)
+        self.assertIn("'futures-preview.html':'design-audit-20261202'", source)
         self.assertIn("url.searchParams.set('v',requestedVersion===version?version:pageRevisions[name]||version)", source)
         code = source.split('const requestedVersion=',1)[1].split('function mount(',1)[0]
         for search, expected in [('?v=ic20-release','ic20-release'),('','tooltip-side-20261123'),('?v=bad%2Fpath','tooltip-side-20261123')]:

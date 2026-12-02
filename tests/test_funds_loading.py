@@ -27,5 +27,5 @@ seedFundsSkeleton(new Date(2027,1,2));assert.equal((els.calendarDays.innerHTML.m
   self.assertNotIn('seedFundsSkeleton(',refresh);self.assertNotIn("classList.add('funds-loading')",refresh)
   self.assertNotIn('charts[i].clear()',refresh)
   self.assertIn("classList.remove('funds-loading')",refresh)
-  self.assertIn("'index.html':'funds-skeleton-20261202'",(ROOT/'dashboard.html').read_text())
+  self.assertIn("'index.html':'design-audit-20261202'",(ROOT/'dashboard.html').read_text())
 if __name__=='__main__':unittest.main()
