@@ -3620,7 +3620,7 @@
    17,
    17,
    17,
-   16
+   17
   ],
   "cumulative_yi": [
    null,
@@ -7242,7 +7242,7 @@
    "3601.2951",
    "3963.4040",
    "3821.6739",
-   "3835.5545"
+   "3843.1508"
   ],
   "inflow_yi": [
    null,
@@ -10864,7 +10864,7 @@
    "115.7568",
    "362.1089",
    "-141.7301",
-   "13.8806"
+   "21.4769"
   ]
  },
  "as_of": "2026-12-01",
@@ -14498,8 +14498,8 @@
    "anomaly_1d": null,
    "anomaly_20d": "large_move_unverified",
    "anomaly_5d": null,
-   "aum_yi": "2331.07",
-   "close": "4.155",
+   "aum_yi": "2333.32",
+   "close": "4.159",
    "code": "510300",
    "coverage_1d": null,
    "coverage_20d": null,
@@ -14509,9 +14509,9 @@
    "delta_5d_yi": "12.9240",
    "exch": "SH",
    "full": "华泰柏瑞沪深300ETF",
-   "inflow_1d_yi": "18.2697",
-   "inflow_20d_yi": "463.1859",
-   "inflow_5d_yi": "50.4935",
+   "inflow_1d_yi": "18.2766",
+   "inflow_20d_yi": "463.1928",
+   "inflow_5d_yi": "50.5004",
    "name": "沪深300ETF华泰柏瑞",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
@@ -18141,14 +18141,14 @@
    "shares_yi": "561.0289",
    "stat_date": "2026-12-01",
    "tot_vol_wan": "5610288.77",
-   "vwap": "4.1598"
+   "vwap": "4.1613"
   },
   {
    "anomaly_1d": null,
    "anomaly_20d": "large_move_unverified",
    "anomaly_5d": null,
-   "aum_yi": "1270.48",
-   "close": "4.040",
+   "aum_yi": "1270.80",
+   "close": "4.041",
    "code": "510310",
    "coverage_1d": null,
    "coverage_20d": null,
@@ -18158,9 +18158,9 @@
    "delta_5d_yi": "29.0340",
    "exch": "SH",
    "full": "易方达沪深300ETF",
-   "inflow_1d_yi": "-0.6190",
-   "inflow_20d_yi": "261.5831",
-   "inflow_5d_yi": "112.4317",
+   "inflow_1d_yi": "-0.6188",
+   "inflow_20d_yi": "261.5833",
+   "inflow_5d_yi": "112.4319",
    "name": "沪深300ETF易方达",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
@@ -21790,14 +21790,14 @@
    "shares_yi": "314.4754",
    "stat_date": "2026-12-01",
    "tot_vol_wan": "3144754.4",
-   "vwap": "4.0455"
+   "vwap": "4.0443"
   },
   {
    "anomaly_1d": null,
    "anomaly_20d": "large_move_unverified",
    "anomaly_5d": null,
-   "aum_yi": "1019.67",
-   "close": "4.334",
+   "aum_yi": "1020.84",
+   "close": "4.339",
    "code": "510330",
    "coverage_1d": null,
    "coverage_20d": null,
@@ -21807,9 +21807,9 @@
    "delta_5d_yi": "29.5020",
    "exch": "SH",
    "full": "华夏沪深300ETF",
-   "inflow_1d_yi": "-1.1709",
-   "inflow_20d_yi": "344.3740",
-   "inflow_5d_yi": "122.5918",
+   "inflow_1d_yi": "-1.1708",
+   "inflow_20d_yi": "344.3741",
+   "inflow_5d_yi": "122.5919",
    "name": "沪深300ETF华夏",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
@@ -25439,14 +25439,14 @@
    "shares_yi": "235.2715",
    "stat_date": "2026-12-01",
    "tot_vol_wan": "2352714.98",
-   "vwap": "4.3366"
+   "vwap": "4.3364"
   },
   {
    "anomaly_1d": null,
    "anomaly_20d": "large_move_unverified",
    "anomaly_5d": null,
-   "aum_yi": "927.76",
-   "close": "4.338",
+   "aum_yi": "927.98",
+   "close": "4.339",
    "code": "159919",
    "coverage_1d": null,
    "coverage_20d": null,
@@ -25456,9 +25456,9 @@
    "delta_5d_yi": "0.5400",
    "exch": "SZ",
    "full": "嘉实沪深300ETF",
-   "inflow_1d_yi": "-0.1564",
-   "inflow_20d_yi": "312.9385",
-   "inflow_5d_yi": "2.1752",
+   "inflow_1d_yi": "-0.1563",
+   "inflow_20d_yi": "312.9386",
+   "inflow_5d_yi": "2.1753",
    "name": "沪深300ETF嘉实",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
@@ -29090,14 +29090,14 @@
    "tot_vol_wan": "2138691.66",
    "undated_snapshot_note": null,
    "undated_snapshot_yi": null,
-   "vwap": "4.3432"
+   "vwap": "4.3429"
   },
   {
    "anomaly_1d": null,
    "anomaly_20d": "large_move_unverified",
    "anomaly_5d": null,
-   "aum_yi": "740.15",
-   "close": "2.959",
+   "aum_yi": "741.65",
+   "close": "2.965",
    "code": "510050",
    "coverage_1d": null,
    "coverage_20d": null,
@@ -29107,9 +29107,9 @@
    "delta_5d_yi": "8.7030",
    "exch": "SH",
    "full": "华夏上证50ETF",
-   "inflow_1d_yi": "-0.5054",
-   "inflow_20d_yi": "246.4012",
-   "inflow_5d_yi": "24.6089",
+   "inflow_1d_yi": "-0.5055",
+   "inflow_20d_yi": "246.4011",
+   "inflow_5d_yi": "24.6088",
    "name": "上证50ETF",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
@@ -32739,14 +32739,14 @@
    "shares_yi": "250.1347",
    "stat_date": "2026-12-01",
    "tot_vol_wan": "2501346.68",
-   "vwap": "2.9554"
+   "vwap": "2.9560"
   },
   {
    "anomaly_1d": null,
    "anomaly_20d": null,
    "anomaly_5d": null,
-   "aum_yi": "165.65",
-   "close": "3.719",
+   "aum_yi": "165.82",
+   "close": "3.723",
    "code": "510180",
    "coverage_1d": null,
    "coverage_20d": null,
@@ -36388,14 +36388,14 @@
    "shares_yi": "44.5406",
    "stat_date": "2026-12-01",
    "tot_vol_wan": "445405.77",
-   "vwap": "3.7171"
+   "vwap": "3.7172"
   },
   {
    "anomaly_1d": null,
    "anomaly_20d": "large_move_unverified",
    "anomaly_5d": null,
-   "aum_yi": "931.37",
-   "close": "6.534",
+   "aum_yi": "931.94",
+   "close": "6.538",
    "code": "510500",
    "coverage_1d": null,
    "coverage_20d": null,
@@ -36405,9 +36405,9 @@
    "delta_5d_yi": "17.4600",
    "exch": "SH",
    "full": "南方中证500ETF",
-   "inflow_1d_yi": "-19.7140",
-   "inflow_20d_yi": "333.0932",
-   "inflow_5d_yi": "104.4661",
+   "inflow_1d_yi": "-19.7122",
+   "inflow_20d_yi": "333.0950",
+   "inflow_5d_yi": "104.4679",
    "name": "中证500ETF南方",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
@@ -40037,7 +40037,7 @@
    "shares_yi": "142.5417",
    "stat_date": "2026-12-01",
    "tot_vol_wan": "1425416.86",
-   "vwap": "6.5626"
+   "vwap": "6.5620"
   },
   {
    "anomaly_1d": null,
@@ -43692,22 +43692,22 @@
    "anomaly_1d": null,
    "anomaly_20d": "large_move_unverified",
    "anomaly_5d": "large_move_unverified",
-   "aum_yi": null,
-   "close": null,
+   "aum_yi": "833.10",
+   "close": "2.524",
    "code": "512100",
-   "coverage_1d": "窗口内有日期缺少成交均价",
-   "coverage_20d": "窗口内有日期缺少成交均价",
-   "coverage_5d": "窗口内有日期缺少成交均价",
+   "coverage_1d": null,
+   "coverage_20d": null,
+   "coverage_5d": null,
    "delta_1d_yi": "3.0000",
    "delta_20d_yi": "160.9200",
    "delta_5d_yi": "74.4000",
    "exch": "SH",
    "full": "南方中证1000ETF",
-   "inflow_1d_yi": null,
-   "inflow_20d_yi": null,
-   "inflow_5d_yi": null,
+   "inflow_1d_yi": "7.5821",
+   "inflow_20d_yi": "378.6034",
+   "inflow_5d_yi": "173.9257",
    "name": "中证1000ETF南方",
-   "quote_source": null,
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -47335,14 +47335,14 @@
    "shares_yi": "330.0722",
    "stat_date": "2026-12-01",
    "tot_vol_wan": "3300721.76",
-   "vwap": null
+   "vwap": "2.5274"
   },
   {
    "anomaly_1d": null,
    "anomaly_20d": null,
    "anomaly_5d": "large_move_unverified",
-   "aum_yi": "91.44",
-   "close": "2.587",
+   "aum_yi": "91.40",
+   "close": "2.586",
    "code": "159845",
    "coverage_1d": null,
    "coverage_20d": null,
@@ -47352,9 +47352,9 @@
    "delta_5d_yi": "11.0400",
    "exch": "SZ",
    "full": "华夏中证1000ETF",
-   "inflow_1d_yi": "-9.1876",
-   "inflow_20d_yi": "4.3725",
-   "inflow_5d_yi": "26.2960",
+   "inflow_1d_yi": "-9.1825",
+   "inflow_20d_yi": "4.3776",
+   "inflow_5d_yi": "26.3011",
    "name": "中证1000ETF华夏",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
@@ -50986,14 +50986,14 @@
    "tot_vol_wan": "353442.56",
    "undated_snapshot_note": null,
    "undated_snapshot_yi": null,
-   "vwap": "2.5954"
+   "vwap": "2.5939"
   },
   {
    "anomaly_1d": null,
    "anomaly_20d": null,
    "anomaly_5d": null,
-   "aum_yi": "77.93",
-   "close": "2.585",
+   "aum_yi": "77.84",
+   "close": "2.582",
    "code": "560010",
    "coverage_1d": null,
    "coverage_20d": null,
@@ -51003,9 +51003,9 @@
    "delta_5d_yi": "4.1600",
    "exch": "SH",
    "full": "广发中证1000ETF",
-   "inflow_1d_yi": "-5.4984",
-   "inflow_20d_yi": "-9.3185",
-   "inflow_5d_yi": "10.0348",
+   "inflow_1d_yi": "-5.4983",
+   "inflow_20d_yi": "-9.3184",
+   "inflow_5d_yi": "10.0349",
    "name": "中证1000ETF广发",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
@@ -54635,7 +54635,7 @@
    "shares_yi": "30.1462",
    "stat_date": "2026-12-01",
    "tot_vol_wan": "301462.17",
-   "vwap": "2.5936"
+   "vwap": "2.5935"
   },
   {
    "anomaly_1d": null,
@@ -76540,19 +76540,19 @@
    "vwap": "1.0989"
   }
  ],
- "generated_at": "2026-12-02T00:43:44+08:00",
+ "generated_at": "2026-12-02T21:17:08+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {
-  "aum_covered": 16,
+  "aum_covered": 17,
   "aum_note": "只加总统计日与收盘价同一天的标的。fund_jjgm 失败日的深市无日期快照不计入。",
-  "aum_yi": "11777.82",
-  "inflow_1d_covered": 16,
-  "inflow_1d_yi": "13.8806",
-  "inflow_20d_covered": 16,
-  "inflow_20d_yi": "2582.8319",
-  "inflow_5d_covered": 16,
-  "inflow_5d_yi": "644.7373",
+  "aum_yi": "12616.99",
+  "inflow_1d_covered": 17,
+  "inflow_1d_yi": "21.4769",
+  "inflow_20d_covered": 17,
+  "inflow_20d_yi": "2961.4495",
+  "inflow_5d_covered": 17,
+  "inflow_5d_yi": "818.6772",
   "universe": 17
  },
  "szse_snapshot": {
