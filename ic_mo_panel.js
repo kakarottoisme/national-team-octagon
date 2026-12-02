@@ -147,24 +147,25 @@ function previewIdleReason(r,asset){
  if(asset==='future')return same?`IC 暂无买卖 · ${qty(targets)?'数量及合约不变':'维持空仓'}${r.risk_reason?.length?'；'+r.risk_reason.join('、'):''}`:'IC 暂无买卖 · 目标尚未完成，暂未成交';
  return same?`MO Put 暂无买卖 · ${qty(targets)?'未触发数量调整或换约':'暂无符合条件的买入'}`:'MO Put 暂无买卖 · 目标尚未完成，暂未成交';
 }
-function previewActions(r){
- const trades=r.trades||[],idle=['future','option'].filter(asset=>!trades.some(t=>t.asset===asset)).map(asset=>`<p><span>${esc(previewIdleReason(r,asset))}</span></p>`).join('');
- const rows=trades.map(t=>`<tr><td><span>${esc(t.code)}</span></td><td><span><b>${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买入':'卖出'} ${Math.abs(t.quantity)} ${t.asset==='future'?'手':'张'}</b></span></td><td><span>${esc(orderReason(t,r).split(' · 参考权利金')[0])}</span></td></tr>`).join('');
- return `<section class="current-actions preview-actions"><div class="current-actions-head"><h3><span>预判买卖</span></h3></div>${rows?`<div class="tbx preview-order-table"><table class="wrap-cells"><thead><tr><th>合约</th><th>操作 / 数量</th><th>原因</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}${idle?`<div class="preview-idle">${!rows?'<b><span>暂无买卖</span></b>':''}${idle}</div>`:''}</section>`;
+function adviceTime(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)||!Number.isFinite(Date.parse(value)))return '待确认';
+ return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'medium',hour12:false}).format(new Date(value));
 }
-function previewHoldings(r){
- const holding=(title,targets,unit,legs='')=>{
-  const valid=targets&&Object.values(targets).every(known),count=valid?qty(targets):null;
-  const codes=valid?Object.entries(targets).filter(([,v])=>v>0).map(([code,v])=>`${esc(code)} · ${v} ${unit}`).join('<br>')||'空仓':'持仓数据缺失';
-  return b(title,`<span>${count==null?'待确认':n(count)+' '+unit}</span>`,[legs,codes].filter(Boolean).map(text=>`<span>${text}</span>`).join('<br>'));
- };
- return `<section class="preview-holdings"><div class="current-actions-head"><h3><span>预判持仓</span></h3><p><span>本次预判操作后的持仓</span></p></div><div class="icmo-preview-targets">${holding('IC',r.ic_target,'手',formula(r))}${holding('MO Put',r.mo_target,'张')}</div></section>`;
+function adviceRow(r,asset,phase){
+ const name=asset==='future'?'IC':'MO Put',trades=(r?.trades||[]).filter(t=>t.asset===asset);
+ if(!r)return {name,suggestion:phase==='preview'?'暂无预判建议':'暂无收盘建议',reason:phase==='preview'?'预判数据未就绪':'收盘数据未就绪'};
+ if(trades.length)return {name,suggestion:trades.map(t=>`${t.code} · ${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)} ${asset==='future'?'手':'张'}`).join('；'),reason:[...new Set(trades.map(t=>orderReason(t,r).split(' · 参考权利金')[0]))].join('；')};
+ const idle=previewIdleReason(r,asset),split=idle.indexOf(' · ');
+ return {name,suggestion:'暂无买卖',reason:split>=0?idle.slice(split+3):idle};
 }
 function orderTable(r,phase){
- if(phase==='preview')return previewActions(r);
- const trades=r.trades||[],before=r.before_state||PACK.state;let positions={future:{...(before.futures||{})},option:{...(before.options||{})}};
- const head=phase==='preview'?'预判买卖':'收盘买卖';
- return `<div class="current-actions"><div class="current-actions-head"><h3>${head}</h3></div>${trades.length?`<div class="tbx icmo-table"><table class="wrap-cells"><thead><tr><th>合约</th><th>操作 / 数量</th><th>调整前 → 目标</th><th>模拟参考价</th><th>原因</th></tr></thead><tbody>${trades.map(t=>{const prior=positions[t.asset][t.code]||0;positions[t.asset][t.code]=prior+t.quantity;return `<tr><td>${esc(t.code)}</td><td><b>${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)} ${t.asset==='future'?'手':'张'}</b></td><td>${prior} → ${prior+t.quantity}</td><td>${n(t.price,2)}</td><td>${esc(orderReason(t,r))}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="foot">本次目标无可执行变动</div>'}</div>`;
+ const title=phase==='preview'?'预判买卖':'收盘买卖';
+ const reference=adviceTime(r?.reference_time||r?.snapshot?.asof),suggested=adviceTime(r?.published_at);
+ const rows=['future','option'].map(asset=>{
+  const row=adviceRow(r,asset,phase);
+  return `<tr><td><span>${row.name}</span></td><td><span><b>${esc(row.suggestion)}</b></span></td><td><span>${esc(row.reason)}</span></td></tr>`;
+ }).join('');
+ return `<section class="current-actions signal-advice" data-advice="${phase}"><div class="current-actions-head"><h3><span>${title}</span></h3><p class="signal-advice-times"><span>参考时间 ${esc(reference)}</span><span> · </span><span>建议时间 ${esc(suggested)}</span></p></div><div class="tbx signal-advice-table"><table class="wrap-cells"><thead><tr><th><span>品种</span></th><th><span>建议</span></th><th><span>原因</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 const reasons={current_plan:'本次建议操作（按快照价估算）',signal_or_risk:'IC 信号或资金约束',put_roll_or_flat:'到期滚动 / IC 归零',delta_trim:'Delta 减保',put_buy:'补足保护',put_value_cap:'单手保费上限',exposure_cap_reduce:'敞口上限',emergency_delever:'压力现金减仓',expiry_cash:'到期现金结算'};const reason=k=>reasons[k]||k;
 // Display estimate only; backend execution/risk parameters remain unchanged.
@@ -229,10 +230,8 @@ function render(){
  if(host.dataset?.renderedSignature===signature)return;
  if(host.dataset)host.dataset.renderedSignature=signature;
  const close=PACK.close,preview=PACK.preview?.rule_version===PACK.rule_version?PACK.preview:null;
- stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}`:'暂无收盘信号';
- let html=close?`<section class="panel current-signal" data-signal="close"><div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>${orderTable(close,'close')}</section>`:'<section class="panel"><div class="foot">暂无收盘信号</div></section>';
- html+=`<div class="sec"><h2>14:45预判信号</h2><span class="side">${preview?esc(preview.snapshot.date+' · 参考 '+preview.snapshot.asof.slice(11,19)+' · 生成 '+(preview.published_at||'').slice(11,19)):'14:35起采集 · 暂无预判'}</span></div>`;
- if(preview)html+=`<section class="panel current-signal" data-signal="preview">${orderTable(preview,'preview')}${previewHoldings(preview)}</section>`;
+ stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}`:'暂无策略信号';
+ let html=`<section class="panel current-signal" data-signal="close">${close?`<div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>`:'<div class="foot">暂无策略信号</div>'}${orderTable(close,'close')}${orderTable(preview,'preview')}</section>`;
  html+=expected(preview||close);host.innerHTML=html;
 }
 window.reloadIC=async()=>{try{const candidate=await window.readJSON('data/ic_mo_strategy.json?t='+Date.now());if(candidate.schema!=='ic-mo-model-1'||!candidate.state||!candidate.close)throw Error('invalid combination data');PACK=candidate;REC=null;render();}catch(e){if(!PACK)host.innerHTML='<section class="panel"><div class="foot">组合数据未就绪，未显示过期或示例交易指令。</div></section>';else render();}};

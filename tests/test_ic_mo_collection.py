@@ -156,8 +156,8 @@ class MOCollection(unittest.TestCase):
 
  def test_preview_ui_keeps_name_and_real_reference(self):
   js=(ROOT/'ic_mo_panel.js').read_text();html=(ROOT/'futures-preview.html').read_text()
-  self.assertIn('<h2>14:45预判信号</h2>',js)
-  self.assertIn("' · 参考 '+preview.snapshot.asof.slice(11,19)",js)
+  self.assertIn('<h2>策略信号</h2>',html);self.assertNotIn('<h2>14:45预判信号</h2>',js)
+  self.assertIn("adviceTime(r?.reference_time||r?.snapshot?.asof)",js)
   self.assertIn('14:35起采集，目标14:46前上线',html)
 
  def test_missing_held_quote_does_not_publish_partial_signal(self):
