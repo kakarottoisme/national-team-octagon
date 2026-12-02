@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 PAGE=ROOT/'futures-preview.html'
 
 def run(rows,checks=''):
-    src=PAGE.read_text()
+    src=(ROOT/'ic_legacy_compat.js').read_text()
     datefn=src.split('function validAccountDate(',1)[1].split('function validateLocalAccount(',1)[0]
     replay=src.split('function replayExpectedHoldings(',1)[1].split('window.replayExpectedHoldings=',1)[0]
     code='const assert=require("assert");function validAccountDate('+datefn+'function replayExpectedHoldings('+replay+'\nconst rows='+json.dumps(rows)+';const result=replayExpectedHoldings(rows);'+checks+'\nconsole.log(JSON.stringify([...result.values()]));'
@@ -84,7 +84,7 @@ class ExpectedHoldings(unittest.TestCase):
         cutoff=[r for r in rows if r['date']<='2026-11-19']
         self.assertEqual(run(cutoff)[-1],by['2026-11-19'])
     def test_ui_estimate_is_not_real_account(self):
-        src=PAGE.read_text()
+        src=PAGE.read_text()+(ROOT/'ic_mo_panel.js').read_text()
         self.assertIn('模拟执行仓位',src);self.assertIn('FIFO',src)
         self.assertIn('html+=expected(preview||close)',src)
         self.assertNotIn("readJSON('data/holdings.json",src)

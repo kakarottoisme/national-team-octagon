@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Cloud coordinator: one existing Actions writer; local state and read-only checks."""
+import argparse
+import datetime as dt
+import fcntl
+import json
+from pathlib import Path
+import subprocess
+import time
+from backend_io import write_json_atomic
+from market_calendar import TZ, is_trading_day
+from futures_pages_sync import served
+
+ROOT = Path(__file__).resolve().parent
+REPO = 'kakarottoisme/national-team-octagon'
+WORKFLOW = 'ic-mo-signal.yml'
+ACTIVE = ('queued', 'in_progress', 'waiting', 'pending', 'requested')
+
+def gh(*args):
+    try:
+        return subprocess.check_output(['gh', *args], stderr=subprocess.PIPE, timeout=45).decode()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        raise ValueError('GitHub请求未确认；停止，不重放写入') from None
+
+def workflow_active(call=gh):
+    endpoint = f'repos/{REPO}/actions/workflows/{WORKFLOW}/runs'
+    metadata = json.loads(call('api', f'repos/{REPO}/actions/workflows/{WORKFLOW}'))
+    if metadata.get('path') != '.github/workflows/'+WORKFLOW or metadata.get('state') != 'active':
+        raise ValueError('既有组合工作流不可用；不启动其他入口')
+    for status in ACTIVE:
+        result = json.loads(call('api', endpoint, '--method', 'GET', '-f', 'per_page=1', '-f', 'status='+status))
+        if result.get('total_count', 0):
+            return True
+    return False
+
+def ready(packet, mode, day):
+    if packet.get('schema') != 'ic-mo-model-1' or not packet.get('simulation'):
+        raise ValueError('组合包结构无效')
+    record = packet.get(mode)
+    sim = packet['simulation']
+    if not record or record.get('snapshot', {}).get('date') != day:
+        return False
+    if record.get('rule_version') != packet.get('rule_version'):
+        return False
+    snapshot = record['snapshot']
+    asof = dt.datetime.fromisoformat(snapshot['asof']).astimezone(TZ)
+    if asof.date().isoformat() != day:
+        raise ValueError('组合参考日期不一致')
+    for key, maximum in [('a', 10), ('b', 2), ('d', 4), ('ic_lots', 10)]:
+        value = record.get(key)
+        if type(value) is not int or not 0 <= value <= maximum:
+            raise ValueError('组合手数校验失败')
+    if record.get('c') not in (-2, 0, 2):
+        raise ValueError('C手数校验失败')
+    for targets in (record.get('ic_target'), record.get('mo_target')):
+        if not isinstance(targets, dict) or any(type(n) is not int or n < 0 for n in targets.values()):
+            raise ValueError('组合目标校验失败')
+    if sum(record['ic_target'].values()) != record['ic_lots']:
+        raise ValueError('IC目标总数不一致')
+    if mode == 'preview':
+        return sim.get('preview_executed') == day and dt.time(14, 35) <= asof.time() < dt.time(15, 0)
+    return sim.get('reviewed_date') == day and packet.get('latest') == day
+
+def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
+               check=served, trading=is_trading_day):
+    now = now.astimezone(TZ)
+    start, end = (dt.time(14, 30), dt.time(15, 0)) if mode == 'preview' else (dt.time(16, 30), dt.time(23, 30))
+    if not start <= now.time() < end or not trading(now.date()):
+        return {'state': 'skip_window', 'notify': False}
+    day = now.date().isoformat()
+    packet = json.loads((Path(root)/'data/ic_mo_strategy.json').read_bytes())
+    if ready(packet, mode, day):
+        if check(['data/ic_mo_strategy.json'], root=root):
+            return {'state': 'ready', 'notify': False, 'date': day, 'mode': mode,
+                    'reference_time': packet[mode]['snapshot']['asof']}
+        followup = now+dt.timedelta(minutes=1)
+        result = {'state': 'publication_pending', 'notify': False, 'date': day}
+        if followup.time() < end:
+            result['followup_at'] = followup.isoformat(timespec='seconds')
+        return result
+    key = day+'-'+mode
+    if active():
+        status = 'existing_writer'
+    elif state.get(key):
+        # Accepted or unknown dispatch must never be blindly replayed.
+        status = 'dispatch_already_reserved'
+    else:
+        state[key] = 'reserved'
+        persist(state)
+        call('workflow', 'run', WORKFLOW, '--repo', REPO, '--ref', 'main', '-f', 'mode='+mode)
+        state[key] = 'accepted'
+        persist(state)
+        status = 'writer_requested'
+    if mode == 'preview':
+        targets = [dt.time(14, 35), dt.time(14, 36), dt.time(14, 40), dt.time(14, 45), dt.time(14, 46), dt.time(14, 50)]
+        followup = next((dt.datetime.combine(now.date(), t, TZ) for t in targets if t > now.time()), None)
+    else:
+        followup = now+dt.timedelta(minutes=10)
+    result = {'state': status, 'notify': False, 'date': day, 'mode': mode}
+    if followup and followup.time() < end:
+        result['followup_at'] = followup.isoformat(timespec='seconds')
+    return result
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mode', choices=('preview', 'close'), required=True)
+    parser.add_argument('--state-dir', type=Path, required=True)
+    args = parser.parse_args()
+    args.state_dir.mkdir(parents=True, exist_ok=True)
+    path = args.state_dir/'ic-mo-execution.json'
+    with (args.state_dir/'ic-mo-execution.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = json.loads(path.read_bytes()) if path.exists() else {}
+        persist = lambda d: write_json_atomic(path, d, ensure_ascii=False, indent=2)
+        started = dt.datetime.now(TZ)
+        timer = time.monotonic()
+        try:
+            result = coordinate(ROOT, args.mode, started, state, persist)
+        except Exception as exc:
+            result = {'state': 'unresolved', 'notify': False, 'reason': str(exc)}
+        log = {'stage': 'coordinator', 'mode': args.mode, 'at': started.isoformat(timespec='seconds'),
+               'elapsed_seconds': round(time.monotonic()-timer, 3), 'result': result}
+        with (args.state_dir/'ic-mo-timing.jsonl').open('a') as stream:
+            stream.write(json.dumps(log, ensure_ascii=False)+'\n')
+        print(json.dumps(result, ensure_ascii=False))
+
+if __name__ == '__main__':
+    main()

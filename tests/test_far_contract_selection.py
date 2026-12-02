@@ -55,7 +55,7 @@ class FarContractSelection(unittest.TestCase):
   self.assertEqual(ic.status_text('far',200,6000,'IC2706',None,True),'可比较')
   self.assertEqual(ic.status_text('far',200,None,'IC2706',None,True),'无行情')
  def test_js_comparison_matches_current_and_can_choose_far(self):
-  src=(ROOT/'futures-preview.html').read_text();fn='function fourContractComparison('+src.split('function fourContractComparison(',1)[1].split('window.fourContractComparison=',1)[0]
+  src=(ROOT/'ic_legacy_compat.js').read_text();fn='function fourContractComparison('+src.split('function fourContractComparison(',1)[1].split('window.fourContractComparison=',1)[0]
   day=next(d for d in json.loads((ROOT/'data/ic_strategy.json').read_text())['days'] if d['date']=='2026-11-25')
   check='''
 const assert=require('assert');let x=fourContractComparison(day,true);assert.equal(x.pick,'IC2612');assert.equal(x.switchPick,null);

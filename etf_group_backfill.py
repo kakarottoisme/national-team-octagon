@@ -100,9 +100,11 @@ def generate(cache):
                 row['etfs'][primary]={'t':TIMES,'p':[tables[primary,5][d][t]['p'] for t in TIMES],'a':a,'pre':pre,'amt':round(math.fsum(a),4),'interval_minutes':5,'interpolated':False,'members':list(cs),'group_version':VERSION,'price_kind':'primary_etf','net_buy':None}
     for d in common:
         history.setdefault(d,{'合计':None})
+    total_by_date=dict(totals)
+    grouped_by_date={x['name']:dict(x['days']) for x in group_daily.values()}
     for d,row in sorted(history.items()):
-        row['合计']=None;row['总成交额']=next((v for day,v in totals if day==d),None)
-        row['各组成交额']={x['name']:dict(x['days']).get(d) for x in group_daily.values()}
+        row['合计']=None;row['总成交额']=total_by_date.get(d)
+        row['各组成交额']={name:values.get(d) for name,values in grouped_by_date.items()}
         overview[d]={'time':'15:00','net_buy_yi':None,'net_covered':0,'total_amt_yi':row['总成交额'],'same_time_ratio':None,'same_time_den_yi':None,'same_time_covered':0,'group_version':VERSION}
         prior=[v for day,v in totals if day<d][-20:]
         if len(prior)==20 and row['总成交额'] is not None:

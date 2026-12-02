@@ -3,7 +3,7 @@
 给后续任何 AI。**任何看板改动前，先完整阅读本页及 [docs/DESIGN.md](docs/DESIGN.md)**，再读目标文件；涉及数据、策略或调度，再读对应业务规范。小文案改动也不例外，不凭文件名或历史摘要猜。
 
 - 设计与信息表达：[docs/DESIGN.md](docs/DESIGN.md)。副标题独立项统一“ · ”，字号和页眉只改 `dashboard-shell.css`；零、缺失、真实日期、最新/历史选择及ABCD表达均按规范验收。新增共性规则同步补入该规范。
-- 前端基础样式只写 `dashboard-base.css`，页眉/字号母版只写 `dashboard-shell.css`；IC/MO面板只写 `ic_mo_panel.js`，页面外链引用，不维护两份实现
+- 前端基础样式只写 `dashboard-base.css`，页眉/字号母版只写 `dashboard-shell.css`；IC/MO面板只写 `ic_mo_panel.js`，页面外链引用，不维护两份实现。旧IC校验/FIFO在`ic_legacy_compat.js`仅留审计测试，生产不加载
 - 豆包定时任务：[AUTOMATION.md](AUTOMATION.md)。2026-11-19 主人批准新增三条：盘中刷新自恢复、成交后更新持仓、IC 策略信号变化提醒。2026-11-20另授权期指前台60秒可见刷新与两条既有后台工作流收盘补查；2026-11-23授权归档晚到时仅从已保存Git收盘快照补档，15:12调度与实时抓源窗口不变。除此之外不改规则、窗口和输出。
 - 脚本与字段：[BACKEND.md](BACKEND.md)。
 

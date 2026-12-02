@@ -239,7 +239,7 @@ class TestPageCopy(unittest.TestCase):
         self.assertIn("旧模拟状态", page)
         self.assertIn("没有连接券商账户", page)
         self.assertNotIn("readJSON('data/holdings.json", page)
-        self.assertIn("replayExpectedHoldings", page)
+        self.assertIn("replayExpectedHoldings", Path(__file__).resolve().parents[1].joinpath("ic_legacy_compat.js").read_text())
         self.assertIn("模拟执行仓位", page)
         self.assertNotIn("margin_14", page)
         self.assertNotIn("按 14%", page)

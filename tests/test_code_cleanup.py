@@ -17,7 +17,7 @@ class CodeCleanup(unittest.TestCase):
    self.assertEqual(s.count('href="dashboard-base.css?v=cleanup-20261202"'),1)
    self.assertLess(s.index('dashboard-base.css'),s.index('href="dashboard-shell.css"'))
   panel=(ROOT/'ic_mo_panel.js').read_text();s=(ROOT/'futures-preview.html').read_text()
-  self.assertNotIn(panel,s);self.assertEqual(s.count('src="ic_mo_panel.js?v=cleanup-20261202"'),1)
+  self.assertNotIn(panel,s);self.assertEqual(s.count('src="ic_mo_panel.js?v='),1)
  def test_archive_sweeps_share_inflight_validation(self):
   s=(ROOT/'index.html').read_text();code=s[s.index('const archiveChecks=new Map()'):s.index('async function loadHist()')]
   stub="""const assert=require('assert');let requests=0;const wait=[];const TODAY=null,ARCHIVED=new Set();const completeMinuteArchive=(doc,d)=>doc.date===d&&doc.valid;const j=u=>{requests++;return new Promise(resolve=>wait.push(resolve))};"""

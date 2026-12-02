@@ -9,6 +9,6 @@ class Margin12(unittest.TestCase):
  def test_script_and_entry_revisions_and_risk_explanation(self):
   s=(ROOT/'futures-preview.html').read_text();d=(ROOT/'dashboard.html').read_text()
   self.assertIn('ic_mo_panel.js?v=margin12-20261202',s)
-  self.assertIn("'futures-preview.html':'margin12-20261202'",d)
+  self.assertIn("'futures-preview.html':'execution-chain-20261202'",d)
   self.assertIn('15%保证金风控基准',s);self.assertIn('200×12%估算',s)
 if __name__=='__main__':unittest.main()

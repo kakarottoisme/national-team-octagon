@@ -6,7 +6,7 @@ class IsolatedPublishing(unittest.TestCase):
     def test_turnover_failure_does_not_skip_global_publish(self):
         w=yaml.safe_load((ROOT/'.github/workflows/preview-data.yml').read_text())
         steps=w['jobs']['refresh']['steps'];by={s['id']:s for s in steps if 'id' in s}
-        for key in ['global','full','baseline','turnover']:
+        for key in ['global','full','turnover']:
             self.assertTrue(by[key]['continue-on-error'])
         self.assertIn('!cancelled()',by['publish_data']['if'])
         self.assertIn('publish_data.outcome',by['pages']['if'])

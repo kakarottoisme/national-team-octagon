@@ -110,21 +110,13 @@ jobs:
           sys.exit(0 if data.get('as_of') == expected and data.get('domestic') == 'ok' and data.get('run_status') in ('ok', 'partial') else 1)
           PY
 
-      - name: Refresh intraday turnover baseline (post-close, 同时点对齐分母)
-        id: baseline
-        timeout-minutes: 2
-        continue-on-error: true
-        if: (github.event.schedule == '30 15 * * 1-5' || inputs.full_refresh == true) && inputs.global_only != true
-        shell: bash
-        run: python3 preview-tools/turnover_baseline.py
-
-      - name: Refresh daily turnover history (新浪 60 分钟 K 按日累加回补)
+      - name: Refresh turnover baseline and history from one verified batch
         id: turnover
-        timeout-minutes: 2
+        timeout-minutes: 4
         continue-on-error: true
         if: (github.event.schedule == '30 15 * * 1-5' || inputs.full_refresh == true) && inputs.global_only != true
         shell: bash
-        run: python3 preview-tools/turnover_history.py
+        run: python3 preview-tools/turnover_update.py
 
       - name: Commit only preview-data/ then push (不force、不reset丢数据)
         id: publish_data
@@ -132,7 +124,6 @@ jobs:
         env:
           GLOBAL_OUTCOME: ${{ steps.global.outcome }}
           FULL_OUTCOME: ${{ steps.full.outcome }}
-          BASELINE_OUTCOME: ${{ steps.baseline.outcome }}
           TURNOVER_OUTCOME: ${{ steps.turnover.outcome }}
         shell: bash
         run: |
@@ -151,13 +142,9 @@ jobs:
             git add preview-data/official/history.json preview-data/official/snapshot-latest.json preview-data/status.json
             paths+=(preview-data/official/history.json preview-data/official/snapshot-latest.json preview-data/status.json)
           fi
-          if [[ "$BASELINE_OUTCOME" == "success" ]]; then
-            git add preview-data/turnover-baseline.json
-            paths+=(preview-data/turnover-baseline.json)
-          fi
           if [[ "$TURNOVER_OUTCOME" == "success" ]]; then
-            git add preview-data/turnover-history.json
-            paths+=(preview-data/turnover-history.json)
+            git add preview-data/turnover-baseline.json preview-data/turnover-history.json
+            paths+=(preview-data/turnover-baseline.json preview-data/turnover-history.json)
           fi
           printf 'paths=%s\n' "${paths[*]}" >> "$GITHUB_OUTPUT"
           if git diff --cached --quiet; then
@@ -210,7 +197,6 @@ jobs:
           MEMBERS_OUTCOME: ${{ steps.members.outcome }}
           FULL_OUTCOME: ${{ steps.full.outcome }}
           GLOBAL_OUTCOME: ${{ steps.global.outcome }}
-          BASELINE_OUTCOME: ${{ steps.baseline.outcome }}
           TURNOVER_OUTCOME: ${{ steps.turnover.outcome }}
           PUBLISH_OUTCOME: ${{ steps.publish_data.outcome }}
           PAGES_OUTCOME: ${{ steps.pages.outcome }}
@@ -218,6 +204,6 @@ jobs:
         run: |
           [[ "$MEMBERS_OUTCOME" == "success" ]] || exit 1
           [[ "$PUBLISH_OUTCOME" == "success" && "$PAGES_OUTCOME" == "success" ]] || exit 1
-          for outcome in "$FULL_OUTCOME" "$GLOBAL_OUTCOME" "$BASELINE_OUTCOME" "$TURNOVER_OUTCOME"; do
+          for outcome in "$FULL_OUTCOME" "$GLOBAL_OUTCOME" "$TURNOVER_OUTCOME"; do
             [[ "$outcome" != "failure" ]] || exit 1
           done
