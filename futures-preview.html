@@ -262,7 +262,18 @@ body.ui-page{font:14px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
 .ui-page .simulation-batches th,.ui-page .simulation-batches td{white-space:normal;overflow-wrap:anywhere;padding:8px 6px;text-align:left;font-size:13px}
 .ui-page .simulation-batches th:first-child{width:28%}.ui-page .simulation-batches th:nth-child(2){width:32%}
 @media(max-width:699px){.ui-page .simulation-batches th:first-child{width:27%}.ui-page .simulation-batches th:nth-child(2){width:30%}.ui-page .simulation-batches th:nth-child(3){width:13%}.ui-page .simulation-batches th:last-child{width:30%}.ui-page .simulation-batches td:last-child{white-space:nowrap;font-size:12px}}
-.ui-page .icmo-preview-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}
+.ui-page .icmo-preview-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px 16px}
+.ui-page [data-signal="preview"]>.preview-actions{border-top:0}
+.ui-page .preview-holdings{border-top:1px solid var(--line)}
+.ui-page .preview-idle{padding:0 16px 14px;color:var(--muted);font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh)}
+.ui-page .preview-idle>b{color:var(--ink)}
+.ui-page .preview-idle p{margin:6px 0 0}
+.ui-page .preview-order-table table{min-width:0}
+.ui-page .preview-order-table th:first-child{width:28%}
+.ui-page .preview-order-table th:nth-child(2){width:22%}
+.ui-page .preview-order-table th:last-child{width:50%}
+.ui-page .icmo-preview-targets .blk{min-width:0;overflow-wrap:anywhere}
+@media(max-width:699px){.ui-page .icmo-preview-targets{grid-template-columns:1fr}.ui-page .preview-order-table table{font-size:13px}.ui-page .preview-order-table th:first-child{width:34%}.ui-page .preview-order-table th:nth-child(2){width:24%}.ui-page .preview-order-table th:last-child{width:42%}}
 .ui-page .icmo-table th:nth-child(-n+4){width:16%}.ui-page .icmo-table th:last-child{width:36%}
 .ui-page .estimate-grid{align-items:start}
 .ui-page .simulation-position .icmo-strategies{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -828,7 +839,34 @@ const qtyByTrades=ts=>ts.reduce((a,t)=>a+Math.abs(t.quantity),0);
 function moCard(r){const pi=r.put||{},p=r.snapshot,targets=Object.entries(r.mo_target||{}),sum=qty(r.mo_target),held=qty(r.before_state?.options||PACK.state.options),code=pi.code,q=p.options[code],cur=projectExpected(r)?.coverage;
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 75%','隐波 &lt;30% 才新增；旧约剩余≤10天换约。')}${b('买入门槛','',moGate(r))}${b('现状',`调整前 ${held} → 操作后目标 ${sum} 张`,q?`Delta ${n(q.delta,4)}${r.delta_kind==='official'?'':'（估算）'} · 目标覆盖 ${pct(cur)}`:esc(pi.reason||'IC 空仓，不新增 Put'))}${putCosts(r)}${b('下次变化','',q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%；缺数不补造')}</div></section>`;
 }
+function previewIdleReason(r,asset){
+ const before=r.before_state,targets=asset==='future'?r.ic_target:r.mo_target,held=asset==='future'?before?.futures:before?.options;
+ const attempts=(r.attempts||[]).filter(t=>t.requested>0),blocked=attempts.some(t=>!(t.capacity>0));
+ if(asset==='option'&&attempts.length)return blocked?'MO Put 暂无买卖 · 成交容量不足，暂未成交':'MO Put 暂无买卖 · 买卖受资金或成交约束，暂未成交';
+ if(asset==='option'&&!canAddPut(r)){
+  const iv=r.snapshot?.atm_iv?.value,why=!known(iv)||iv<=0?'隐波数据缺失':iv>=.30?`近ATM隐波 ${pct(iv)}，未低于30%`:'隐波校验未通过';
+  return `MO Put 暂无买卖 · ${why}，暂停买入/补仓；未触发减仓或换约`;
+ }
+ if(!targets||!held)return `${asset==='future'?'IC':'MO Put'} 暂无买卖 · 持仓或目标数据缺失，暂不判定`;
+ const same=Object.keys({...held,...targets}).every(code=>(held[code]||0)===(targets[code]||0));
+ if(asset==='future')return same?`IC 暂无买卖 · ${qty(targets)?'数量及合约不变':'维持空仓'}${r.risk_reason?.length?'；'+r.risk_reason.join('、'):''}`:'IC 暂无买卖 · 目标尚未完成，暂未成交';
+ return same?`MO Put 暂无买卖 · ${qty(targets)?'未触发数量调整或换约':'暂无符合条件的买入'}`:'MO Put 暂无买卖 · 目标尚未完成，暂未成交';
+}
+function previewActions(r){
+ const trades=r.trades||[],idle=['future','option'].filter(asset=>!trades.some(t=>t.asset===asset)).map(asset=>`<p><span>${esc(previewIdleReason(r,asset))}</span></p>`).join('');
+ const rows=trades.map(t=>`<tr><td><span>${esc(t.code)}</span></td><td><span><b>${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买入':'卖出'} ${Math.abs(t.quantity)} ${t.asset==='future'?'手':'张'}</b></span></td><td><span>${esc(orderReason(t,r).split(' · 参考权利金')[0])}</span></td></tr>`).join('');
+ return `<section class="current-actions preview-actions"><div class="current-actions-head"><h3><span>预判买卖</span></h3></div>${rows?`<div class="tbx preview-order-table"><table class="wrap-cells"><thead><tr><th>合约</th><th>操作 / 数量</th><th>原因</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}${idle?`<div class="preview-idle">${!rows?'<b><span>暂无买卖</span></b>':''}${idle}</div>`:''}</section>`;
+}
+function previewHoldings(r){
+ const holding=(title,targets,unit,legs='')=>{
+  const valid=targets&&Object.values(targets).every(known),count=valid?qty(targets):null;
+  const codes=valid?Object.entries(targets).filter(([,v])=>v>0).map(([code,v])=>`${esc(code)} · ${v} ${unit}`).join('<br>')||'空仓':'持仓数据缺失';
+  return b(title,`<span>${count==null?'待确认':n(count)+' '+unit}</span>`,[legs,codes].filter(Boolean).map(text=>`<span>${text}</span>`).join('<br>'));
+ };
+ return `<section class="preview-holdings"><div class="current-actions-head"><h3><span>预判持仓</span></h3><p><span>本次预判操作后的持仓</span></p></div><div class="icmo-preview-targets">${holding('IC',r.ic_target,'手',formula(r))}${holding('MO Put',r.mo_target,'张')}</div></section>`;
+}
 function orderTable(r,phase){
+ if(phase==='preview')return previewActions(r);
  const trades=r.trades||[],before=r.before_state||PACK.state;let positions={future:{...(before.futures||{})},option:{...(before.options||{})}};
  const head=phase==='preview'?'预判买卖':'收盘买卖';
  return `<div class="current-actions"><div class="current-actions-head"><h3>${head}</h3></div>${trades.length?`<div class="tbx icmo-table"><table class="wrap-cells"><thead><tr><th>合约</th><th>操作 / 数量</th><th>调整前 → 目标</th><th>模拟参考价</th><th>原因</th></tr></thead><tbody>${trades.map(t=>{const prior=positions[t.asset][t.code]||0;positions[t.asset][t.code]=prior+t.quantity;return `<tr><td>${esc(t.code)}</td><td><b>${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)} ${t.asset==='future'?'手':'张'}</b></td><td>${prior} → ${prior+t.quantity}</td><td>${n(t.price,2)}</td><td>${esc(orderReason(t,r))}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="foot">本次目标无可执行变动</div>'}</div>`;
@@ -893,7 +931,7 @@ function render(){
  stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}`:'暂无收盘信号';
  let html=close?`<section class="panel current-signal" data-signal="close"><div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>${orderTable(close,'close')}</section>`:'<section class="panel"><div class="foot">暂无收盘信号</div></section>';
  html+=`<div class="sec"><h2>14:45预判信号</h2><span class="side">${preview?esc(preview.snapshot.date+' · 参考 '+preview.snapshot.asof.slice(11,19)+' · 生成 '+(preview.published_at||'').slice(11,19)):'14:35起采集 · 暂无预判'}</span></div>`;
- if(preview)html+=`<section class="panel current-signal" data-signal="preview">${b('买入门槛','',moGate(preview))}<div class="icmo-preview-targets">${b('IC目标',esc(Object.entries(preview.ic_target||{}).map(([k,v])=>k+' × '+v+'手').join('；')||'空仓'),formula(preview))}${b('MO Put目标',esc(Object.entries(preview.mo_target||{}).map(([k,v])=>k+' × '+v+'张').join('；')||'空仓'),'')}</div>${orderTable(preview,'preview')}</section>`;
+ if(preview)html+=`<section class="panel current-signal" data-signal="preview">${orderTable(preview,'preview')}${previewHoldings(preview)}</section>`;
  html+=expected(preview||close);host.innerHTML=html;history();
 }
 window.reloadIC=async()=>{try{const candidate=await window.readJSON('data/ic_mo_strategy.json?t='+Date.now());if(candidate.schema!=='ic-mo-model-1'||!candidate.state||!candidate.close)throw Error('invalid combination data');PACK=candidate;REC=null;render();}catch(e){if(!PACK)host.innerHTML='<section class="panel"><div class="foot">组合数据未就绪，未显示过期或示例交易指令。</div></section>';else render();}};
