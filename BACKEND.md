@@ -111,7 +111,7 @@ python3 etf_share_flows.py
 - `preview-tools/turnover_update.py`一次调用原`generate`，同批次原校验生成基准/成交额历史；工作流只运行一次，保留原两个输出/序列化/独立失败发布门禁。原两个CLI为单输出兼容适配；合并步骤4分钟为旧两步骤2+2分钟总预算，不增加重试
 - `etf_group_backfill.generate`日期查找表只构建一次，不逐日反复构建同一字典；数值公式、求和顺序、日期筛选和来源不变
 - 组合计算与写入只由既有`ic-mo-signal.yml`承担，原节点/concurrency/窗口/策略不变。云端一日两算调用`ic_mo_coordinator.py`只读最新包与Pages，已有运行/排队不重复请求，无实例才在仓库外按日+mode预留最多一次dispatch；未知请求不重放，不能本地并行计算。notify与独立影子仍由原任务规则处理
-- 前端旧IC纯校验/比较/FIFO函数原样保存在`ic_legacy_compat.js`，生产不加载；数值回归改测试该文件。旧IC信号/提醒未停用，真实账户与模型仍分开
+- 前端旧IC纯校验/比较/FIFO函数原样保存在`ic_legacy_compat.js`，生产不加载；数值回归改测试该文件。旧IC计算与换仓提醒保留，真实账户与模型仍分开。2026-12-02用户要求修复20:30提醒与看板冲突：`ashare_observers.ic_signal`只读当前组合close的ABCD和最终ic_target，校验同日/当前版本/末条信号及Pages字节；旧源/版本静默迁移基线，保留迁移前通知记录与当日去重。差额仍相对真实holdings，不重算策略、不改数据或后台风控（15%）、不变更其他任务。
 
 ## 2026-12-02 ETF固定成分合计
 

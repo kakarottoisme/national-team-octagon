@@ -13,7 +13,7 @@
 - 盘中：用户确认接受约5分钟刷新（GitHub首次启动仍可能延迟），仍仅09:15–11:35、12:55–15:05采集。原GitHub Actions改为每半日一个持续运行实例，实例内每300秒采集，不再每轮依赖调度排队；08:53/12:43预热，既有5分钟cron保留为故障重启机会，统一concurrency防止两个实例同时写入。`live_runner.py`复用原`fetch_live.main`向临时文件构建，七ETF必须全部当日、非空且对齐，验证后仅有实质变化才推data/live.json。采集失败保留旧数据，推送结果不明/并发冲突停机并保留本地提交，不强制覆盖。成功不通知。独立健康检查每10分钟观察，至少连续3次异常且已停更20分钟以上才提醒，当日最多一次；午休初段不判停更。
 - 盘中刷新自恢复：每个交易日09:20与12:55各检一次。若本半日Refresh live.json没有在运行的实例，或data/live.json在采集窗口（09:15–11:35、12:55–15:05）内停更超过15分钟，可手动workflow_dispatch启动该工作流一次。同一半日最多1次；启动前确认没有正在运行或排队的实例，遵守concurrency组refresh-live-json。恢复成功不通知。手动启动后15分钟仍未更新才提醒一次，当日去重。这是「独立健康检查只观察」的例外：只允许启动这一个工作流，不改YAML、不停用、不另建写live的任务。
 - 成交后更新持仓：主人在对话里明确给出成交后，才可写data/holdings.json，且只能写这一份。必填positions[0]：contract（IC加四位年月）、direction（多或空）、lots（整数0–100）、entry_price（>0）、entry_date（YYYY-MM-DD）。换仓还要旧合约平仓价和新合约开仓价，追加rolls一项：date、from、to、lots、direction、close_price、open_price、realized_pnl。多头已实现=(close_price−原entry_price)×lots×200，空头符号相反，并累加到d_realized_net_pnl；as_of改为成交日。account_balance与balance_as_of只用主人报的数，不推算。缺任一项先问，不猜。成交价不写入last_price、last_date、last_price_kind，这三项只保留收盘或结算。校验同futures-preview.html的validateLocalAccount：仅一笔持仓，日期合法，rolls的realized_pnl为有限数，全文不得出现「14%」。tests/test_ic_strategy.py的TestPageCopy把当前positions、rolls、d_realized_net_pnl写死，数字变了只改这些期望，与holdings.json同一提交。只stage这两处，推main后一句话说明改了什么。除此之外不改持仓、不下单。
-- IC策略信号变化提醒：ic-strategy.yml按下方「期指自动更新闭环」收盘补查，仅写data/ic_strategy.json；原17:40与20:10保留。20:30检，窗口至21:30。读latest对应days最后一条：leg_a、leg_b与b_open（leg_b为2则趋势打开）、leg_c、leg_d、total。公式用sum_text（负号在字母前，如A2 + B0 − C2 + D0 = 4）。target只是A+B+C底仓，不单独当变化项。与仓库外状态目录上次已通知的值对比。任一项变化才提醒；无变化、文件未更新、信号日未推进则静默。提醒写信号日、sum_text、相对holdings.json的positions[0].lots应加或减几手（策略侧只有多；持仓方向以direction为准）、变化原因一句，并附https://kakarottoisme.github.io/national-team-octagon/futures-preview.html 。保证金按12%，总手数上限10，D上限4。只提醒，不下单、不改持仓。首次只把当日这几项写入状态作基线，不提醒。每日最多一条，错误每日去重。
+- IC策略信号变化提醒：20:30检，窗口至21:30；只读当前看板同源`data/ic_mo_strategy.json.close`及真实`holdings.json`，不再用旧`ic_strategy.json`发送交易建议。读取close的a/b/c/d（b为2则趋势打开）及ic_target最终手数，与同源同版本仓库外上次通知值比较。日期、phase、rule_version、末条signal_history、参考/生成时间和正式Pages字节都核验；旧源/旧版本基线完整留痕后静默迁移，当日已通知去重保留，切换数据源不能报减仓。公式仅解释真实ABCD，受限最终目标单列，不把模型总和冒充最终仓位；差额仅与真实holdings比较，不读取模拟仓位作真实账户。无变化、旧日、同日已通知静默；首次及版本迁移只建立基线。提醒附正式dashboard期指入口；只提醒，不下单、不重算、不改仓库数据、策略或工作流。旧IC采集与14:44换仓任务保留。
 
 ## 期指自动更新闭环（2026-11-20追加授权）
 - 前台：只对期指页增加可见时每60秒重读；dashboard在切回Tab、浏览器恢复可见时发可见消息并立即重读。隐藏页暂停，不重载iframe；并发刷新互斥，失败保留原数据及日期，明确历史选择不跳回最新。
@@ -92,3 +92,11 @@
 ## 2026-12-02 归档索引发布修复
 
 用户要求修复归档长期“核验中”：追加派生`data/archive-index.json`为归档与同日修订的同commit授权路径，原history/minutes数值及source/策略不变。索引由真实分钟文件逐份完整性核验产生，首屏不再全量下载核验；原15:12/15:22/Git阶段/日内日更节点与静默规则不变。`apply_complete`返回的history、target minutes、archive-index及可选原修订备份必须显式stage并一起Pages核验；未知写入不重放。原两个归档内容不为了生成索引重写。
+
+## 2026-12-02 信号提醒同源修复（覆盖旧提醒输入条款）
+
+- 旧20:30提醒误读旧IC规则（指数超过6500时A0），当前组合看板为A高位恒2；两边同日同指数却得到2/4手。用户明确要求修复后，此任务统一读取`ic_mo_strategy.close`，不回退`ic_strategy.days`，不修改任一引擎、历史或真实持仓
+- 沿用原20:30–21:30、官方交易日、日推进与每日去重。旧基线或rule_version变化只在正式Pages字节一致后静默建立新基线，完整旧记录保存baseline_migrations；旧notified_day/warned_day不删除、不重复当日通知
+- 六观察字段映射a/b/c/d、b==2、sum(ic_target.values())；模型model不是最终仓位，风控后数量与ic_lots交叉核验。所有日期/close模式/当前版本/末条signal_history/参考与生成时刻齐全才比较。首次/无变化/未更新不通知，最终校验错误每日一次，不用旧源代替
+- 提醒只解释当前组合结果；相对真实`holdings.positions`写差额，模拟state/simulation不作真实账户。后台15%风控不因旧提醒12%元数据被更改。当前组合的计算与写入仍唯一由`ic-mo-signal.yml`负责，本提醒不dispatch、不采数、不重算
+- 只修改既有提醒query，不新增任务、不改时间/标题/enable；14:44换仓与一日两算保持独立。来源为当前组合JSON/真实holdings，触发链接为正式`dashboard.html#futures-preview.html`；迁移当天不再补发交易建议。

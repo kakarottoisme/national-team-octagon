@@ -4,6 +4,8 @@ import argparse
 import datetime as dt
 import fcntl
 import json
+import hashlib
+import urllib.request
 from pathlib import Path
 import re
 import subprocess
@@ -15,7 +17,10 @@ ROOT = Path(__file__).resolve().parent
 REPO = 'kakarottoisme/national-team-octagon'
 REPO_URL = 'https://github.com/' + REPO
 LIVE_SOURCE = REPO_URL + '/blob/main/data/live.json'
-SIGNAL_SOURCE = REPO_URL + '/blob/main/data/ic_strategy.json'
+SIGNAL_SOURCE = REPO_URL + '/blob/main/data/ic_mo_strategy.json'
+SIGNAL_FILE = 'ic_mo_strategy.json'
+SIGNAL_URL = 'https://kakarottoisme.github.io/national-team-octagon/data/' + SIGNAL_FILE
+SIGNAL_MODEL = 'ic-mo-model-1'
 HOLDINGS_SOURCE = REPO_URL + '/blob/main/data/holdings.json'
 ACTIVE_STATUSES = ('queued', 'in_progress', 'waiting', 'pending', 'requested')
 SIGNAL_FIELDS = ('leg_a', 'leg_b', 'b_open', 'leg_c', 'leg_d', 'total')
@@ -178,6 +183,76 @@ def signal_snapshot(raw, now):
     return {'date': raw['latest'], 'values': values, 'sum_text': text}
 
 
+def combination_snapshot(raw, now):
+    """Read the same close snapshot as the panel; never calculate a strategy."""
+    if raw.get('schema') != SIGNAL_MODEL:
+        raise ValueError('当前组合信号结构无效，未回退旧IC策略')
+    day = dt.date.fromisoformat(raw['latest'])
+    if day > now.date() or not is_trading_day(day):
+        raise ValueError('组合信号交易日无效')
+    if day != now.date():
+        return None
+    row = raw['close']
+    version = raw['rule_version']
+    if not version or row.get('rule_version') != version or raw.get('policy', {}).get('version') != version:
+        raise ValueError('组合收盘信号与当前策略版本不一致')
+    if row.get('phase') != 'close' or any(row.get(k) != raw['latest'] for k in ('date', 'signal_date', 'valid_for')) or row['snapshot'].get('date') != raw['latest']:
+        raise ValueError('组合收盘信号日期或模式不一致')
+    reference = dt.datetime.fromisoformat(row['reference_time'])
+    published = dt.datetime.fromisoformat(row['published_at'])
+    if reference.tzinfo is None or published.tzinfo is None or row['snapshot'].get('asof') != row['reference_time'] or reference.astimezone(TZ).date() != day or reference > published or published > now + dt.timedelta(seconds=30):
+        raise ValueError('组合信号参考时间或生成时间无效')
+    history = raw.get('signal_history', [])
+    if not history or any(history[-1].get(k) != row.get(k) for k in ('date', 'signal_date', 'rule_version', 'a', 'b', 'c', 'd', 'model', 'ic_lots', 'ic_target')):
+        raise ValueError('组合收盘信号与末条已发布信号不一致')
+    config = raw['config']
+    if config.get('maxlots') != 10 or config.get('d_max') != 4 or config.get('futures_margin') != .15:
+        raise ValueError('组合风控元数据无效，未修改既有风控')
+    values = {name: row[key] for name, key in (('leg_a','a'), ('leg_b','b'), ('leg_c','c'), ('leg_d','d'))}
+    for key, low, high in (('leg_a',0,10), ('leg_b',0,2), ('leg_c',-10,10), ('leg_d',0,4)):
+        integer(values[key], key, low, high)
+    if values['leg_b'] not in (0,2):
+        raise ValueError('组合B腿无效')
+    values['b_open'] = values['leg_b'] == 2
+    model = integer(row['model'], 'model', 0, 10)
+    if model != min(10, max(0, row['a'] + row['b'] + row['c'])) + row['d']:
+        raise ValueError('组合ABCD与模型手数不一致')
+    targets = row['ic_target']
+    if not isinstance(targets, dict) or len(targets) > 1:
+        raise ValueError('组合最终IC目标无效')
+    for code, lots in targets.items():
+        if not re.fullmatch(r'IC\d{4}', code):
+            raise ValueError('组合目标合约无效')
+        integer(lots, 'ic_target', 0, 10)
+    total = sum(targets.values())
+    if total != integer(row['ic_lots'], 'ic_lots', 0, 10) or total > model:
+        raise ValueError('组合最终目标与看板手数不一致')
+    values['total'] = total
+    text = f"A{row['a']} + B{row['b']} {'−' if row['c'] < 0 else '+'} C{abs(row['c'])} + D{row['d']}"
+    if row['a'] + row['b'] + row['c'] + row['d'] == model:
+        text += f' = {model}'
+    else:
+        text += f'；模型 {model} 手（底仓按既有上限约束）'
+    if total != model:
+        text += f"；最终IC目标 {total} 手（{'、'.join(row.get('risk_reason', [])) or '已发布资金或执行约束'}）"
+    return {'date': raw['latest'], 'values': values, 'sum_text': text,
+            'source_model': SIGNAL_MODEL, 'rule_version': version,
+            'reference_time': row['reference_time'], 'published_at': row['published_at']}
+
+
+def verify_signal_publication():
+    expected = (ROOT / 'data' / SIGNAL_FILE).read_bytes()
+    request = urllib.request.Request(SIGNAL_URL, headers={'Cache-Control': 'no-cache'})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            actual = response.read()
+    except Exception:
+        raise ValueError('组合信号线上发布未确认，未发送交易建议') from None
+    if actual != expected:
+        raise ValueError('组合信号与正式Pages字节不一致，未发送交易建议')
+    return hashlib.sha256(expected).hexdigest()
+
+
 def position_text(holdings, total):
     positions = holdings['positions']
     if len(positions) != 1:
@@ -197,17 +272,21 @@ def ic_signal(now, state, persist):
     if not allowed('ic-signal', now) or not is_trading_day(now.date()):
         return {'notify': False, 'reason': '不在交易检查窗口'}
     today = now.date().isoformat()
-    if state.get('notified_day') == today or state.get('warned_day') == today:
-        return {'notify': False, 'reason': '当日已提醒'}
-    current = signal_snapshot(load('ic_strategy.json'), now)
+    current = combination_snapshot(load(SIGNAL_FILE), now)
     if current is None:
         return {'notify': False, 'reason': '文件未推进至当日信号'}
     previous = state.get('last_notified')
-    if previous is None:
+    migrate = previous is None or previous.get('source_model') != SIGNAL_MODEL or previous.get('rule_version') != current['rule_version']
+    if migrate:
+        current['sha256'] = verify_signal_publication()
+        if previous is not None:
+            state.setdefault('baseline_migrations', []).append({'at': now.isoformat(), 'previous': previous, 'current': current})
         state['last_notified'] = current
         state['last_seen_day'] = current['date']
         persist(state)
-        return {'notify': False, 'reason': '首次建立基线'}
+        return {'notify': False, 'reason': '首次建立基线' if previous is None else '信号源或版本迁移，仅建立当前看板基线'}
+    if state.get('notified_day') == today or state.get('warned_day') == today:
+        return {'notify': False, 'reason': '当日已提醒'}
     if current['date'] <= state.get('last_seen_day', previous['date']):
         return {'notify': False, 'reason': '信号日未推进'}
     if state.get('notified_day') == now.date().isoformat():
@@ -217,6 +296,7 @@ def ic_signal(now, state, persist):
         state['last_seen_day'] = current['date']
         persist(state)
         return {'notify': False, 'reason': '信号无变化'}
+    current['sha256'] = verify_signal_publication()
     position = position_text(load('holdings.json'), current['values']['total'])
     labels = {'leg_a': '网格A', 'leg_b': '趋势B', 'b_open': '趋势开关', 'leg_c': '贴水C', 'leg_d': '盈利加仓D', 'total': '总手数'}
     def value(key, snapshot):
@@ -227,7 +307,7 @@ def ic_signal(now, state, persist):
     state['notified_day'] = now.date().isoformat()
     persist(state)
     return {'notify': True, 'message': f"IC信号变化｜{current['date']}｜{current['sum_text']}。{position}。变化：{reason}。",
-            'link': 'https://kakarottoisme.github.io/national-team-octagon/futures-preview.html',
+            'link': 'https://kakarottoisme.github.io/national-team-octagon/dashboard.html#futures-preview.html',
             'sources': [SIGNAL_SOURCE, HOLDINGS_SOURCE]}
 
 
