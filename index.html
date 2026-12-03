@@ -203,7 +203,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .ui-page[data-ui-view="funds"] .overview-group>.kpis>.kpi{min-height:0;height:auto}
 .ui-page[data-ui-view="funds"] .overview-group>.kpis .ft{min-height:0}
 .ui-page[data-ui-view="funds"] .overview-group>.kpis .vl{height:auto;min-height:32px}
-.ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t{box-sizing:border-box;grid-template-rows:22px 22px minmax(22px,auto);min-height:0;gap:2px 8px}
+.ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t{box-sizing:border-box;grid-template-rows:22px auto minmax(22px,auto);min-height:0;gap:2px 8px}
 .ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t .pc{grid-row:1}
 .ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t .m1{font-size:13px;line-height:22px}
 .ui-page[data-ui-view="funds"] .t .es,.ui-page[data-ui-view="funds"] .t .m1{margin-top:0}
@@ -416,8 +416,8 @@ function renderMarketStatus(now=bj()){
 async function j(u){return readJSON(u)}
 async function loadLive(){LIVE=await j("./data/live.json?t="+Date.now());if(LIVE.group_version!=='etf-groups-v1')throw new Error('分组合计快照尚未更新');LIVE.src="站点";return LIVE}
 /* ===== 同时点对齐：当日到此刻的累计成交额 ÷ (20日均额 × 该时点历史平均进度) ===== */
-let BASE=null,HIST_OVERVIEW={},HIST_MINUTES=null;
-async function loadHistoricalOverview(){try{const doc=await readJSON('data/historical_overview.json?t='+Date.now());HIST_OVERVIEW=doc.schema==='historical-overview-1'?(doc.days||{}):{}}catch(e){HIST_OVERVIEW={}}}
+let BASE=null,HIST_OVERVIEW={},HIST_MINUTES=null,HIST_TURNOVER=null;
+async function loadHistoricalOverview(){await Promise.all([readJSON('data/historical_overview.json?t='+Date.now()).then(doc=>{HIST_OVERVIEW=doc.schema==='historical-overview-1'?(doc.days||{}):{}}).catch(()=>{HIST_OVERVIEW={}}),HIST_TURNOVER?Promise.resolve():readJSON('preview-data/turnover-history.json').then(doc=>{if(doc.group_version==='etf-groups-v1')HIST_TURNOVER=doc}).catch(()=>{})])}
 function historicalKpi(cur){
  const saved=HIST_OVERVIEW[cur]||{},packet=HIST_MINUTES&&String(HIST_MINUTES.date).replace(/-/g,'')===cur.replace(/-/g,'')?HIST_MINUTES:null;
  const nets=E.map(e=>uiNumber(packet?.etfs?.[e[1]]?.net_buy)).filter(v=>v!=null);
@@ -446,7 +446,21 @@ function coverageRatio(a){
  const ratio=total>0?+(est/total*100).toFixed(1):null;
  return{est:+est.toFixed(3),total:+total.toFixed(3),ratio,n:valid.length,bad,incomplete:bad>0};
 }
-function head(n,est,pct,ratio,coverage,tm,interval=1){const cov=interval===5?'5分钟数据':('大额分钟占比 '+(coverage&&coverage.ratio!=null?coverage.ratio+'%':'—'));const tip='大额分钟成交额 = 单分钟成交额>1亿的合计'+(coverage?' · 截至 '+coverage.lastT+' · 有效'+coverage.n+'分钟':'')+(tm?' · 同时点基准 '+tm.avg.toFixed(1)+'亿 × 已走完 '+tm.prog+'%':'');return '<span class="nm">'+n+'</span>'+(pct!=null?'<span class="pc">'+(pct>=0?'+':'')+pct.toFixed(2)+'%</span>':'')+'<div class="es"><span class="k">大额</span><span class="v">'+(est!=null?(+est).toFixed(2):'—')+'</span><span class="u">亿</span></div>'+'<div class="m1" title="'+tip+'">'+cov+(tm?' · 同时点 <b style="color:var(--ink-2)">'+tm.x.toFixed(2)+'×</b>':'')+'</div>'}
+function historicalSameTime(code,m){
+ const date=String(m.date||'').replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3'),tick=String(m.t?.at(-1)||'').replace(/\D/g,'');
+ const group=HIST_TURNOVER?.codes?.[code],members=E.find(e=>e[1]===code)?.[2];
+ if(tick!=='1500'||!group||JSON.stringify(group.members)!==JSON.stringify(members))return null;
+ const rows=group.days||[],prior=rows.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r[0])&&r[0]<date).slice(-20),current=uiNumber(rows.find(r=>r[0]===date)?.[1]);
+ if(prior.length!==20||current==null||current<0||!prior.every(r=>uiNumber(r[1])>0)||new Set(prior.map(r=>r[0])).size!==20)return null;
+ const den=prior.reduce((sum,r)=>sum+uiNumber(r[1]),0)/20;
+ return {x:current/den,den,avg:den,prog:100,n:20};
+}
+/* One header geometry for live, saved 1m and recovered 5m dates. */
+function head(n,est,pct,ratio,coverage,tm,interval=1,total=null){
+ const isFive=interval===5,cov=isFive?'5分钟存档':('大额分钟占比 '+(coverage&&coverage.ratio!=null?coverage.ratio+'%':'—'));
+ const value=isFive?uiNumber(total):uiNumber(est),label=isFive?'成交额':'大额',tip=isFive?'5分钟存档 · 不计算1分钟大额':('大额分钟成交额 = 单分钟成交额>1亿的合计'+(coverage?' · 截至 '+coverage.lastT+' · 有效'+coverage.n+'分钟':''));
+ return '<span class="nm">'+n+'</span>'+(pct!=null?'<span class="pc">'+(pct>=0?'+':'')+pct.toFixed(2)+'%</span>':'')+'<div class="es"><span class="k">'+label+'</span><span class="v">'+(value!=null?value.toFixed(2):'—')+'</span><span class="u">亿</span></div>'+'<div class="m1" title="'+tip+'">'+cov+' · 同时点 <b style="color:var(--ink-2)">'+(tm?tm.x.toFixed(2)+'×':'—')+'</b></div>'
+}
 /* ===== Shared ETF percentage axis: prices never enter this scale ===== */
 function etfPercentSeries(m){
  const prices=Array.isArray(m?.p)?m.p:[];
@@ -471,8 +485,8 @@ function drawEtf(i,m,summaryValue=null){const [n,code]=E[i];if(!m||!Array.isArra
  cr.incomplete=cr.incomplete||(t.length!==a.length);
  const est=uiNumber(summaryValue),e12=ema(p,12),e26=ema(p,26),dif=p.map((v,k)=>e12[k]-e26[k]),dea=ema(dif,9),mac=dif.map((v,k)=>2*(v-dea[k]));
  const last=pct.length?pct[pct.length-1]:null;
- const tm=view==='live'?sameTime(code,(m.amt!=null?m.amt:cr.total),t.length?t[t.length-1]:null):null;
- document.getElementById("t"+i).innerHTML=head(n,est,last,(m.interval_minutes||1)===1?cr.ratio:null,(m.interval_minutes||1)===1?cr:null,tm,m.interval_minutes||1);
+ const tm=view==='live'?sameTime(code,(m.amt!=null?m.amt:cr.total),t.length?t[t.length-1]:null):historicalSameTime(code,m);
+ document.getElementById("t"+i).innerHTML=head(n,est,last,(m.interval_minutes||1)===1?cr.ratio:null,(m.interval_minutes||1)===1?cr:null,tm,m.interval_minutes||1,m.total_amt_yi??m.amt??cr.total);
  const ax=k=>({type:"category",data:t,min:0,max:t.length-1,gridIndex:k,axisLabel:{show:k==2,showMinLabel:true,showMaxLabel:true,alignMinLabel:'left',alignMaxLabel:'right',fontSize:10,color:V.axis,margin:6,hideOverlap:true},axisTick:{show:false},axisLine:{show:k==2,lineStyle:{color:V.base}}});
  const ya=(k,extra)=>Object.assign({gridIndex:k,splitNumber:2,splitLine:{show:false},axisLabel:{fontSize:10,color:V.axis},axisLine:{show:false},axisTick:{show:false}},extra);
  if(!charts[i]){document.getElementById("n"+i).style.display="flex";document.getElementById("n"+i).textContent="图表组件未加载";return est}
@@ -651,7 +665,7 @@ async function refresh(){
    const h=H[d]||{};fillSel();sel.value=d;
    if(view!==requestView)return;
    HIST_MINUTES=m;
-   E.forEach((e,i)=>{const x=m?.etfs?.[e[1]];x?drawEtf(i,{...x,date:m.date||d,index_minutes:m.index_minutes},h[e[0]]):noMin(i,h[e[0]])});
+   E.forEach((e,i)=>{const x=m?.etfs?.[e[1]];x?drawEtf(i,{...x,date:m.date||d,index_minutes:m.index_minutes,total_amt_yi:h['各组成交额']?.[e[0]]},h[e[0]]):noMin(i,h[e[0]])});
    bn.style.display=!m?'block':'none';bn.textContent=d+'：分时未存档';
    drawSum();table(d);chartStatusSnapshot={view:d};renderMarketStatus();
   }
