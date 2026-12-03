@@ -62,10 +62,10 @@ class DirectionTests(unittest.TestCase):
     self.assertEqual(git.call_args_list[0].args,('add','--','data/market_direction.json'))
  def test_selected_overview_footnotes_removed_from_display_only(self):
   s=(ROOT/'index.html').read_text()
-  self.assertIn(':is(#k1f,#kCf,#marketAmountInfo,#marketNetInfo){display:none}',s)
+  self.assertIn(':is(#k1f,#kCf,#kBf,#marketAmountInfo,#marketNetInfo,#marketRatioInfo){display:none}',s)
+  self.assertIn('.overview-group>.kpis>.kpi{min-height:0;height:auto}',s)
   self.assertIn('id="kBf"',s);self.assertIn('id="marketRatioInfo"',s)
-  self.assertIn('近20日 · 同时点',s)
-  self.assertIn("'index.html':'overview-clean-20261203'",(ROOT/'dashboard.html').read_text())
+  self.assertIn("'index.html':'overview-compact-20261203'",(ROOT/'dashboard.html').read_text())
  def test_frontend_history_not_borrow_latest_and_approximation_label(self):
   s=(ROOT/'index.html').read_text();code=s[s.index('function drawDirection('):s.index('function marketSelection(')]
   js="const assert=require('assert'),els={},document={getElementById:k=>els[k]||(els[k]={})};let view='live',directionLoadFailed=false;const uiNumber=v=>v==null?null:+v;const DIRECTION={latest:'2026-12-03',days:{'2026-12-03':{estimated_net_yi:-511.94,complete:true,reference_time:'2026-12-03T15:00:00+08:00',covered:5582,expected:5582}}};"

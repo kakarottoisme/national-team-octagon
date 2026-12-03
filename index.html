@@ -200,7 +200,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 /* Initial loading reserves the same geometry; subsequent refreshes keep visible data. */
 .ui-page[data-ui-view="funds"] #rb{min-width:98px}
 .ui-page[data-ui-view="funds"] #ds{width:220px;max-width:100%}
-.ui-page[data-ui-view="funds"] .overview-group>.kpis>.kpi{min-height:0}
+.ui-page[data-ui-view="funds"] .overview-group>.kpis>.kpi{min-height:0;height:auto}
 .ui-page[data-ui-view="funds"] .overview-group>.kpis .ft{min-height:0}
 .ui-page[data-ui-view="funds"] .overview-group>.kpis .vl{height:auto;min-height:32px}
 .ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t{box-sizing:border-box;grid-template-rows:22px 22px minmax(22px,auto);min-height:0;gap:2px 8px}
@@ -220,7 +220,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .chart-hover-narrow .chart-hover-row{flex-direction:column;align-items:flex-start;gap:0;line-height:20px;padding-bottom:5px}.chart-hover-narrow .chart-hover-row:last-child{padding-bottom:0}
 
 /* User-selected overview footnotes are not part of the main readout. */
-.ui-page[data-ui-view="funds"] :is(#k1f,#kCf,#marketAmountInfo,#marketNetInfo){display:none}
+.ui-page[data-ui-view="funds"] :is(#k1f,#kCf,#kBf,#marketAmountInfo,#marketNetInfo,#marketRatioInfo){display:none}
 /* 2026-12-03 authorized observation layout; all other views unchanged. */
 .ui-page[data-ui-view="funds"] .overview-columns,.ui-page[data-ui-view="funds"] .market-chart-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .ui-page[data-ui-view="funds"] .overview-group{min-width:0}
