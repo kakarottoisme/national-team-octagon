@@ -8,8 +8,8 @@ from backend_io import write_json_atomic
 from market_calendar import TZ,is_trading_day
 ROOT=Path(__file__).resolve().parent;REPO='kakarottoisme/national-team-octagon';SITE='https://kakarottoisme.github.io/national-team-octagon/'
 MODULES={
- 'live':('live.yml',['data/live.json','data/market_turnover.json']),
- 'market':(None,['data/market_turnover.json']),
+ 'live':('live.yml',['data/live.json','data/market_turnover.json','data/market_direction.json']),
+ 'market':(None,['data/market_turnover.json','data/market_direction.json']),
  'futures':('preview-data.yml',[f'preview-data/official/futures/{p}.json' for p in ['IH','IF','IC','IM']]),
  'ic':('ic-strategy.yml',['data/ic_strategy.json']),
  'cycle':('market-cycle.yml',['data/market_cycle.json']),
@@ -72,12 +72,26 @@ def assess(name,target,now,reader=read):
    tick=row['t'][-1];minute=now.replace(hour=int(tick[:2]),minute=int(tick[2:]),second=0,microsecond=0)
    if not -120<=(now-minute).total_seconds()<=660:raise ValueError('market minute stale')
   except (ValueError,KeyError):problems.append('all-A market minute/date invalid or stale')
+  from market_direction import validate as validate_direction
+  direction=docs['data/market_direction.json']
+  try:
+   validate_direction(direction);r=direction.get('days',{}).get(target)
+   if not r or not r['complete']:raise ValueError('direction incomplete')
+   stamp=dt.datetime.fromisoformat(r['collected_at'])
+   if (now-stamp).total_seconds()>660:raise ValueError('direction stale')
+  except (ValueError,KeyError):problems.append('all-A direction estimate incomplete/stale')
  elif name=='market':
   from market_turnover import validate
   try:
    validate(d)
    if not d.get('minutes',{}).get(target,{}).get('complete') or target not in d.get('daily',{}):problems.append('all-A closed minute/daily snapshot missing')
   except ValueError:problems.append('all-A data invalid')
+  from market_direction import validate as validate_direction
+  direction=docs['data/market_direction.json']
+  try:
+   validate_direction(direction)
+   if not direction.get('days',{}).get(target,{}).get('complete'):problems.append('direction closed estimate missing/incomplete')
+  except ValueError:problems.append('direction data invalid')
  elif name=='futures':
   from futures_close_update import member_missing_days,verify_members_date
   if member_missing_days(ROOT,dt.date.fromisoformat(target)):problems.append('futures recent trading-day gap')

@@ -111,7 +111,7 @@ def collect_candidate():
         return json.loads(target.read_text(encoding='utf-8'))
 
 
-def publish_once(clock=None, collect=None, market_collect=None):
+def publish_once(clock=None, collect=None, market_collect=None, direction_collect=None):
     clock = clock or (lambda: dt.datetime.now(TZ))
     injected = collect is not None
     collect = collect or collect_candidate
@@ -124,8 +124,14 @@ def publish_once(clock=None, collect=None, market_collect=None):
         from market_turnover import candidate
         market_collect = lambda: candidate(ROOT, now=clock())
     market_before = market_path.read_bytes() if market_collect and market_path.exists() else None
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    direction_path = ROOT / 'data' / 'market_direction.json'
+    if direction_collect is None and not injected and direction_path.exists():
+        from market_direction import candidate as direction_candidate
+        direction_collect = lambda: direction_candidate(ROOT, now=clock())
+    direction_before = direction_path.read_bytes() if direction_collect and direction_path.exists() else None
+    with ThreadPoolExecutor(max_workers=3) as pool:
         etf_job = pool.submit(collect)
+        direction_job = pool.submit(direction_collect) if direction_collect else None
         market_job = pool.submit(market_collect) if market_collect else None
         etf_error = None
         try: payload = validate_payload(etf_job.result(), clock())
@@ -136,12 +142,20 @@ def publish_once(clock=None, collect=None, market_collect=None):
                 from market_turnover import validate
                 market = validate(market_job.result())
             except Exception: pass  # Keep prior market file; ETF publication remains independent.
+        direction = None
+        if direction_job:
+            try:
+                from market_direction import validate as validate_direction
+                direction = validate_direction(direction_job.result())
+            except Exception: pass
     if not in_live_session(clock()):
         return 'collection completed outside session; candidate discarded'
     # Re-read main after collection: other tasks may have committed while HTTP ran.
     sync_main()
     if market_before is not None and market_path.read_bytes() != market_before:
         raise PublishError('concurrent market snapshot changed; discard candidate without overwrite')
+    if direction_before is not None and direction_path.read_bytes() != direction_before:
+        raise PublishError('concurrent direction estimate changed; candidate discarded')
     target = ROOT / 'data' / 'live.json'
     old = json.loads(target.read_text(encoding='utf-8'))
     paths = []
@@ -151,6 +165,9 @@ def publish_once(clock=None, collect=None, market_collect=None):
     if market is not None and (market_before is None or market != json.loads(market_before)):
         write_json_atomic(market_path, market, ensure_ascii=False, separators=(',', ':'))
         paths.append('data/market_turnover.json')
+    if direction is not None and (direction_before is None or direction != json.loads(direction_before)):
+        write_json_atomic(direction_path, direction, ensure_ascii=False, separators=(',', ':'))
+        paths.append('data/market_direction.json')
     if not paths:
         if etf_error: raise etf_error
         return 'no meaningful change'
@@ -160,7 +177,7 @@ def publish_once(clock=None, collect=None, market_collect=None):
     for attempt in range(3):
         try:
             git('push', 'origin', 'HEAD:main')
-            if market_job is not None:
+            if market_job is not None or direction_job is not None:
                 try:
                     from futures_pages_sync import main as verify_pages
                     verify_pages(paths + ['--timeout','120'])

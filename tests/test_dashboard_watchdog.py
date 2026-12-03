@@ -57,7 +57,7 @@ class WatchdogTests(unittest.TestCase):
   with patch.object(w,'due',return_value={'ic':'2026-11-27'}),patch.object(w,'assess',return_value=[]):w.inspect('intraday',state,lambda _:None)
   self.assertNotIn('ic',state['unresolved'])
  def test_market_read_is_part_of_same_live_watchdog(self):
-  self.assertEqual(w.MODULES['live'],('live.yml',['data/live.json','data/market_turnover.json']))
+  self.assertEqual(w.MODULES['live'],('live.yml',['data/live.json','data/market_turnover.json','data/market_direction.json']))
   self.assertIn('market',w.due('daily',self.now(0,40,28)))
  def test_daily_skips_weekend_and_unknown_calendar(self):
   self.assertEqual(w.due('daily',dt.datetime(2026,11,30,0,40,tzinfo=w.TZ)),{})

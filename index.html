@@ -266,7 +266,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
   <h3 id="marketOverviewTitle">大盘分时数据</h3>
   <div class="kpis">
    <div class="kpi"><div class="lb">分时成交额</div><div class="vl" id="marketAmount">—</div><div class="ft" id="marketAmountInfo">沪深京全A股 · 累计成交额</div></div>
-   <div class="kpi"><div class="lb">主动净买入</div><div class="vl" id="marketNet">未接入</div><div class="ft">全A股主动买卖方向数据未接入</div></div>
+   <div class="kpi"><div class="lb">主动净买入（估算）</div><div class="vl" id="marketNet">—</div><div class="ft" id="marketNetInfo">沪深京A股 · 方向估算</div></div>
    <div class="kpi"><div class="lb">同时点倍数</div><div class="vl" id="marketRatio">—</div><div class="ft" id="marketRatioInfo">近20日 · 同时点</div></div>
   </div>
  </section>
@@ -297,7 +297,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
    <button class="ui-close" type="button" id="guideClose" aria-label="关闭" onclick="closeGuide()">&#215;</button></div>
   <div class="ui-modal-body">
    <h4>国家队分时数据</h4><p>本页“国家队”是既有七组宽基ETF观察名单的简称，不代表已确认的国家队实际买卖。大额分钟成交额、主动净买入与同时点倍数仍沿用原七组口径；不与全A大盘数据混算。</p>
-   <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今日与前一交易日同刻对照，日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动买卖方向及同花顺全天预测算法尚未取得，不用主力净流入代替、不自行预测冒充同花顺。</p>
+   <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今日与前一交易日同刻对照，日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动净买入是沪深京A股逐股内外盘比例乘该股累计成交额后求和的估算，非逐笔主动买卖金额；新浪hs_a完整股票清单，腾讯每股内外盘/成交额，同日与时点校验，不把不同股价的股数直接汇总。清单未验证为883957专属成分，金额与883957只做范围核对，不缩放估算。不完整刷新不覆盖已有完整估算，部分值不放大成全市场；历史从接入日起存档。每股输入、覆盖、原始时间保留后台，同花顺全天预测仍未接入。</p>
    <div class="msteps">
     <div class="mstep"><i>1</i><b>大额分钟成交额</b> —— 单分钟成交额超过 1 亿的分钟，合计成交了多少。</div>
     <div class="mstep"><i>2</i><b>主动净买入（推算）</b> —— 方向：主动买更猛还是主动卖更猛，只是方向线索。买方主动接受卖方报价减去卖方主动接受买方报价，非资金净流入。</div>
@@ -589,10 +589,18 @@ async function loadHist(){
  try{return await historyInFlight}finally{historyInFlight=null}
 }
 
-let MARKET=null,marketLoadFailed=false,marketRenderKey=null;
+let MARKET=null,DIRECTION=null,marketLoadFailed=false,directionLoadFailed=false,marketRenderKey=null;
 const marketCharts=[window.echarts?echarts.init(document.getElementById('marketIntradayChart')):null,window.echarts?echarts.init(document.getElementById('marketDailyChart')):null];
 addEventListener('resize',()=>marketCharts.forEach(c=>c&&c.resize()));
 async function loadMarket(){try{const d=await j('./data/market_turnover.json?t='+Date.now());if(d.schema!=='ths-all-a-turnover-1'||d.code!=='883957')throw Error('market universe mismatch');MARKET=d;marketLoadFailed=false}catch(e){marketLoadFailed=true}}
+async function loadDirection(){try{const d=await j('./data/market_direction.json?t='+Date.now());if(d.schema!=='all-a-direction-estimate-1')throw Error('direction version mismatch');DIRECTION=d;directionLoadFailed=false}catch(e){directionLoadFailed=true}}
+function drawDirection(date){
+ const day=view==='live'?DIRECTION?.latest:date,r=DIRECTION?.days?.[day],net=uiNumber(r?.estimated_net_yi),el=document.getElementById('marketNet'),info=document.getElementById('marketNetInfo');
+ el.innerHTML=net==null?'暂无数据':(net>=0?'+':'')+net.toLocaleString('en-US',{maximumFractionDigits:1,minimumFractionDigits:1})+'<small>亿</small>';
+ const time=String(r?.reference_time||'').slice(11,16);
+ info.textContent=r?(day+' · '+(r.phase==='close'?'收盘估算':time)+(r.complete?'':' · 仅已采集部分')+(directionLoadFailed?' · 本次未更新':'')):'尚无该日估算';
+ el.title=r?'覆盖 '+r.covered+'/'+r.expected+' 只 · 逐股内外盘比例估算，不是逐笔主动成交金额':'';
+}
 function marketSelection(date){
  const d=MARKET,day=view==='live'?d?.latest:date,row=d?.minutes?.[day],daily=d?.daily?.[day],days=Object.keys(d?.daily||{}).sort(),previous=days.filter(x=>x<day).at(-1),prior=d?.minutes?.[previous];
  const tick=row?.five_t?.at(-1),history=days.filter(x=>x<day).slice(-20),values=history.map(x=>{const r=d?.minutes?.[x],i=r?.five_t?.indexOf(tick);return r?.complete&&i>=0?uiNumber(r.five_cumulative_yi[i]):null});
@@ -618,7 +626,7 @@ function drawMarket(date){
 let refreshQueued=false;
 async function refresh(){
  if(busy){refreshQueued=true;return}
- busy=true;const marketRead=loadMarket(),requestView=view,rb=document.getElementById('rb'),st=document.getElementById('st'),bn=document.getElementById('banner');rb.disabled=true;rb.textContent='刷新中…';document.getElementById('dashboard').setAttribute('aria-busy','true');
+ busy=true;const marketRead=loadMarket(),directionRead=loadDirection(),requestView=view,rb=document.getElementById('rb'),st=document.getElementById('st'),bn=document.getElementById('banner');rb.disabled=true;rb.textContent='刷新中…';document.getElementById('dashboard').setAttribute('aria-busy','true');
  try{
   if(requestView==='live'){
    await Promise.all([loadHist(),loadBaseline(),loadLive()]);let rows=[];try{rows=await sseRows()}catch(e){rows=Object.keys(H).sort().map(d=>[d,0,H[d]['上证收盘']])}
@@ -646,7 +654,7 @@ async function refresh(){
    drawSum();table(d);chartStatusSnapshot={view:d};renderMarketStatus();
   }
  }catch(e){if(chartStatusSnapshot){chartStatusSnapshot.failed=true;renderMarketStatus()}else st.textContent=marketState()+' · 图表加载失败';pageNotice('本次读取失败。日期选择将回到上次已显示日期，点击刷新重试。');sel.value=displayedView||'live';view=sel.value}
- finally{await marketRead;if(requestView===view)drawMarket(view==='live'?TODAY:view);document.getElementById('dashboard').classList.remove('funds-loading');if(requestView===view)displayedView=view;busy=false;rb.disabled=false;rb.textContent='刷新';document.getElementById('dashboard').setAttribute('aria-busy','false');if(refreshQueued){refreshQueued=false;refresh()}}
+ finally{await Promise.all([marketRead,directionRead]);if(requestView===view){drawMarket(view==='live'?TODAY:view);drawDirection(view==='live'?TODAY:view);}document.getElementById('dashboard').classList.remove('funds-loading');if(requestView===view)displayedView=view;busy=false;rb.disabled=false;rb.textContent='刷新';document.getElementById('dashboard').setAttribute('aria-busy','false');if(refreshQueued){refreshQueued=false;refresh()}}
 }
 let displayedView='live';
 function onSel(){view=sel.value;const u=new URL(location.href);u.searchParams.set('date',view);history.replaceState(null,'',u);refresh()}
