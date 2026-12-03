@@ -5,7 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ('index.html', 'margin.html', 'futures-preview.html', 'risk-preview.html', 'market-cycle.html')
-VERSION = 'inline-top-nav-20261203'
+VERSION = 'brand-nav-state-20261203'
 
 
 class TopNavigationTests(unittest.TestCase):
@@ -29,7 +29,7 @@ class TopNavigationTests(unittest.TestCase):
 
     def test_compact_geometry_and_scroll(self):
         css = (ROOT / 'dashboard-shell.css').read_text()
-        self.assertIn('grid-template-columns:var(--shell-icon) minmax(0,1fr) auto', css)
+        self.assertIn('grid-template-columns:max-content minmax(0,1fr) auto', css)
         self.assertIn('--shell-head-h:68px', css)
         self.assertNotIn('--shell-head-h:120px', css)
         self.assertNotIn('height:54px', css)
@@ -38,6 +38,19 @@ class TopNavigationTests(unittest.TestCase):
         self.assertIn('overflow-x:auto;scrollbar-width:none', css)
         self.assertIn('min-width:84px;height:44px', css)
         self.assertIn('clip-path:inset(50%)', css)
+
+    def test_brand_and_unified_tab_feedback(self):
+        css = (ROOT / 'dashboard-shell.css').read_text()
+        script = (ROOT / 'dashboard-tabs.js').read_text()
+        self.assertIn("name.textContent='捞金自由看板'", script)
+        self.assertIn("!brand.querySelector('.brand-name')", script)
+        self.assertIn("brand.querySelector('.mark').after(name)", script)
+        self.assertIn('.brand-name{font-size:14px;line-height:20px;font-weight:600', css)
+        self.assertIn('.brand-name{font-size:12px;line-height:16px}', css)
+        self.assertIn('.ui-page .top .view-tab:is(:hover,[aria-current="page"]){background:#f4f6f9', css)
+        self.assertIn('outline-offset:-3px', css)
+        self.assertIn("const label=i?'刷新':'口径说明'", script)
+        self.assertIn('.shell-guide,#rb){width:44px;min-width:44px', css)
 
     def test_user_authorization_documented(self):
         doc = (ROOT / 'docs/DESIGN.md').read_text()

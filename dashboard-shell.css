@@ -67,7 +67,7 @@
 .ui-page header.top{background:var(--card);border-bottom:1px solid var(--line)}
 .ui-page .top .shell-head{
  display:grid;
- grid-template-columns:var(--shell-icon) minmax(0,1fr) auto;
+ grid-template-columns:max-content minmax(0,1fr) auto;
  align-items:center;
  gap:12px;
  min-height:var(--shell-head-h);
@@ -75,7 +75,8 @@
  box-sizing:border-box;
  padding:12px var(--page-pad-x);
 }
-.ui-page .brand{display:flex;align-items:center;min-height:var(--shell-icon);min-width:0}
+.ui-page .brand{display:flex;align-items:center;gap:10px;min-height:var(--shell-icon);min-width:0}
+.ui-page .brand-name{font-size:14px;line-height:20px;font-weight:600;color:var(--ink);white-space:nowrap}
 .ui-page .mark,.ui-page .mark img,.ui-page .mark svg{display:block;width:var(--shell-icon);height:var(--shell-icon);background:transparent}
 /* The selected Tab is the visible page name; retain h1/scope for assistive readers. */
 .ui-page .brand-copy{position:absolute;width:1px;height:1px;min-height:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -97,7 +98,14 @@
 @media(min-width:700px){.ui-page .view-tab svg{display:block}}
 .ui-page .top .ctl .shell-guide{width:82px}
 .ui-page .top .ctl #rb{width:98px;min-width:98px}
-@media(max-width:699px){.ui-page .top .shell-head{gap:8px}.ui-page .top .ctl button{padding:0 8px;min-width:44px;font-size:12px}.ui-page .top .ctl .shell-guide{width:70px}.ui-page .top .ctl #rb{width:78px;min-width:78px}}
+@media(max-width:699px){
+ .ui-page .top .shell-head{gap:8px;padding-top:8px;padding-bottom:8px;min-height:72px}
+ .ui-page .top .brand{flex-direction:column;gap:2px}
+ .ui-page .brand-name{font-size:12px;line-height:16px}
+ .ui-page .top .ctl :is(.shell-guide,#rb){width:44px;min-width:44px;padding:0;font-size:0}
+ .ui-page .top .ctl .shell-guide::before{content:'ⓘ';font-size:20px;line-height:22px}
+ .ui-page .top .ctl .shell-refresh::before{content:'↻';font-size:22px;line-height:22px}
+}
 
 .ui-page{font-size:var(--type-body);line-height:var(--type-body-lh)}
 .ui-page main.wrap{padding-top:var(--space-after-nav)}
@@ -226,5 +234,7 @@
 /* Read-only third-party tooltip date inline color; no business text mutation. */
 .ui-page div[style*="color: rgb(102, 102, 102)"],.ui-page div[style*="color:#666"]{color:var(--brand-ink)!important}
 
+.ui-page .top .view-tab:is(:hover,[aria-current="page"]){background:#f4f6f9;color:var(--brand-emphasis);font-weight:400;box-shadow:none;text-decoration:none}
+.ui-page .top .view-tab:focus-visible{outline:3px solid var(--brand-blue);outline-offset:-3px}
 /* User correction: emphasis changes text color only; no colored fill, marker, underline or geometry. */
 .ui-page :is(h1,h2,h3,h4,h5,h6) :is(b,strong,span){color:var(--brand-ink);background:transparent;box-shadow:none;text-decoration:none}
