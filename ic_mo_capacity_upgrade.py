@@ -17,19 +17,20 @@ ARCHIVE='data/ic_mo_archive/b30s60-rx-close-history.json'
 BEFORE='data/ic_mo_archive/before-b30s60-rx-upgrade.json'
 DATABASE='data/ic_mo_archive/b30s60-rx-versions.sqlite3'
 
-def replay(snaps,initial):
+def replay(snaps,initial,*,version=VERSION,day_caps=(30,60)):
  state=copy.deepcopy(initial);rows=[]
  for raw in snaps:
   q=copy.deepcopy(raw);q['mo_iv_gate_enabled']=True;before=copy.deepcopy(state)
-  state,tr=engine.step(state,q,q,q['date'],iv_gate=True)
+  state,tr=engine.step(state,q,q,q['date'],iv_gate=True,day_caps=day_caps)
   state['batches']=sim.fifo(before.get('batches',{}),[t|{'phase':'backtest_close','asof':q['asof']} for t in tr['trades']])
   fn=sum(n*q['futures'][k]['close']*200 for k,n in state['futures'].items())
   ov=sum(n*(q['options'][k]['close'] if q['options'][k]['close'] and q['options'][k]['volume'] else q['options'][k]['settle'])*100 for k,n in state['options'].items())
   dn=sum(n*abs(q['options'][k]['delta'])*q['index1000']*100 for k,n in state['options'].items())
-  rows.append({'date':q['date'],'phase':'backtest_close','basis':'official_same_close_proxy','rule_version':VERSION,'equity':state['equity'],'cash':state['cash'],'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options']),'batches':copy.deepcopy(state['batches']),'a':tr['a'],'b':tr['b'],'c':tr['c'],'d':tr['d'],'atm_iv':q['atm_iv'],'margin':tr['margin'],'free':tr['free'],'option_value':ov,'coverage':dn/fn if fn else None,'protection_gap':max(0,fn*.75-dn),'trades':tr['trades'],'risk_reason':tr['risk_reason'],'put':tr['put'],'rolling_exits':copy.deepcopy(state['rolling_exits'])})
+  rows.append({'date':q['date'],'phase':'backtest_close','basis':'official_same_close_proxy','rule_version':version,'equity':state['equity'],'cash':state['cash'],'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options']),'batches':copy.deepcopy(state['batches']),'a':tr['a'],'b':tr['b'],'c':tr['c'],'d':tr['d'],'atm_iv':q['atm_iv'],'margin':tr['margin'],'free':tr['free'],'option_value':ov,'coverage':dn/fn if fn else None,'protection_gap':max(0,fn*.75-dn),'trades':tr['trades'],'risk_reason':tr['risk_reason'],'put':tr['put'],'rolling_exits':copy.deepcopy(state['rolling_exits'])})
  return state,rows
 
-def audit(rows,snaps):
+def audit(rows,snaps,*,day_caps=(30,60)):
+ assert len(rows)==len(snaps)
  cash=4e6;fut={};opts={};prev={};exits=set();batches={};count=0
  for r,q in zip(rows,snaps):
   assert r['date']==q['date'];exits.update(k for k in opts if q['options'][k]['days']<=10)
@@ -52,7 +53,7 @@ def audit(rows,snaps):
      if not bs[0][1]:bs.pop(0)
    if not bs:batches.pop(k,None)
    count+=1
-  assert buys<=30 and sells<=60
+  assert buys<=day_caps[0] and sells<=day_caps[1]
   for k,n in used.items():assert n<=int(min(q['options'][k]['volume'],q['options'][k]['prior_volume'])*.01)
   assert fut==r['futures'] and opts==r['options'];assert abs(cash-r['cash'])<1e-5
   value=sum(n*(q['options'][k]['close'] if q['options'][k]['close'] and q['options'][k]['volume'] else q['options'][k]['settle'])*100 for k,n in opts.items());assert abs(cash+value-r['equity'])<1e-5

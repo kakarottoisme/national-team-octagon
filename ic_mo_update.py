@@ -313,7 +313,7 @@ def enrich_record(rec,state,snap):
 
 def activate_rule(packet,now,get=None):
  if (packet.get('policy') or {}).get('version')==RULE_VERSION:return False
- if RULE_VERSION!='45d-otm5-delta75-Atail2-IV30':raise ValueError('必须先执行完整B30/S60历史与执行仓升级，不得仅改策略标签')
+ if RULE_VERSION!='45d-otm5-delta75-Atail2-IV30':raise ValueError('必须先完整迁移现行策略历史与执行仓，不得仅改策略标签')
  snap=packet['previous_signal'];date=snap['date'];ymd=date.replace('-','');url=CSV_URL.format(ym=ymd[:6],dd=ymd[6:],ymd=ymd)
  raw,check,meta=fetch_official_snapshot(url,date,snap['index500'],snap['index1000'],snap['ma250'],get=get)
  for asset in ('futures','options'):
@@ -330,7 +330,7 @@ def activate_rule(packet,now,get=None):
 def run(root,mode,now=None,get=None):
  fixed_now=now is not None;custom_get=get;get=get or fetch
  now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat();changed=False
- if packet.get('rule_version')!=RULE_VERSION:raise ValueError('策略数据版本未升级；先执行ic_mo_capacity_upgrade.py，保留旧包，不得以新引擎混跑旧版本')
+ if packet.get('rule_version')!=RULE_VERSION:raise ValueError('策略数据版本未升级；先执行ic_mo_b01_upgrade.py，保留旧包，不得以新引擎混跑旧版本')
  if mode=='preview' and (not is_trading_day(now.date()) or not PREVIEW_START<=now.time()<PREVIEW_END):return {'state':'skip_window'}
  if mode=='open' and (not is_trading_day(now.date()) or not dt.time(9,30)<=now.time()<dt.time(10,0)):return {'state':'skip_window'}
  if simulation.initialize(packet):

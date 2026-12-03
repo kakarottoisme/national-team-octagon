@@ -8,8 +8,11 @@ from ic_mo_engine import CFG
 from ic_mo_iv import RULE_VERSION
 
 KEY = 'forward_watch'
-VERSION = 'ic-mo-forward-1'
-VARIANTS = {'baseline': {}, 'buy10_sell20': {'day_caps': (10, 20)}, 'weak_exit_015': {'weak_exit': .15}}
+VERSION = 'ic-mo-forward-2'
+# Keep the three rule combinations; B01 is now the production parity control.
+VARIANTS = {'baseline': {}, 'buy30_sell60': {'day_caps': (30, 60)},
+            'weak_exit_015': {'day_caps': (30, 60), 'weak_exit': .15}}
+LEGACY_VERSION = 'ic-mo-forward-1'
 
 
 def digest(data):

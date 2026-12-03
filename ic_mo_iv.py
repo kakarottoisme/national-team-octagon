@@ -1,7 +1,7 @@
 """Near-30d ATM Call/Put Black76 IV proxy; never an official real-time IV."""
 import math,re
 
-RULE_VERSION='45d-otm5-delta75-Atail2-IV30-B30S60-RX'
+RULE_VERSION='45d-otm5-delta75-Atail2-IV30-B10S20-RX'
 EFFECTIVE_DATE='2026-12-02'
 THRESHOLD=.30
 
