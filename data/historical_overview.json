@@ -2522,6 +2522,13 @@
   },
   "2026-11-30": {
    "group_version": "etf-groups-v1",
+   "large_minutes": {
+    "interval_minutes": 1,
+    "total_yi": 490.75,
+    "groups_yi": {"上证50": 2.39, "沪深300": 81.27, "中证A500": 6.97, "中证500": 11.43, "中证1000": 24.8, "创业板": 229.23, "科创50": 134.66},
+    "source": "新浪逐只ETF 1分钟成交额；每只每5分钟金额与同源5分钟成交额差不超过1元，七组另与现有5分钟存档勾稽",
+    "input_manifest_sha256": "9b1a7aa274ce35270254237ce76787c77dd9249cc478d8e05103a417ca9bcc44"
+   },
    "net_buy_yi": null,
    "net_covered": 0,
    "same_time_covered": 7,
@@ -2532,6 +2539,13 @@
   },
   "2026-12-01": {
    "group_version": "etf-groups-v1",
+   "large_minutes": {
+    "interval_minutes": 1,
+    "total_yi": 267.87,
+    "groups_yi": {"上证50": 0, "沪深300": 39.73, "中证A500": 4.48, "中证500": 2.63, "中证1000": 56.19, "创业板": 74.44, "科创50": 90.4},
+    "source": "新浪逐只ETF 1分钟成交额；每只每5分钟金额与同源5分钟成交额差不超过1元，七组另与现有5分钟存档勾稽",
+    "input_manifest_sha256": "9b1a7aa274ce35270254237ce76787c77dd9249cc478d8e05103a417ca9bcc44"
+   },
    "net_buy_yi": null,
    "net_covered": 0,
    "same_time_covered": 7,

@@ -65,7 +65,7 @@ const DIRECTION_HISTORY={days:{'2026-12-03':{estimated_net_yi:999,covered:5500,e
 '''+code+r'''
 drawDirection();assert(els.marketNet.innerHTML.includes('-511.9'));assert(!els.marketNet.innerHTML.includes('历史样本'));
 view='2026-12-03';drawDirection(view);assert(els.marketNet.innerHTML.includes('-511.9'));
-view='2026-12-01';drawDirection(view);assert(els.marketNet.innerHTML.includes('-100.0'));assert(els.marketNet.innerHTML.includes('历史样本'));assert(els.marketNet.title.includes('未完全核验'));
+view='2026-12-01';drawDirection(view);assert(els.marketNet.innerHTML.includes('-100.0'));assert(!els.marketNet.innerHTML.includes('历史样本'));assert(els.marketNet.title.includes('未完全核验'));
 view='2026-11-30';drawDirection(view);assert.equal(els.marketNet.innerHTML,'暂无数据');assert(!els.marketNetInfo.textContent.includes('12-03'));
 '''
         r=subprocess.run(['node','-'],input=js,text=True,capture_output=True)
