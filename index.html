@@ -624,8 +624,8 @@ function drawDirection(date){
  info.textContent=r?(day+' · '+(historic?'历史样本估算':r.phase==='close'?'收盘估算':time)+(r.complete?'':' · 仅已采集部分')+(directionLoadFailed?' · 本次未更新':'')):'尚无该日估算';
  el.title=r?'覆盖 '+r.covered+'/'+r.expected+' 只 · '+(historic?'历史可取股票样本；未完全核验退市股票，缺项不补0、不放大 · ':'')+'逐股内外盘比例估算，不是逐笔主动成交金额':'';
 }
-function marketSelection(date,latest=false){
- const d=MARKET,day=latest||view==='live'?d?.latest:date,row=d?.minutes?.[day],daily=d?.daily?.[day],days=Object.keys(d?.daily||{}).sort(),previous=days.filter(x=>x<day).at(-1),prior=d?.minutes?.[previous];
+function marketSelection(date){
+ const d=MARKET,day=view==='live'?d?.latest:date,row=d?.minutes?.[day],daily=d?.daily?.[day],days=Object.keys(d?.daily||{}).sort(),previous=days.filter(x=>x<day).at(-1),prior=d?.minutes?.[previous];
  const tick=row?.five_t?.at(-1),history=days.filter(x=>x<day).slice(-20),values=history.map(x=>{const r=d?.minutes?.[x],i=r?.five_t?.indexOf(tick);return r?.complete&&i>=0?uiNumber(r.five_cumulative_yi[i]):null});
  const last=uiNumber(row?.five_cumulative_yi?.at(-1)),ratio=values.length===20&&values.every(v=>v!=null&&v>0)&&last!=null?last/(values.reduce((a,b)=>a+b,0)/20):null;
  return {day,row,daily,previous,prior,ratio};
@@ -636,7 +636,7 @@ function drawMarket(date){
  const stamp=row?.t?.at(-1);document.getElementById('marketAmountInfo').textContent=day?'沪深京全A股 · '+day+(stamp?' '+stamp.slice(0,2)+':'+stamp.slice(2):' 收盘')+(marketLoadFailed?' · 本次未更新':''):'沪深京全A股';
  document.getElementById('marketRatio').innerHTML=ratio==null?'暂无基准':ratio.toFixed(2)+'<small>×</small>';
  document.getElementById('marketRatioInfo').textContent='近20日 · 同时点';
- const {day:chartDay,row:chartRow,previous:chartPrevious,prior:chartPrior}=marketSelection(date,true);
+ const {day:chartDay,row:chartRow,previous:chartPrevious,prior:chartPrior}=marketSelection(date);
  const dates=Object.keys(MARKET?.daily||{}).sort().slice(-30),key=JSON.stringify([chartDay,chartRow,chartPrevious,chartPrior,dates.map(x=>[x,MARKET.daily[x]])]);
  if(key===marketRenderKey)return;marketRenderKey=key;
  const todayTimes=chartRow?.five_t||[],times=[...new Set([...todayTimes,...(chartPrior?.five_t||[])])].sort(),labels=times.map(t=>t.slice(0,2)+':'+t.slice(2));
