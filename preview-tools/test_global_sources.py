@@ -92,6 +92,16 @@ class TestPayloadPolicy(unittest.TestCase):
 
 
 class TestISODateNormalization(unittest.TestCase):
+    def test_nominal_reader_uses_current_official_annual_artifact(self):
+        from unittest.mock import patch
+        csv = 'Date,"10 Yr","2 Yr"\n12/02/2026,4.10,3.50\n12/01/2026,4.12,3.52\n'
+        with patch.object(gs, "_http_get", return_value=csv) as fetch:
+            result = gs.fetch_treasury_nominal_curve()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["as_of"], "2026-12-02")
+        self.assertEqual(result["rates"]["10 Yr"], 4.10)
+        self.assertTrue(fetch.call_args.args[0].endswith("/daily-treasury-rate-archives/par-yield-curve-rates-2026.csv"))
+
     def test_mm_dd_yyyy_to_iso(self):
         self.assertEqual(gs._normalize_iso_date("11/03/2026"), "2026-11-03")
         self.assertEqual(gs._normalize_iso_date("01/02/2026"), "2026-01-02")

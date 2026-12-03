@@ -34,10 +34,8 @@ from typing import Any
 # ---------------------------------------------------------------------------
 
 TREASURY_NOMINAL_CSV_URL = (
-    "https://home.treasury.gov/resource-center/data-chart-center/"
-    "interest-rates/daily-treasury-rates.csv/2026/all"
-    "?type=daily_treasury_yield_curve"
-    "&field_tdr_date_value=2026&page&_format=csv"
+    "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+    "daily-treasury-rate-archives/par-yield-curve-rates-2026.csv"
 )
 
 CBOE_CDN_BASE = "https://cdn.cboe.com/api/global/us_indices/daily_prices"

@@ -84,6 +84,7 @@
 
 ### 全球风险
 `risk-preview.html` 读 `preview-data/global.json`。
+2026-12-04日更巡检实证：Treasury旧`daily-treasury-rates.csv`路径返回404，官网TextView自身改读`daily-treasury-rate-archives/par-yield-curve-rates-{year}.csv`与`par-real-yield-curve-rates-{year}.csv`。两采集入口只更新同一美国财政部年度CSV路径，日期列、名义/实际期限、单位、同日交集公式、缓存与静默门禁不变；不把美国未收盘日或抓取时间当数据日。相关离线测试覆盖新路径、真实日期解析及失败不造值。
 `collect_preview.maybe_collect_global()` 调 `global_sources.update_global()`；后者合并 Treasury、public_macro 与上次缓存。`public_macro.py` 管理名义/实际曲线、ACM、SOFR/IORB 同日差等。现有 Cboe/ICE/FINRA 等受限指标不自动复制成数值，保留现有 link_only/restricted/pending 处理；不要因清理代码绕开这些限制。文件里的历史注释曾描述旧接入状态，以当前函数和状态字段为准。
 
 ### 市场顶底（独立新增）

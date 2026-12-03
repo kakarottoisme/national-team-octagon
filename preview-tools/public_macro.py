@@ -30,12 +30,12 @@ import urllib.error
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
+# Treasury TextView now downloads these official annual CSV artifacts. The
+# former daily-treasury-rates.csv routes return 404; columns and units are unchanged.
 TREAS_NOM = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
-             "daily-treasury-rates.csv/{yr}/all?field_tdr_date_value={yr}"
-             "&type=daily_treasury_yield_curve&page&_format=csv")
+             "daily-treasury-rate-archives/par-yield-curve-rates-{yr}.csv")
 TREAS_REAL = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
-              "daily-treasury-rates.csv/{yr}/all?field_tdr_date_value={yr}"
-              "&type=daily_treasury_real_yield_curve&page&_format=csv")
+              "daily-treasury-rate-archives/par-real-yield-curve-rates-{yr}.csv")
 SOFR_API = ("https://markets.newyorkfed.org/api/rates/secured/sofr/search.json"
             "?startDate={s}&endDate={e}")
 ACM_URL = "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xlsx"
