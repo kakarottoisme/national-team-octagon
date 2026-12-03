@@ -9,6 +9,7 @@ import subprocess
 import time
 from backend_io import write_json_atomic
 from market_calendar import TZ, is_trading_day
+from ic_mo_update import PREVIEW_START,PREVIEW_REFERENCE_START,PREVIEW_END
 from futures_pages_sync import served
 
 ROOT = Path(__file__).resolve().parent
@@ -58,7 +59,7 @@ def ready(packet, mode, day):
     if sum(record['ic_target'].values()) != record['ic_lots']:
         raise ValueError('IC目标总数不一致')
     if mode == 'preview':
-        return sim.get('preview_executed') == day and dt.time(14, 35) <= asof.time() < dt.time(15, 0)
+        return sim.get('preview_executed') == day and PREVIEW_REFERENCE_START <= asof.time() < PREVIEW_END
     return sim.get('reviewed_date') == day and packet.get('latest') == day
 
 def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
@@ -69,6 +70,11 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
         return {'state': 'skip_window', 'notify': False}
     day = now.date().isoformat()
     packet = json.loads((Path(root)/'data/ic_mo_strategy.json').read_bytes())
+    # Any same-day executed preview is immutable, including a pre-adjustment early one.
+    # Do not dispatch/re-execute it merely to make its timestamp meet the new window.
+    already_executed=mode=='preview' and packet['simulation'].get('preview_executed')==day and (packet.get('preview') or {}).get('snapshot',{}).get('date')==day
+    if already_executed and not ready(packet,mode,day):
+        return {'state':'existing_preview_outside_new_window','notify':False,'date':day,'mode':mode,'reference_time':packet['preview']['snapshot']['asof']}
     if ready(packet, mode, day):
         if check(['data/ic_mo_strategy.json'], root=root):
             return {'state': 'ready', 'notify': False, 'date': day, 'mode': mode,
@@ -92,7 +98,7 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
         persist(state)
         status = 'writer_requested'
     if mode == 'preview':
-        targets = [dt.time(14, 35), dt.time(14, 36), dt.time(14, 40), dt.time(14, 45), dt.time(14, 46), dt.time(14, 50)]
+        targets = [PREVIEW_START, dt.time(14, 45), dt.time(14, 46), dt.time(14, 50)]
         followup = next((dt.datetime.combine(now.date(), t, TZ) for t in targets if t > now.time()), None)
     else:
         followup = now+dt.timedelta(minutes=10)

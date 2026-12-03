@@ -130,16 +130,25 @@ class MOCollection(unittest.TestCase):
    self.assertEqual(target.read_bytes(),before)
 
  def test_early_preview_window_and_actual_timestamp(self):
-  now=self.now.replace(hour=14,minute=35,second=0)
+  now=self.now.replace(hour=14,minute=43,second=0)
   with patch.object(u,'EFFECTIVE_DATE','2099-01-01'):
    snap=u.live_snapshot(self.base,now,get=lambda url,**kw:self.response(url,now))
   self.assertEqual(snap['asof'],now.isoformat(timespec='seconds'))
-  for early in (now.replace(minute=34,second=59),now.replace(hour=13)):
+  for early in (now.replace(minute=42,second=59),now.replace(hour=13)):
    with tempfile.TemporaryDirectory() as temp:
     root=Path(temp);(root/'data').mkdir();f=root/'data/ic_mo_strategy.json';f.write_text(json.dumps(self.packet));before=f.read_bytes()
     with patch.object(u,'live_snapshot') as live:
      self.assertEqual(u.run(root,'preview',now=early)['state'],'skip_window');live.assert_not_called()
     self.assertEqual(f.read_bytes(),before)
+
+ def test_preview_reference_not_before_1440_and_no_faked_time(self):
+  now=self.now.replace(hour=14,minute=43,second=0);stamp=now.replace(minute=40)
+  with patch.object(u,'EFFECTIVE_DATE','2099-01-01'):
+   snap=u.live_snapshot(self.base,now,get=lambda url,**kw:self.response(url,stamp))
+  self.assertEqual(snap['asof'],stamp.isoformat(timespec='seconds'))
+  early=stamp-dt.timedelta(seconds=1)
+  with self.assertRaisesRegex(ValueError,'早于14:40'):
+   u.live_snapshot(self.base,now,get=lambda url,**kw:self.response(url,early))
 
  def test_scheduled_intent_survives_delayed_runner(self):
   late=self.now.replace(hour=16,minute=40)
@@ -149,7 +158,7 @@ class MOCollection(unittest.TestCase):
   self.assertEqual(u.workflow_mode('preview','30,40,50 8 * * 1-5',late),'preview')
   with self.assertRaises(ValueError):u.workflow_mode('','unknown',late)
   workflow=(ROOT/'.github/workflows/ic-mo-signal.yml').read_text()
-  self.assertIn("cron: '25 6 * * 1-5'",workflow)
+  self.assertIn("cron: '30 6 * * 1-5'",workflow)
   self.assertIn('github.event.schedule',workflow)
   self.assertNotIn('--request-build',workflow)
   self.assertIn('today preview not produced',workflow)
@@ -158,7 +167,7 @@ class MOCollection(unittest.TestCase):
   js=(ROOT/'ic_mo_panel.js').read_text();html=(ROOT/'futures-preview.html').read_text()
   self.assertIn('<h2>策略信号</h2>',html);self.assertNotIn('<h2>14:45预判信号</h2>',js)
   self.assertIn("adviceTime(r?.reference_time||r?.snapshot?.asof)",js)
-  self.assertIn('14:35起采集，目标14:46前上线',html)
+  self.assertIn('14:43起采集计算，建议目标14:45左右生成',html)
 
  def test_missing_held_quote_does_not_publish_partial_signal(self):
   held=next(iter(self.packet['simulation']['state']['options']));sym='P_OP_'+held[:2].lower()+held[2:6]+held[7]+held[9:]

@@ -101,6 +101,18 @@ class Cleanup(unittest.TestCase):
         self.assertNotIn('import ic_mo_update',src)
         self.assertNotIn('git push',src)
         self.assertNotIn('holdings.json',src)
+    def test_existing_early_executed_preview_never_dispatches_again(self):
+        import copy
+        p=self.packet();day='2026-12-03';p['simulation']['preview_executed']=day;p['preview']=copy.deepcopy(p['preview']);p['preview']['snapshot'].update(date=day,asof=day+'T14:33:00+08:00');p['preview']['rule_version']=p['rule_version']
+        with tempfile.TemporaryDirectory() as t:
+            d=Path(t)/'data';d.mkdir();f=d/'ic_mo_strategy.json';f.write_text(json.dumps(p));raw=f.read_bytes();calls=[]
+            r=coordinator.coordinate(t,'preview',dt.datetime(2026,12,3,14,45,tzinfo=coordinator.TZ),{},lambda s:None,active=lambda:False,call=lambda *a:calls.append(a),check=lambda *a,**k:True,trading=lambda d:True)
+            self.assertEqual(r['state'],'existing_preview_outside_new_window');self.assertFalse(calls);self.assertEqual(raw,f.read_bytes())
+    def test_preview_ready_uses_new_reference_boundary(self):
+        import copy
+        p=self.packet();day='2026-12-03';p['simulation']['preview_executed']=day;p['preview']=copy.deepcopy(p['preview']);p['preview']['snapshot']['date']=day;p['preview']['rule_version']=p['rule_version']
+        for time,want in [('14:39:59',False),('14:40:00',True),('14:43:00',True),('15:00:00',False)]:
+            p['preview']['snapshot']['asof']=day+'T'+time+'+08:00';self.assertEqual(coordinator.ready(p,'preview',day),want)
     def test_checks_each_active_status_across_branches(self):
         calls=[]
         def call(*args):

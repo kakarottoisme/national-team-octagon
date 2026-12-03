@@ -18,9 +18,10 @@ UA={'User-Agent':'Mozilla/5.0','Referer':'https://finance.sina.com.cn/'}
 LIVE_URL='https://hq.sinajs.cn/list='
 MO_BATCH_SIZE=25
 MO_BATCH_TIMEOUT=5
-PREVIEW_START=dt.time(14,35)
+PREVIEW_START=dt.time(14,43) # 14:40+ source quotes; advice around 14:45, no artificial timestamps.
+PREVIEW_REFERENCE_START=dt.time(14,40)
 PREVIEW_END=dt.time(15,0)
-PREVIEW_SCHEDULE='25 6 * * 1-5'
+PREVIEW_SCHEDULE='30 6 * * 1-5'
 OPEN_SCHEDULE='31,35,40 1 * * 1-5'
 CLOSE_SCHEDULES={'30,40,50 8 * * 1-5','10 12,14 * * 1-5'}
 
@@ -216,6 +217,7 @@ def live_snapshot(base,now,*,get=None,clock=None):
  if now.date().isoformat()!=date or not PREVIEW_START<=now.time()<PREVIEW_END:raise ValueError('盘中采集结束已超出有效窗口')
  def fresh(timestamp):
   stamp=dt.datetime.fromisoformat(timestamp).replace(tzinfo=TZ)
+  if stamp.time()<PREVIEW_REFERENCE_START:raise ValueError('盘中参考行情早于14:40 '+timestamp)
   if stamp.date()!=now.date() or not -10<=(now-stamp).total_seconds()<=180:raise ValueError('盘中报价过时 '+timestamp)
   return stamp
  stamps=[]
