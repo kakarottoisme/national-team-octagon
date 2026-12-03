@@ -239,5 +239,15 @@
 .ui-page .top .view-tab:hover{background:transparent;color:var(--brand-emphasis);border-bottom-color:#ccd5df}
 .ui-page .top .view-tab[aria-current="page"]{background:transparent;color:var(--brand-emphasis);border-bottom-color:var(--brand-emphasis);font-weight:400}
 .ui-page .top .view-tab:focus-visible{outline:3px solid var(--brand-blue);outline-offset:-3px}
+/* Approved action surfaces only; navigation, inputs, filters, pagination and close controls stay unchanged. */
+:root{--action-surface:#e9eef5;--action-hover:#dce5f0;--action-pressed:#cbd8e7;--action-disabled:#f2f4f7;--action-disabled-ink:#788392}
+.ui-page :is(.top .ctl button,#icDynamic>.sec .section-actions>button,#expectedHistoryBody>button,.spark-head>button,#cycleSummary [data-factor-side],#moreEvents){height:44px;min-height:44px;padding:0 12px;border:1px solid transparent;border-radius:10px;background:var(--action-surface);color:var(--brand-ink);font-weight:400;box-shadow:none;transition:background-color 120ms ease,color 120ms ease}
+.ui-page :is(.top .ctl button,#icDynamic>.sec .section-actions>button,#expectedHistoryBody>button,.spark-head>button,#cycleSummary [data-factor-side],#moreEvents):hover:not(:disabled){background:var(--action-hover);border-color:transparent}
+.ui-page :is(.top .ctl button,#icDynamic>.sec .section-actions>button,#expectedHistoryBody>button,.spark-head>button,#cycleSummary [data-factor-side],#moreEvents):active:not(:disabled){background:var(--action-pressed);border-color:transparent}
+.ui-page :is(.top .ctl button,#icDynamic>.sec .section-actions>button,#expectedHistoryBody>button,.spark-head>button,#cycleSummary [data-factor-side],#moreEvents):disabled{background:var(--action-disabled);color:var(--action-disabled-ink);border-color:transparent;opacity:1;cursor:default}
+.ui-page :is(.top .ctl button,#icDynamic>.sec .section-actions>button,#expectedHistoryBody>button,.spark-head>button,#cycleSummary [data-factor-side],#moreEvents):focus-visible{outline:3px solid var(--brand-blue);outline-offset:3px}
+@media(max-width:699px){.ui-page .top .ctl button:is(.shell-guide,#rb){padding:0}}
+@media(prefers-reduced-motion:reduce){.ui-page :is(.top .ctl button,#icDynamic>.sec .section-actions>button,#expectedHistoryBody>button,.spark-head>button,#cycleSummary [data-factor-side],#moreEvents){transition:none}}
+
 /* User correction: emphasis changes text color only; no colored fill, marker, underline or geometry. */
 .ui-page :is(h1,h2,h3,h4,h5,h6) :is(b,strong,span){color:var(--brand-ink);background:transparent;box-shadow:none;text-decoration:none}
