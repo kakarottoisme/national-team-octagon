@@ -20,6 +20,10 @@ def finite(value, positive=False):
 def complete(packet, date):
     if packet.get('date', '').replace('-', '') != date.replace('-', '') or packet.get('group_version') != 'etf-groups-v1':
         return False
+    if packet.get('session_contract') == 'ths-etf-minute-241-v1':
+        from backfill_etf_minutes import valid_packet
+        return valid_packet(packet, date)
+    # The original Tencent 242-point / legacy 48-bar path remains strict.
     common = None
     for _, members in ETF_GROUPS:
         row = packet.get('etfs', {}).get(members[0], {})

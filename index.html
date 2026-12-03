@@ -298,7 +298,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
   <div class="ui-modal-head"><div><h3 id="gmTitle">怎么读 · 字段含义与口径</h3></div>
    <button class="ui-close" type="button" id="guideClose" aria-label="关闭" onclick="closeGuide()">&#215;</button></div>
   <div class="ui-modal-body">
-   <h4>国家队分时数据</h4><p>本页“国家队”是既有七组宽基ETF观察名单的简称，不代表已确认的国家队实际买卖。大额分钟成交额、主动净买入与同时点倍数仍沿用原七组口径；不与全A大盘数据混算。历史大额优先读取原生分钟存档结果；同日逐只ETF的1分钟成交额与5分钟成交额核对通过后，也可用于补齐概览，分时图仍按原存档粒度展示。历史主动净买入优先采用同日完整的七组买卖方向。缺完整方向时，按22只成分同日15分钟价格变化和成交额估算；能核对的七只主ETF保留旧档方向，其余成分估算。估算不等于真实主动成交，也不代表国家队实际买卖。</p>
+   <h4>国家队分时数据</h4><p>本页“国家队”是既有七组宽基ETF观察名单的简称，不代表已确认的国家队实际买卖。大额分钟成交额、主动净买入与同时点倍数仍沿用原七组口径；不与全A大盘数据混算。历史大额与蓝柱优先读取已恢复的真实1分钟存档及同源摘要；全部固定成分同日累计额与日K核对通过后才入库，旧5分钟版本留档，不拆分造分钟。尚未恢复的日期才按原存档粒度展示。历史主动净买入优先采用同日完整的七组成分内外盘方向。缺完整方向时，按22只成分同日15分钟价格变化和成交额估算；能核对的七只主ETF保留旧档方向，其余成分估算。估算不等于真实主动成交，也不代表国家队实际买卖。</p>
    <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今日与前一交易日同刻对照，不随上方国家队历史选日回退；参考日以本数据源最新真实日期为准。日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动净买入是沪深京A股逐股内外盘比例乘该股累计成交额后求和的估算，非逐笔主动买卖金额；新浪hs_a完整股票清单，腾讯每股内外盘/成交额，同日与时点校验，不把不同股价的股数直接汇总。清单未验证为883957专属成分，金额与883957只做范围核对，不缩放估算。不完整刷新不覆盖已有完整估算，部分值不放大成全市场；历史从接入日起存档。更早日期另从同花顺公开历史日汇总取每股当日成交额、内盘和外盘，采用同一公式估算；逐股先算再求和，剔除当日尚未上市股票，严格核验字段日期/单位、重复代码及与全A金额的范围误差。旧退市股票池未完全核验，缺方向的股票不计入；历史估算不当作全量、不补零、不按金额覆盖比例放大；历史与腾讯实时方向分类可能不同，不能直接把源切换差异解释为资金变化。已有实时记录优先且不被回溯值覆盖。每股输入、覆盖、原始时间保留后台，同花顺全天预测仍未接入。</p>
    <div class="msteps">
     <div class="mstep"><i>1</i><b>大额分钟成交额</b> —— 单分钟成交额超过 1 亿的分钟，合计成交了多少。</div>
@@ -317,7 +317,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
     <h4>样本与核对</h4>
     <ul>
      <li>悬浮框指数按同日同分钟匹配；回补的5分钟K线只在端点显示并标明“5分钟”，其余分钟不插值，不能与ETF成交额互换。</li>
-     <li>实时分时用腾讯原生1分钟累计额；历史回溯5分钟端点，日成交额由完整60分钟K按日求和。5分钟数据不能计算单分钟超过1亿；缺失明细保持空，不插值。价格、涨跌幅与MACD仍显示主ETF，成交额为组内合计，不合成价格。</li>
+     <li>实时和既有原生归档使用腾讯1分钟累计额；恢复的历史使用同花顺日期明确的原生1分钟累计额逐点差分，22只固定成分同日同刻合计，按同一单分钟严格超过1亿元规则标蓝柱并生成摘要。历史源原生241个点（09:30–11:30、13:01–15:00），不虚造13:00；与腾讯242点来源分别校验。累计金额与同日日K金额逐只核对，原5分钟版本和原摘要完整留档。仅累计成交量及内外盘均明确为0时，缺额哨兵才有零成交证据，其余缺失或倒退整日拒绝，不截零、不插值、不将5分钟拆为1分钟。主ETF前收盘取已保存基准或同源前一交易日日K，价格/MACD不合成；不同源有细微行情/方向分类差异，不能当成真实资金变化。旧指数5分钟层仍只显示真实端点，其余分钟缺失。</li>
     </ul>
    </div>
   </div>
@@ -420,10 +420,10 @@ let BASE=null,HIST_OVERVIEW={},HIST_MINUTES=null,HIST_TURNOVER=null;
 async function loadHistoricalOverview(){await Promise.all([readJSON('data/historical_overview.json?t='+Date.now()).then(doc=>{HIST_OVERVIEW=doc.schema==='historical-overview-1'?(doc.days||{}):{}}).catch(()=>{HIST_OVERVIEW={}}),HIST_TURNOVER?Promise.resolve():readJSON('preview-data/turnover-history.json').then(doc=>{if(doc.group_version==='etf-groups-v1')HIST_TURNOVER=doc}).catch(()=>{})])}
 function historicalKpi(cur){
  const saved=HIST_OVERVIEW[cur]||{},packet=HIST_MINUTES&&String(HIST_MINUTES.date).replace(/-/g,'')===cur.replace(/-/g,'')?HIST_MINUTES:null;
- const nets=E.map(e=>uiNumber(packet?.etfs?.[e[1]]?.net_buy)).filter(v=>v!=null);
+ const nets=E.map(e=>uiNumber(packet?.etfs?.[e[1]]?.net_buy)).filter(v=>v!=null),restored=packet?.session_contract==='ths-etf-minute-241-v1',bases=E.map(e=>packet?.etfs?.[e[1]]?.same_time),completeBases=restored&&bases.every(b=>b?.sample_days===20&&uiNumber(b.den_yi)>0&&Array.isArray(b.dates)&&b.dates.length===20&&b.dates.every(d=>d<cur)&&JSON.stringify(b.dates)===JSON.stringify(bases[0].dates)),den=completeBases?bases.reduce((s,b)=>s+b.den_yi,0):null,total=restored?E.reduce((s,e)=>s+uiNumber(packet.etfs[e[1]].amt),0):null;
  const estimate=saved.net_buy_estimate;
  const estimated=estimate?.group_version==='etf-groups-v1'&&estimate.method==='sina-15m-signed-turnover-calibrated-v1'?uiNumber(estimate.total_yi):null;
- return {net:nets.length===7?nets.reduce((a,b)=>a+b,0):(uiNumber(saved.net_buy_yi)??estimated),ratio:uiNumber(saved.same_time_ratio),total:uiNumber(saved.total_amt_yi),den:uiNumber(saved.same_time_den_yi),large:saved.group_version==='etf-groups-v1'&&saved.large_minutes?.interval_minutes===1?uiNumber(saved.large_minutes.total_yi):null};
+ return {net:nets.length===7?nets.reduce((a,b)=>a+b,0):(uiNumber(saved.net_buy_yi)??estimated),ratio:completeBases?total/den:uiNumber(saved.same_time_ratio),total:total??uiNumber(saved.total_amt_yi),den:den??uiNumber(saved.same_time_den_yi),large:saved.group_version==='etf-groups-v1'&&saved.large_minutes?.interval_minutes===1?uiNumber(saved.large_minutes.total_yi):null};
 }
 async function loadBaseline(){try{BASE=await readJSON('preview-data/turnover-baseline.json?t='+Date.now());window.BASE=BASE;}catch(e){}}
 
@@ -450,6 +450,8 @@ function coverageRatio(a){
 }
 function historicalSameTime(code,m){
  const date=String(m.date||'').replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3'),tick=String(m.t?.at(-1)||'').replace(/\D/g,'');
+ const basis=m.same_time;
+ if(m.session_contract==='ths-etf-minute-241-v1'&&tick==='1500'&&basis?.sample_days===20&&basis.time==='1500'&&Array.isArray(basis.dates)&&basis.dates.length===20&&new Set(basis.dates).size===20&&basis.dates.every(d=>d<date)&&uiNumber(basis.den_yi)>0&&uiNumber(m.amt)!=null)return {x:m.amt/basis.den_yi,den:basis.den_yi,avg:basis.den_yi,prog:100,n:20};
  const group=HIST_TURNOVER?.codes?.[code],members=E.find(e=>e[1]===code)?.[2];
  if(tick!=='1500'||!group||JSON.stringify(group.members)!==JSON.stringify(members))return null;
  const rows=group.days||[],prior=rows.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r[0])&&r[0]<date).slice(-20),current=uiNumber(rows.find(r=>r[0]===date)?.[1]);
@@ -576,11 +578,13 @@ function fillSel(){
 
 function completeMinuteArchive(doc,date){
  if(!doc||String(doc.date).replace(/-/g,'')!==date.replace(/-/g,'')||doc.group_version!=='etf-groups-v1')return false;
- let common=null;
+ let common=null;const restored=doc.session_contract==='ths-etf-minute-241-v1';
+ if(restored&&(!doc.members||Object.keys(doc.members).length!==22))return false;
  return E.every(([,code,members])=>{
   const m=doc.etfs?.[code],step=m?.interval_minutes??1,times=[];
   if(step!==1&&step!==5)return false;
-  for(const [start,end] of [[570,690],[780,900]])for(let t=start+(step===5?5:0);t<=end;t+=step)times.push(String(Math.floor(t/60)).padStart(2,'0')+String(t%60).padStart(2,'0'));
+  if(restored&&(step!==1||m?.source!=='ths_historical_min_snapshot'||m?.session_contract!==doc.session_contract||members.some(c=>doc.members[c]?.date!==date||doc.members[c]?.session_contract!==doc.session_contract)))return false;
+  for(const [start,end] of [[570,690],[restored?781:780,900]])for(let t=start+(step===5?5:0);t<=end;t+=step)times.push(String(Math.floor(t/60)).padStart(2,'0')+String(t%60).padStart(2,'0'));
   if(!m||JSON.stringify(m.t)!==JSON.stringify(times)||common&&JSON.stringify(m.t)!==common)return false;
   if(JSON.stringify(m.members)!==JSON.stringify(members)||m.group_version!=='etf-groups-v1'||!(uiNumber(m.pre)>0))return false;
   if(!Array.isArray(m.p)||!Array.isArray(m.a)||m.p.length!==times.length||m.a.length!==times.length)return false;
@@ -665,7 +669,7 @@ async function refresh(){
    bn.style.display=stale||count<7?'block':'none';bn.textContent=(stale?'当前为最近可用行情，不是今天实时数据。 ':'')+(count<7?'分时数据暂不完整。':'');
   }else{
    const d=requestView;let m=minuteCache.get(d)||null;
-   await Promise.all([loadHist(),loadHistoricalOverview(),m?Promise.resolve():j('./data/minutes/'+d+'.json').then(doc=>{m=doc;minuteCache.set(d,doc)},()=>{})]);
+   await Promise.all([loadHist(),loadHistoricalOverview(),m?Promise.resolve():j('./data/minutes/'+d+'.json').then(doc=>{if(!completeMinuteArchive(doc,d))throw Error('历史分时完整性校验失败');m=doc;minuteCache.set(d,doc)})]);
    const h=H[d]||{};fillSel();sel.value=d;
    if(view!==requestView)return;
    HIST_MINUTES=m;
