@@ -24,7 +24,13 @@ def select_put(chain,spot):
   candidates.append((score,-q['volume'],k))
  return min(candidates)[2] if candidates else None
 
-def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None):
+def contract_capacity(current_volume,prior_volume):
+ """Whole contracts; unknown is not today's volume. Applies to buys and sells together."""
+ if not all(type(v) in (int,float) and math.isfinite(v) and v>=0 for v in (current_volume,prior_volume)):return 0
+ return int(min(current_volume,prior_volume)*CFG['participation'])
+
+
+def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None,day_caps=None,weak_exit=None):
  """Signals known before execution. Same snapshot is allowed only for labelled preview planning."""
  s=copy.deepcopy(state);c=CFG; cash=s['cash'];cumf=s['cumf'];fut=s['futures'];opts=s['options'];used={};trades=[];attempts=[];fees=0
  gate=policy(signal,iv_gate);rolling_exits=set(s.get('rolling_exits',[]))
@@ -48,7 +54,11 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   fees+=fee;trades.append({'date':execution_date,'asset':asset,'code':k,'quantity':qty,'price':price,'fee':fee,'tag':tag})
  def fillopt(k,dn,tag):
   nonlocal cash,buy_used,sell_used
-  q=chain[k];old=opts.get(k,0);capvol=min(q['volume'],q.get('prior_volume',sigchain.get(k,{}).get('volume',0)));cap=max(0,min(c['day_buy_lots' if dn>0 else 'day_sell_lots']-(buy_used if dn>0 else sell_used),int(capvol*.01)-used.get(k,0)));n=min(abs(int(dn)),cap)
+  q=chain[k];old=opts.get(k,0)
+  # Never use the current observation as its own preceding session.
+  previous=q.get('prior_volume') if 'prior_volume' in q or signal['date']>=quotes['date'] else sigchain.get(k,{}).get('volume')
+  buy_cap,sell_cap=day_caps or (c['day_buy_lots'],c['day_sell_lots'])
+  cap=max(0,min((buy_cap-buy_used) if dn>0 else (sell_cap-sell_used),contract_capacity(q.get('volume'),previous)-used.get(k,0)));n=min(abs(int(dn)),cap)
   attempts.append({'code':k,'requested':abs(dn),'capacity':cap,'tag':tag})
   if not q['close'] or q['close']<=0 or not q['volume'] or not n:return 0
   if dn<0:n=min(n,old)
@@ -106,8 +116,10 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
  fillfuture(affordable,code,'signal_or_risk');nom=sum(n*fq[k]['close']*200 for k,n in fut.items())
  for k,n in list(opts.items()):
   if chain[k]['days']<=c['put_roll']:rolling_exits.add(k)
-  if chain[k]['days']<=c['put_roll'] or nom==0:fillopt(k,-n,'put_roll_or_flat')
- heldput=next(iter(opts),None);pk=heldput or select_put(sigchain,sp)
+  if weak_exit is not None and sum(opts.values())==60 and gate['allowed'] and k in sigchain and abs(sigchain[k]['delta'])<=weak_exit and nom>0 and not cool and select_put({code:q for code,q in sigchain.items() if code!=k and code not in rolling_exits},sp):rolling_exits.add(k)
+  if (k in rolling_exits if weak_exit is not None else chain[k]['days']<=c['put_roll']) or nom==0:fillopt(k,-n,'put_roll_or_flat')
+ candidates=sigchain if weak_exit is None else {k:q for k,q in sigchain.items() if k not in rolling_exits}
+ heldput=next(iter(opts),None);pk=heldput or select_put(candidates,sp)
  if pk not in chain:pk=None
  putinfo={'code':pk,'theoretical':None,'capped':None,'target':None,'band':None,'reason':None,'iv_gate':gate}
  if nom>0 and pk and not cool:

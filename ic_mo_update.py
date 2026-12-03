@@ -10,6 +10,7 @@ import ic_strategy as legacy
 from ic_mo_engine import step,replay_costs,implied_put_delta,CFG
 from ic_mo_iv import atm_proxy,policy,RULE_VERSION,EFFECTIVE_DATE
 import ic_mo_simulation as simulation
+import ic_mo_forward_watch as forward_watch
 from ic_mo_history import append_live
 ROOT=Path(__file__).resolve().parent
 CSV_URL='http://www.cffex.com.cn/sj/hqsj/rtj/{ym}/{dd}/{ymd}_1.csv'
@@ -202,6 +203,17 @@ def live_atm_iv(base,index,now,get,clock=None):
  return iv,end
 
 
+def bind_prior_volume(snap,base):
+ """Bind to yesterday's *volume*, never yesterday's own prior_volume or today's volume."""
+ prior=base.get('date')
+ valid=bool(prior and base.get('delta_kind')=='official' and next_session(dt.date.fromisoformat(prior)).isoformat()==snap['date'])
+ if not valid:raise ValueError('volume base is not the immediately preceding official session')
+ for k,q in snap['options'].items():
+  vol=base['options'].get(k,{}).get('volume');q['prior_volume']=vol if type(vol) in (int,float) and math.isfinite(vol) and vol>=0 else None
+ snap['prior_volume_date']=prior
+ return snap
+
+
 def live_snapshot(base,now,*,get=None,clock=None):
  get=get or fetch
  date=now.date().isoformat();codes=sorted(base['futures'])
@@ -232,15 +244,17 @@ def live_snapshot(base,now,*,get=None,clock=None):
    try:
     arr=quote_parse(raw,sym);stamp=fresh(arr[32]);q=copy.deepcopy(base['options'][k]);q['days']=(dt.date.fromisoformat(q['expiry'])-now.date()).days;q['close']=float(arr[2]);q['volume']=float(arr[41]);q['oi']=float(arr[5]);q['delta']=implied_put_delta(indices['index1000'],q['strike'],q['days'],q['close']);q['quote_time']=stamp.isoformat();q['delta_kind']='implied-intraday'
     if q['delta'] is None or not positive(q['close']):continue
+    if not math.isfinite(q['volume']) or q['volume']<0:continue
     options[k]=q;stamps.append(stamp)
-   except ValueError:continue
+   except (ValueError,IndexError):continue
  if not options:raise ValueError('no verified dated live MO options')
  extra={}
  if date>=EFFECTIVE_DATE:
   iv,end=live_atm_iv(base,indices['index1000'],now,get,clock)
   if (end-min(stamps)).total_seconds()>180:raise ValueError('隐波完成时基础报价已过时')
   now=end;extra={'atm_iv':iv}
- return {'date':date,'asof':min(stamps).isoformat(timespec='seconds'),**indices,'ma250':None,'futures':futures,'options':options,'delta_kind':'implied-intraday','sources':[{'url':'https://hq.sinajs.cn/','collected_at':now.isoformat(timespec='seconds')} ],**extra}
+ snap={'date':date,'asof':min(stamps).isoformat(timespec='seconds'),**indices,'ma250':None,'futures':futures,'options':options,'delta_kind':'implied-intraday','sources':[{'url':'https://hq.sinajs.cn/','collected_at':now.isoformat(timespec='seconds')} ],**extra}
+ return bind_prior_volume(snap,base)
 
 def holdings(state,snap):
  batches=state.get('batches',{});out={'ic':[],'mo':[]};fn=0;on=0
@@ -261,28 +275,37 @@ def recommendation(state,snap):
  pi=tr['put'];code=tr['ic_code'];q=snap['futures'].get(code);batches=state.get('batches',{})
  return {**tr,'ic_target':s['futures'],'mo_target':s['options'],'delta_kind':snap['delta_kind'],'snapshot':snap,'expected':holdings(state,snap),'valid_for':nex.isoformat(),'basis':'model_estimate','rule_version':RULE_VERSION,'order_note':'相对当前连续执行账本的建议，实际执行以保存的有效快照与成交约束为准','state_date':state['date']}
 
-def opening_snapshot(base,day,*,official=None,get=None,now=None):
- """Only known prior Delta/volume and actual today's opening reference prices."""
- get=get or fetch;ds=day.isoformat();codes=set(base['futures'])|set(base['options']);prices={}
+def opening_snapshot(base,day,*,official=None,get=None,now=None,option_codes=None):
+ """Opening price with live cumulative volume as seen at the correction, not final daily volume."""
+ get=get or fetch;ds=day.isoformat();prices={};volumes={};stamps={};sources=[]
  if official is not None:
   for asset in ('futures','options'):
    for k,q in official[asset].items():prices[k]=q.get('open')
+  sources=official.get('sources',[])
  else:
-  syms={k:'nf_'+k if k.startswith('IC') else 'P_OP_'+k[:2].lower()+k[2:6]+k[7]+k[9:] for k in codes}
-  raw=get(LIVE_URL+','.join(syms.values()))
-  for k,sym in syms.items():
-   arr=quote_parse(raw,sym)
-   if k.startswith('IC'):
-    i=next(i for i,v in enumerate(arr) if re.fullmatch(r'\d{4}-\d{2}-\d{2}',v));stamp=dt.datetime.fromisoformat(arr[i]+'T'+arr[i+1]).replace(tzinfo=TZ);price=float(arr[0])
-   else:stamp=dt.datetime.fromisoformat(arr[32]).replace(tzinfo=TZ);price=float(arr[9])
-   if stamp.date()!=day or stamp.time()<dt.time(9,30) or now and not -10<=(now-stamp).total_seconds()<=180:raise ValueError('opening reference stale '+k)
-   prices[k]=price
- snap=copy.deepcopy(base);snap.update(date=ds,asof=ds+'T09:30:00+08:00',delta_kind='previous-close-estimate')
+  codes=set(base['futures'])|(set(base['options']) if option_codes is None else set(option_codes))
+  syms={k:'nf_'+k if k.startswith('IC') else 'P_OP_'+k[:2].lower()+k[2:6]+k[7]+k[9:] for k in sorted(codes)}
+  for start in range(0,len(syms),MO_BATCH_SIZE):
+   group=dict(list(syms.items())[start:start+MO_BATCH_SIZE]);url=LIVE_URL+','.join(group.values());raw=get(url)
+   sources.append({'url':url,'sha256':hashlib.sha256(raw).hexdigest()})
+   for k,sym in group.items():
+    try:
+     arr=quote_parse(raw,sym)
+     if k.startswith('IC'):
+      i=next(i for i,v in enumerate(arr) if re.fullmatch(r'\d{4}-\d{2}-\d{2}',v));stamp=dt.datetime.fromisoformat(arr[i]+'T'+arr[i+1]).replace(tzinfo=TZ);price=float(arr[0])
+     else:stamp=dt.datetime.fromisoformat(arr[32]).replace(tzinfo=TZ);price=float(arr[9])
+     if stamp.date()!=day or stamp.time()<dt.time(9,30) or now and not -10<=(now-stamp).total_seconds()<=180:continue
+     if positive(price):prices[k]=price;stamps[k]=stamp.isoformat()
+     if not k.startswith('IC'):volumes[k]=float(arr[41])
+    except (ValueError,IndexError,StopIteration):continue
+ snap=copy.deepcopy(base);snap.update(date=ds,asof=ds+'T09:30:00+08:00',delta_kind='previous-close-estimate',sources=sources,volume_basis='opening_live_cumulative' if official is None else 'opening_volume_unavailable')
  for asset in ('futures','options'):
   for k,q in snap[asset].items():
    q['close']=prices.get(k) or 0.;q['days']=(dt.date.fromisoformat(q['expiry'])-day).days
-   # Previous close settlement/Delta/volume are the only known opening risk inputs.
- return snap
+   if asset=='options':
+    volume=volumes.get(k);q['volume']=volume if type(volume) in (int,float) and math.isfinite(volume) and volume>=0 else None
+    q['quote_time']=stamps.get(k)
+ return bind_prior_volume(snap,base)
 
 def enrich_record(rec,state,snap):
  rec['expected']=holdings(state,snap)
@@ -317,12 +340,20 @@ def run(root,mode,now=None,get=None):
   simulation.import_saved_preview(packet,holdings)
  sim=packet['simulation']
  if mode=='policy':changed=activate_rule(packet,now,custom_get) or changed
+ if mode=='watch-init':
+  if not forward_watch.initialize(packet) and forward_watch.KEY not in packet:raise ValueError('forward comparison requires a reviewed official seed with no pending correction')
+  changed=forward_watch.KEY not in json.loads(rawold) or changed
  if mode=='open':
-  pending=sim.get('pending')
-  if pending:
-   if next_session(dt.date.fromisoformat(pending['signal_date']))!=now.date():raise ValueError('missed next-open correction; no later-date substitution')
-   base=packet['previous_signal'];snap=opening_snapshot(base,now.date(),get=get,now=now);changed=simulation.correct(packet,snap) or changed
- elif mode not in ('migrate','policy') and state['date']<date:
+  ds=now.date().isoformat();pending=sim.get('pending');codes,observe=forward_watch.opening_codes(packet,ds)
+  if pending or observe:
+   if pending and next_session(dt.date.fromisoformat(pending['signal_date']))!=now.date():raise ValueError('missed next-open correction; no later-date substitution')
+   if sim.get('open_attempt_day')==ds and not observe:return {'state':'already_current','date':ds,'mode':mode}
+   base=packet['previous_signal']
+   if pending:codes|=sim['state']['options'].keys()|pending['mo_target'].keys()
+   snap=opening_snapshot(base,now.date(),get=get,now=now,option_codes=codes)
+   changed=simulation.correct(packet,snap) or changed
+   changed=forward_watch.apply(packet,snap,'open',holdings,now.isoformat(timespec='seconds')) or changed
+ elif mode not in ('migrate','policy','watch-init') and state['date']<date:
   with ThreadPoolExecutor(max_workers=2) as pool:r0,r1=list(pool.map(get,[legacy.INDEX_URL,INDEX1000]))
   ix=index_series(r0);im=index_series(r1);hist={v['date']:v['close'] for v in packet['index_history']};hist.update({d:p for d,p in ix.items() if d<=date})
   day=dt.date.fromisoformat(state['date'])+dt.timedelta(days=1)
@@ -335,13 +366,12 @@ def run(root,mode,now=None,get=None):
     ymd=ds.replace('-','');u=CSV_URL.format(ym=ymd[:6],dd=ymd[6:],ymd=ymd)
     raw,snap,meta=fetch_official_snapshot(u,ds,ix[ds],im[ds],math.fsum(prices)/250,get=custom_get)
     snap['sources']=[{'url':u,'sha256':hashlib.sha256(raw).hexdigest(),**{k:meta[k] for k in ('collected_at','status','content_type','last_modified') if k in meta}},{'url':legacy.INDEX_URL,'sha256':hashlib.sha256(r0).hexdigest()},{'url':INDEX1000,'sha256':hashlib.sha256(r1).hexdigest()}]
-    if sim.get('pending'):
-     if next_session(dt.date.fromisoformat(sim['pending']['signal_date']))!=day:raise ValueError('missing next-open historical reference; cannot substitute later price')
-     simulation.correct(packet,opening_snapshot(packet['previous_signal'],day,official=snap))
-     if sim.get('pending'):raise ValueError('next-open correction blocked by missing price/capacity/risk')
+    bind_prior_volume(snap,packet['previous_signal'])
+    # Without a saved opening snapshot there is no proof of opening capacity.
+    simulation.expire_open_residual(packet,ds)
     # Current-rule daily reference track; old research track is immutable in the upgrade archive.
     new,tr=step(state,packet['previous_signal'],snap,ds,iv_gate=True);new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
-    simulation.review(packet,snap,holdings,now.isoformat(timespec='seconds'));append_live(packet,snap);packet['latest']=ds;changed=True
+    stamp=now.isoformat(timespec='seconds');simulation.review(packet,snap,holdings,stamp);forward_watch.apply(packet,snap,'close',holdings,stamp);append_live(packet,snap);packet['latest']=ds;changed=True
    day+=dt.timedelta(days=1)
  if mode=='preview':
   if sim['preview_executed']==now.date().isoformat():
@@ -351,15 +381,21 @@ def run(root,mode,now=None,get=None):
    snap=live_snapshot(packet['previous_signal'],now,get=get,clock=None if fixed_now else lambda:dt.datetime.now(TZ));history=packet['index_history'];snap['ma250']=(sum(x['close'] for x in history[-249:])+snap['index500'])/250
    if any(k not in snap['options'] for k in sim['state']['options']):raise ValueError('held MO live quote unavailable')
    if not fixed_now:now=dt.datetime.fromisoformat(snap['sources'][0]['collected_at'])
-   changed=simulation.preview(packet,snap,holdings,now.isoformat(timespec='seconds')) or changed
+   simulation.expire_open_residual(packet,snap['date'])
+   stamp=now.isoformat(timespec='seconds');changed=simulation.preview(packet,snap,holdings,stamp) or changed
+   changed=forward_watch.apply(packet,snap,'preview',holdings,stamp) or changed
  if not changed:return {'state':'already_current','date':date,'mode':mode}
- packet['simulation']['holdings']=holdings(sim['state'],sim['snapshot']);packet['updated']=now.isoformat(timespec='seconds');packet['generation']=packet.get('generation',0)+1
+ if mode!='watch-init':
+  packet['simulation']['holdings']=holdings(sim['state'],sim['snapshot']);packet['updated']=now.isoformat(timespec='seconds');packet['generation']=packet.get('generation',0)+1
  if target.read_bytes()!=rawold:raise ValueError('concurrent write')
  write_json_atomic(target,packet,ensure_ascii=False,separators=(',',':'),allow_nan=False)
- return {'state':'updated','date':now.date().isoformat() if mode=='preview' else packet.get('latest'),'mode':mode,'reference_time':packet['preview']['reference_time'] if mode=='preview' else sim.get('asof')}
+ result={'state':'updated','date':now.date().isoformat() if mode=='preview' else packet.get('latest'),'mode':mode,'reference_time':packet['preview']['reference_time'] if mode=='preview' else sim.get('asof')}
+ if watch:=packet.get(forward_watch.KEY):
+  result['forward_watch']={k:watch[k] for k in ('valid_days','decision_days','ready_for_review','halted') if k in watch}
+ return result
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--mode',choices=['close','preview','open','migrate','policy'],default='close');p.add_argument('--root',type=Path,default=ROOT);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--mode',choices=['close','preview','open','migrate','policy','watch-init'],default='close');p.add_argument('--root',type=Path,default=ROOT);a=p.parse_args()
  started=dt.datetime.now(TZ);timer=time.monotonic()
  def log(stage,**kw):print(json.dumps({'event':stage,'mode':a.mode,'at':dt.datetime.now(TZ).isoformat(timespec='seconds'),'elapsed_seconds':round(time.monotonic()-timer,3),**kw},ensure_ascii=False),file=sys.stderr,flush=True)
  log('ic_mo_entered')

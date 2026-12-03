@@ -23,7 +23,7 @@ class MOCollection(unittest.TestCase):
    sim=self.packet['simulation'];sim['state']=copy.deepcopy(sim['before_day']['state']);sim['preview_executed']=None;sim['events']=[];sim['before_day']=None;sim['pending']=None
   self.now = dt.datetime.combine(u.next_session(dt.date.fromisoformat(self.packet['state']['date'])), dt.time(14,45,25), tzinfo=u.TZ)
   expiry = (self.now.date()+dt.timedelta(days=46)).isoformat()
-  self.base = {'futures': {'IC2612': {'expiry': expiry, 'close': 6100, 'settle': 6100, 'volume': 1000}}, 'options': {}}
+  self.base = {'date':self.packet['previous_signal']['date'],'delta_kind':'official','futures': {'IC2612': {'expiry': expiry, 'close': 6100, 'settle': 6100, 'volume': 1000}}, 'options': {}}
   for i in range(61):
    self.base['options'][f'MO2701-P-{5400+i*10}'] = {'days': 50, 'expiry': expiry, 'strike': 5400+i*10, 'close': 500, 'settle': 500, 'volume': 1000, 'oi': 200, 'delta': -.4}
 

@@ -2,7 +2,7 @@
 The previous execution state is preserved in the versioned upgrade archive.
 """
 import copy, datetime as dt
-from ic_mo_engine import step, replay_costs, CFG
+from ic_mo_engine import step, replay_costs, CFG, contract_capacity
 from ic_mo_iv import policy,RULE_VERSION,EFFECTIVE_DATE
 
 VERSION='preview-primary-1'
@@ -23,7 +23,7 @@ def mark(state,snap,settle_expiry=False):
    s['cash']+=n*q['settle']*100-n*2;del s['options'][k]
  value=0
  for k,n in s['options'].items():
-  q=snap['options'][k];price=q['close'] if q.get('close') and q.get('volume') else q.get('settle')
+  q=snap['options'][k];price=q['close'] if q.get('close') and (q.get('volume') or snap.get('volume_basis','').startswith('opening_')) else q.get('settle')
   if price is None:raise ValueError('simulation MO mark missing '+k)
   value+=n*price*100
  s['equity']=s['cash']+value;s['date']=snap['date']
@@ -57,8 +57,8 @@ def initialize(packet):
  packet.setdefault('signal_history',[])
  return True
 
-def record(state,snap,phase):
- after,tr=step(state,snap,snap,snap['date'],False,settle_expiry=phase=='close')
+def record(state,snap,phase,variant=None):
+ after,tr=step(state,snap,snap,snap['date'],False,settle_expiry=phase=='close',**(variant or {}))
  trades=tr['trades']
  for t in trades:t.update(signal_date=snap['date'],phase=phase,asof=snap['asof'])
  after['batches']=fifo(state.get('batches',{}),trades)
@@ -88,13 +88,24 @@ def archive(packet,rec,phase):
  key=(rec['snapshot']['date'],phase)
  packet['signal_history']=[x for x in packet.get('signal_history',[]) if (x['snapshot_meta']['date'],x['phase'])!=key]+[compact]
 
-def preview(packet,snap,holdings,published_at):
+def expire_open_residual(packet,day):
+ """A frozen target belongs to one morning; record leftovers, never replay them at the close."""
+ sim=packet['simulation'];pending=sim.get('pending')
+ if not pending or pending['signal_date']>=day:return False
+ sim['unfilled_open']={'date':day,'signal_date':pending['signal_date'],'reason':'opening_window_ended','status':copy.deepcopy(sim.get('correction_status')),
+  'remaining':{key:{k:target.get(k,0)-actual.get(k,0) for k in sorted(set(target)|set(actual)) if target.get(k,0)!=actual.get(k,0)}
+   for key,actual,target in [('ic',sim['state']['futures'],pending['ic_target']),('mo',sim['state']['options'],pending['mo_target'])]}}
+ sim['pending']=None
+ return True
+
+
+def preview(packet,snap,holdings,published_at,variant=None):
  sim=packet['simulation'];day=snap['date']
  if sim['preview_executed']==day:return False
  if sim['reviewed_date'] and sim['reviewed_date']>=day:raise ValueError('cannot execute preview after close review')
  if sim.get('pending'):raise ValueError('previous correction unresolved; preview execution paused')
  before=copy.deepcopy(sim['state']);sim['before_day']={'date':day,'state':before}
- after,rec=record(before,snap,'preview');rec['expected']=holdings(before,snap);rec['published_at']=published_at
+ after,rec=record(before,snap,'preview',variant);rec['expected']=holdings(before,snap);rec['published_at']=published_at
  packet['preview']=rec;archive(packet,rec,'preview');event(sim,after,rec['trades'],'preview',snap);sim['preview_executed']=day
  return True
 
@@ -107,12 +118,12 @@ def import_saved_preview(packet,holdings):
  if sim['state']['date']!=r.get('state_date'):return False
  return preview(packet,snap,holdings,r['published_at'])
 
-def review(packet,snap,holdings,published_at):
+def review(packet,snap,holdings,published_at,variant=None):
  sim=packet['simulation'];day=snap['date']
  if sim['reviewed_date']==day:return False
  if sim.get('pending'):raise ValueError('prior next-open correction must be processed before close review')
  before=sim['before_day']['state'] if sim.get('before_day',{} ) and sim['before_day']['date']==day else copy.deepcopy(sim['state'])
- _,rec=record(before,snap,'close');rec['expected']=holdings(before,snap);rec['published_at']=published_at
+ _,rec=record(before,snap,'close',variant);rec['expected']=holdings(before,snap);rec['published_at']=published_at
  actual,expiry=mark(sim['state'],snap,True);actual['peak']=max(actual['peak'],actual['equity'])
  actual['rolling_exits']=sorted(set(actual.get('rolling_exits',[]))|set(rec.get('rolling_exits',[]))|{k for k in before['options'] if snap['options'][k]['days']<=CFG['put_roll']})
  event(sim,actual,expiry,'close_mark',snap)
@@ -122,12 +133,14 @@ def review(packet,snap,holdings,published_at):
  if not same:sim['pending']={'signal_date':day,'ic_target':copy.deepcopy(rec['ic_target']),'mo_target':copy.deepcopy(rec['mo_target']),'record':{k:rec[k] for k in ('a','b','c','d','cinfo','cool','d_pnl')}}
  return True
 
-def correct(packet,snap):
+def correct(packet,snap,variant=None):
  """Frozen close target, opening reference fills only, reduced for capacity/risk.
  No new signal or option selection from future end-of-day data.
  """
  sim=packet['simulation'];pending=sim.get('pending')
  if not pending or snap['date']<=pending['signal_date']:return False
+ # Work on a copy: missing prices must not partially mutate a frozen target.
+ pending=copy.deepcopy(pending)
  if not policy(snap)['allowed']:
   # Cancel only blocked incremental Put buys; don't stall later IC/exit signals.
   current=sim['state']['options'];cancelled={k:n-current.get(k,0) for k,n in pending['mo_target'].items() if n>current.get(k,0)}
@@ -136,7 +149,12 @@ def correct(packet,snap):
    for k in cancelled:
     if current.get(k,0):pending['mo_target'][k]=current[k]
     else:pending['mo_target'].pop(k,None)
- if any(x['phase']=='open_correction' and x['date']==snap['date'] for x in sim['events']):return False
+ if any(x['phase']=='open_correction' and x['date']==snap['date'] for x in sim['events']) or sim.get('open_attempt_day')==snap['date']:return False
+ for asset in ('futures','options'):
+  for k in sim['state'][asset]:
+   q=snap[asset].get(k)
+   if not q or not q.get('close') or q['close']<=0:
+    sim['correction_status']={'date':snap['date'],'complete':False,'blocked':[k+':missing_open']};return False
  s,_=mark(sim['state'],snap);trades=[];blocked=[]
  usage=s.get('option_day_usage',{}) if s.get('option_day_usage',{}).get('date')==snap['date'] else {}
  used=dict(usage.get('contracts',{}));buy_used=usage.get('buy',0);sell_used=usage.get('sell',0)
@@ -159,11 +177,15 @@ def correct(packet,snap):
   pack=s['futures' if asset=='future' else 'options'];q=quote(asset,k)
   if not q or not q.get('close') or q['close']<=0:blocked.append(k+':missing_open');return
   count=abs(dn)
-  if asset=='option':count=min(count,max(0,CFG['day_buy_lots' if dn>0 else 'day_sell_lots']-(buy_used if dn>0 else sell_used)),max(0,int(q.get('volume',0)*.01)-used.get(k,0)))
+  if asset=='option':
+   buy_cap,sell_cap=(variant or {}).get('day_caps',(CFG['day_buy_lots'],CFG['day_sell_lots']))
+   count=min(count,max(0,(buy_cap-buy_used) if dn>0 else (sell_cap-sell_used)),max(0,contract_capacity(q.get('volume'),q.get('prior_volume'))-used.get(k,0)))
   if dn<0:count=min(count,pack.get(k,0))
   if dn>0:
    if asset=='option' and k in exits:
     blocked.append(k+':rolling_no_rebuy');return
+   if asset=='option' and any(old in exits for old in pack):
+    blocked.append(k+':rolling_old_not_closed');return
    if asset=='option' and not policy(snap)['allowed']:
     blocked.append(k+':iv_gate');return
    while count:
@@ -197,6 +219,9 @@ def correct(packet,snap):
  for k in ('b','c','d','cinfo','cool'):s[k]=copy.deepcopy(pending['record'][k])
  event(sim,s,trades,'open_correction',snap)
  done=s['futures']==pending['ic_target'] and s['options']==pending['mo_target']
+ sim['open_attempt_day']=snap['date']
+ sim['open_reference']={'sources':copy.deepcopy(snap.get('sources')),'prior_volume_date':snap.get('prior_volume_date'),
+  'option_quotes':{k:{f:q.get(f) for f in ('close','volume','prior_volume','quote_time')} for k,q in snap['options'].items() if q.get('quote_time')}}
  sim['correction_status']={'date':snap['date'],'complete':done,'blocked':blocked}
- if done:sim['pending']=None
+ sim['pending']=None if done else pending
  return True
