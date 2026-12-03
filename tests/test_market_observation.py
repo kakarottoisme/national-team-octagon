@@ -1,0 +1,53 @@
+"""Authorized page restructure, no data mutation or network."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import unittest
+ROOT=Path(__file__).resolve().parents[1]
+
+class Observation(unittest.TestCase):
+ def test_names_overview_and_unavailable_full_market(self):
+  s=(ROOT/'index.html').read_text()
+  self.assertIn('<h1>盘面观察</h1>',s)
+  for p in ['index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html']:
+   self.assertIn('<span>盘面观察</span>',(ROOT/p).read_text())
+   self.assertNotIn('<span>资金观察</span>',(ROOT/p).read_text())
+  self.assertIn('<h3 id="nationalOverviewTitle">国家队分时数据</h3>',s)
+  self.assertIn('<h3 id="marketOverviewTitle">大盘分时数据</h3>',s)
+  self.assertNotIn('id="k4"',s);self.assertNotIn('calendarDays',s)
+  self.assertIn('<h2>国家队分时走势</h2>',s);self.assertIn('<h2>大盘分时走势</h2>',s)
+  self.assertIn('全A股分时成交额未接入',s);self.assertIn('全A股每日成交额未接入',s)
+  self.assertNotIn('id="calendar',s)
+  self.assertIn('#g>.c.sum{grid-column:auto',s)
+  self.assertIn('grid-template-columns:repeat(4,minmax(0,1fr))',s)
+ def test_all_inline_js_syntax(self):
+  for p in ['index.html','dashboard.html']:
+   for body in re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',(ROOT/p).read_text(),re.S):
+    if body.strip():
+     r=subprocess.run(['node','--check'],input=body,text=True,capture_output=True)
+     self.assertEqual(r.returncode,0,r.stderr)
+ def test_last30_verified_dates_click_and_data_unchanged(self):
+  s=(ROOT/'index.html').read_text();code=s.split('let sumRenderKey=null;',1)[1].split('/* 概览指标：',1)[0]
+  js=r'''const assert=require('assert');let option,calls=0,click,selected;
+const title={innerHTML:''},document={getElementById:()=>title};
+const E=[['ETF','code']],COL=['#345'],V={axis:'#1f2733',grid:'#eee',sse:'#345'};
+const uiNumber=v=>v==null?null:+v,compactHover=()=>({}),pointNumber=String;
+const sel={value:'live'},TODAY='2026-12-03',onSel=()=>selected=sel.value;
+const H={},ARCHIVED=new Set(),archiveStatus={phase:'ready'};
+for(let i=1;i<=45;i++){let d=new Date(Date.UTC(2026,9,i)).toISOString().slice(0,10);H[d]={'总成交额':i,'各组成交额':{'ETF':i},'上证收盘':3000+i};ARCHIVED.add(d)}
+H['2026-12-03']={'总成交额':999,'各组成交额':{'ETF':999}};
+const charts=Array(8);charts[7]={setOption:o=>{calls++;option=o},off:()=>{},on:(_,f)=>click=f};let sumRenderKey=null;
+'''+code+r'''
+let original=JSON.stringify(H);drawSum();assert.equal(option.xAxis[1].data.length,30);
+assert.deepEqual(option.xAxis[1].data,[...ARCHIVED].sort().slice(-30));assert.equal(option.series[0].data[0],16);
+assert(!option.xAxis[1].data.includes('2026-12-03'));drawSum();assert.equal(calls,1);
+click({dataIndex:0});assert.equal(selected,option.xAxis[1].data[0]);assert.equal(JSON.stringify(H),original);console.log('ok');
+'''
+  r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
+ def test_other_page_edits_are_nav_only(self):
+  for p in ['margin.html','futures-preview.html','risk-preview.html','market-cycle.html']:
+   old=subprocess.check_output(['git','show','e93b243:'+p],cwd=ROOT,text=True)
+   now=(ROOT/p).read_text();self.assertEqual(now,old.replace('<span>资金观察</span>','<span>盘面观察</span>'))
+
+if __name__=='__main__':unittest.main()

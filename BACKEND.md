@@ -15,7 +15,9 @@
 ## 架构与数据流
 公开源 → Python 采集/计算 → 仓库 JSON → GitHub Pages 同源读取 → 原四页。没有独立服务器、数据库、登录或交易下单服务。`dashboard.html` 与 `dashboard-tabs.js` 只负责缓存四页、提前渲染及导航；不是新的可见页面壳。
 
-### 资金观察
+### 盘面观察（2026-12-03重构）
+
+原资金观察更名，国家队为既有七组宽基ETF观察名单简称、非已确认机构交易；概览保留原三指标，八格为七ETF＋最近最多30个有效存档日的多日资金图，删除日历/已归档天数显示而保留全部历史与校验。全A大盘范围固定沪深京，分时成交额统计全部成交，不设大额阈值；今昨累计折线和近30日每日总额柱的完整来源尚未接入，按用户确认明确未接入、不填0、不以沪深/北证50/ETF替代。当前UI重构没有改任何后台采集、JSON、调度或源数据，后续全A接入需独立验证金额单位、覆盖、同日与历史。
 `index.html` 读 `data/live.json`、`data/history.json`、`data/minutes/YYYY-MM-DD.json`，以及 `preview-data/turnover-baseline.json` / `turnover-history.json`。ETF 列表固定为上证50、沪深300、中证A500、中证500、中证1000、创业板、科创50。
 - `fetch_live.py`：七固定成分组共22只ETF。`etf_groups.py`双腾讯minute入口（web失败用ifzq同路径），不使用不明单位的m1字段；全部同日、同分钟严格对齐后合计。上证180不并上证50；创业板50纳入创业板，仅说明中写。价格/涨跌幅/MACD保持主ETF，成交额/分钟大额为成分合计。net_buy必须组内全部可得才相加，否则null。成员原序列随live及新归档保存。原调度和其他Tab不变。
 - `index_quotes.py`：仅供悬浮展示的七个对应指数分时。`fetch_live.main` 可选附加 `index_minutes`，8秒超时并行、单源失败不阻断ETF。前端严格同日同分钟匹配，不反推指数

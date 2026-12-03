@@ -66,7 +66,7 @@ class DashboardContract(unittest.TestCase):
 
     def test_brand_and_favicons_are_shared(self):
         self.assertEqual(len({repr(p.icons) for p in self.parsed.values()}), 1)
-        expected_titles={"index.html":"资金观察","margin.html":"申赎两融","futures-preview.html":"期指持仓","risk-preview.html":"全球风险"}
+        expected_titles={"index.html":"盘面观察","margin.html":"申赎两融","futures-preview.html":"期指持仓","risk-preview.html":"全球风险"}
         for name,text in self.sources.items():
             self.assertIn('src="logo-mark.png?v=lk-1" width="38" height="38" alt="捞金自由看板"', text)
             self.assertIn(f'<title>捞金自由看板 · {expected_titles[name]}</title>',text)
@@ -107,13 +107,13 @@ class DashboardContract(unittest.TestCase):
         t = self.sources["index.html"]
         kpis = re.search(r'<div class="kpis">(.*?)\n</div>', t, re.S).group(1)
         labels = re.findall(r'<div class="lb">(.*?)</div>', kpis)
-        self.assertEqual(labels, ["大额分钟成交额", "主动净买入", "同时点倍数", "已归档天数"])
+        self.assertEqual(labels, ["大额分钟成交额", "主动净买入", "同时点倍数", "分时成交额", "主动净买入", "同时点倍数"])
         explanation='7 组 ETF'
         self.assertIn('id="kCf">'+explanation,t)
         self.assertIn('kCf.textContent="'+explanation+'";',t)
         self.assertIn("kCf.textContent=hist.net==null?'':'7 组 ETF · 收盘';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'compact-kpi-20261203'",entry)
+        self.assertIn("'index.html':'market-observation-20261203'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
@@ -140,7 +140,7 @@ class DashboardContract(unittest.TestCase):
         self.assertNotIn("ellipsis", crumb)
         self.assertNotIn("nowrap", crumb)
         expected = {
-            "index.html": "宽基 ETF · 盘中活跃度与主动买卖方向",
+            "index.html": "宽基 ETF · 全A股盘面与成交观察",
             "margin.html": "ETF 申赎 · 沪深两融 · 日度数据",
             "futures-preview.html": "中信期货(代客) · CFFEX 前20会员",
             "risk-preview.html": "利率条件与融资成本 · 读最新值与历史",
@@ -164,51 +164,21 @@ class DashboardContract(unittest.TestCase):
         self.assertIn("--type-sec-meta:13px", css)
         self.assertIn("--type-ctrl-h:36px", css)
 
-    def test_calendar_compact_legend_in_summary(self):
-        source = self.sources['index.html']
-        self.assertNotIn('涨跌幅见格内', source)
-        self.assertIn('.calendar-card{padding:12px;gap:6px;align-self:start}', source)
-        self.assertIn('slots=Math.ceil((offset+count)/7)*7', source)
-        self.assertNotIn('for(let i=0;i<42;i++)', source)
-        calendar = source.split('function renderCalendar(cur,follow=false){',1)[1].split('function table(cur)',1)[0]
-        self.assertIn("document.getElementById('calendarSummary').innerHTML=", calendar)
-        self.assertIn("+'<div class=\"calendar-scale\"", calendar)
-        self.assertIn('成交额热度：浅色少、深色多', calendar)
-        self.assertNotIn('.ui-page .lg{font-size:14px;min-height:48px}', source)
-        self.assertIn('.ui-page .lg{font-size:14px;line-height:22px;min-height:0;padding:0 12px 6px;align-content:start}', source)
-        self.assertIn('#g>.c:not(.sum):not(.calendar-card){align-self:start}', source)
+    def test_calendar_removed_and_new_eight_card_grid(self):
+        from tests.test_market_observation import Observation
+        Observation('test_names_overview_and_unavailable_full_market').test_names_overview_and_unavailable_full_market()
 
-    def test_funds_calendar_selects_shared_date_and_preserves_history(self):
-        source = self.sources['index.html']
-        self.assertIn('id="calendarDays"', source)
-        self.assertIn('#g>.c.sum{grid-column:1/-1}', source)
-        self.assertLess(source.index('class="c calendar-card"'), source.index('E.concat('))
-        self.assertNotIn('id="tb"', source)
-        self.assertNotIn('<h2>日度汇总</h2>', source)
-        code = source.split('/* ===== Calendar selection: shared date state, no fabricated missing days ===== */',1)[1].split('/* ===== End calendar selection ===== */',1)[0]
-        stub = r'''
-const assert=require('assert');
-const elements={},create=()=>({dataset:{},attrs:{},style:{setProperty(k,v){this[k]=v}},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},children:[],set innerHTML(v){this.html=v;this.children=[]},get innerHTML(){return this.html||''},appendChild(b){this.children.push(b)},insertAdjacentHTML(_,v){this.children.push({html:v})}});
-const document={getElementById:id=>elements[id]||(elements[id]=create()),createElement:create};
-const uiEsc=String,uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v,pointNumber=(v,n,u='')=>uiNumber(v)==null?'—':(+v).toFixed(n)+u;
-let H={'2025-11-14':{'总成交额':999},'2026-11-02':{'合计':0,'总成交额':0,'上证收盘':3500,'上证涨跌幅':0},'2026-11-30':{'合计':200,'总成交额':200,'上证收盘':3600,'上证涨跌幅':1},'2026-12-02':{'合计':100,'总成交额':100,'上证收盘':3700,'上证涨跌幅':-1},'2026-12-03':{'合计':null}};
-const ARCHIVED=new Set(['2026-11-02','2026-11-30']),archiveStatus={phase:'ready'};
-const TODAY='2026-12-02',sel={value:'live'},onSel=()=>selected=sel.value,kpi=()=>{},marketState=()=> '交易中';let selected=null;
-'''
-        checks = r'''
-const before=JSON.stringify(H);table(TODAY);assert.equal(calendarMonth,'2026-12');assert.equal(elements.calendarSelected.textContent,TODAY);assert(elements.calendarSummary.innerHTML.includes('现值'));assert(elements.calendarSummary.innerHTML.includes('100.00 亿'));
-let chosen=elements.calendarDays.children.find(b=>b.dataset?.date===TODAY);assert.equal(chosen.attrs['aria-pressed'],'true');chosen.onclick();assert.equal(selected,'live');
-moveCalendarMonth(-1);assert.equal(calendarMonth,'2026-11');assert.equal(elements.calendarDays.children.filter(b=>b.dataset&&!b.disabled).length,2);chosen=elements.calendarDays.children.find(b=>b.dataset?.date==='2026-11-30');chosen.onclick();assert.equal(selected,'2026-11-30');table(selected);assert(elements.calendarSummary.innerHTML.includes('200.00 亿'));assert(elements.calendarSummary.innerHTML.includes('上证收盘'));assert.equal(calendarMonth,'2026-11');
-chooseCalendarDate('2025-11-14');assert.equal(selected,'2026-11-30');assert.deepEqual(fundsDates(),['2026-11-02','2026-11-30',TODAY]);
-chooseCalendarDate('2026-11-29');assert.equal(selected,'2026-11-30');table(TODAY);assert.equal(calendarMonth,'2026-12');assert.equal(elements.calendarDays.children.find(b=>b.dataset?.date==='2026-12-01').disabled,true);
-assert.equal(heatColor(null,200),'#f5f6f8');assert.notEqual(heatColor(0,200),heatColor(100,200));assert(elements.calendarMonth.innerHTML.includes('2026-11'));assert.equal(JSON.stringify(H),before);console.log('date linkage, month navigation, null/zero, live and history preserved');
-'''
-        result = subprocess.run(['node','-'],input=stub+code+checks,text=True,capture_output=True)
-        self.assertEqual(result.returncode,0,result.stderr)
+    def test_history_date_selection_retained_without_calendar(self):
+        source=self.sources['index.html']
+        self.assertIn('id="ds"',source)
+        self.assertIn('function fundsDates()',source)
+        self.assertNotIn('calendarDays',source)
+        self.assertIn("sel.onchange=onSel",source)
+        self.assertIn('slice(-30)',source)
 
     def test_multi_day_chart_is_independent_of_selected_date(self):
         source=self.sources['index.html']
-        self.assertIn('<h2>分时走势</h2>',source)
+        self.assertIn('<h2>国家队分时走势</h2>',source)
         self.assertNotIn('<h2>今日分时走势</h2>',source)
         code=source.split('let sumRenderKey=null;',1)[1].split('/* 概览指标：',1)[0]
         stub=r'''
@@ -235,7 +205,7 @@ ARCHIVED.add('2026-12-03');drawSum();assert.equal(calls,3);assert.deepEqual(opti
     def test_funds_archive_count_and_compact_ratio_use_actual_packets(self):
         source=self.sources['index.html']
         validation=source.split('function completeMinuteArchive(',1)[1].split('let refreshQueued=',1)[0]
-        kpi_code=source.split('function kpi(',1)[1].split('/* ===== Calendar selection:',1)[0]
+        kpi_code=source.split('function kpi(',1)[1].split('let TODAY=null;',1)[0]
         stub=r'''
 const assert=require('assert'),fs=require('fs');
 const E=[["上证50","sh510050",["sh510050"]],["沪深300","sh510300",["sh510300","sh510310","sh510330","sz159919"]],["中证A500","sz159352",["sz159352","sh563220","sz159353"]],["中证500","sh510500",["sh510500","sz159922","sh512500","sh510580"]],["中证1000","sh512100",["sh512100","sz159845","sh560010","sz159629"]],["创业板","sz159915",["sz159915","sz159952","sz159949","sz159977"]],["科创50","sh588000",["sh588000","sh588080"]]];
@@ -255,7 +225,7 @@ async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return JS
  const bad=structuredClone(good);delete bad.etfs.sh510050;assert(!completeMinuteArchive(bad,expected[0]));assert(!completeMinuteArchive(good,'2099-01-01'));
  bad.etfs=structuredClone(good.etfs);bad.etfs.sh510050.a[0]=null;assert(!completeMinuteArchive(bad,expected[0]));
  LIVE={etfs:Object.fromEntries(E.map(e=>[e[1],{amt:20,t:['1430'],a:[20]}]))};kpi(TODAY);
- assert.equal(elements.k4.innerHTML,expected.length+'<small>天</small>');assert(elements.k4f.textContent.startsWith(expected[0]));
+ assert(!Object.hasOwn(elements,'k4'));assert(!Object.hasOwn(elements,'k4f'));
  assert.equal(elements.kBf.textContent,'近20日 · 同时点');assert.equal(elements.kB.innerHTML,'2.00<small>×</small>');
  view=expected[0];kpi(view);assert.equal(elements.kBf.textContent,'近20日 · 同时点');
  hist={net:null,ratio:null,total:null,den:null};kpi(view);assert.equal(elements.kB.innerHTML,'—');assert.equal(elements.kBf.textContent,'');
@@ -268,7 +238,7 @@ async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return JS
     def test_design_audit_scope_and_display_states(self):
         funds=self.sources['index.html']
         self.assertIn("fundsDates().reverse().filter(d=>d!=TODAY)",funds)
-        self.assertIn("h=dates.includes(date)?H[date]:null",funds)
+        self.assertNotIn("calendarDays",funds)
         self.assertIn("5分钟存档",funds)
         self.assertIn("5分钟数据",funds)
         self.assertIn("E[i][2].length+' 只合计'",funds)
