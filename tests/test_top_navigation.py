@@ -1,0 +1,50 @@
+"""Offline contract for the user-authorized Logo -> Tabs -> actions header."""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = ('index.html', 'margin.html', 'futures-preview.html', 'risk-preview.html', 'market-cycle.html')
+VERSION = 'inline-top-nav-20261203'
+
+
+class TopNavigationTests(unittest.TestCase):
+    def test_all_views_load_shared_revision(self):
+        entry = (ROOT / 'dashboard.html').read_text()
+        for page in PAGES:
+            text = (ROOT / page).read_text()
+            self.assertIn('dashboard-shell.css?v=' + VERSION, text)
+            self.assertIn('dashboard-tabs.js?v=' + VERSION, text)
+            self.assertIn("'" + page + "':'" + VERSION + "'", entry)
+            self.assertIn('logo-mark.png?v=lk-1', text)
+            self.assertIn('<h1>', text)
+
+    def test_single_shared_node_move_preserves_actions(self):
+        script = (ROOT / 'dashboard-tabs.js').read_text()
+        self.assertIn('head.insertBefore(nav,controls)', script)
+        self.assertIn("document.querySelector('header.top .nav-row')?.remove()", script)
+        self.assertIn("post({kind:'navigate',page:name,sentAt:Date.now()})", script)
+        self.assertIn('nav.scrollLeft+=', script)
+        self.assertNotIn('head.innerHTML=', script)
+
+    def test_compact_geometry_and_scroll(self):
+        css = (ROOT / 'dashboard-shell.css').read_text()
+        self.assertIn('grid-template-columns:var(--shell-icon) minmax(0,1fr) auto', css)
+        self.assertIn('--shell-head-h:68px', css)
+        self.assertNotIn('--shell-head-h:120px', css)
+        self.assertNotIn('height:54px', css)
+        self.assertNotIn('flex:0 0 25%', css)
+        self.assertIn('width:max-content;max-width:100%;height:44px', css)
+        self.assertIn('overflow-x:auto;scrollbar-width:none', css)
+        self.assertIn('min-width:84px;height:44px', css)
+        self.assertIn('clip-path:inset(50%)', css)
+
+    def test_user_authorization_documented(self):
+        doc = (ROOT / 'docs/DESIGN.md').read_text()
+        self.assertIn('单行顶部导航（覆盖旧双行页眉几何）', doc)
+        self.assertIn('Logo → 五Tab → 口径说明/刷新', doc)
+        self.assertIn('tests/test_top_navigation.py', doc)
+
+
+if __name__ == '__main__':
+    unittest.main()
