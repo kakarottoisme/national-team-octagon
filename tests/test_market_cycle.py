@@ -102,6 +102,6 @@ opened=null;openFactorDetails('invalid');assert.equal(opened,null);
     def test_navigation(self):
         self.assertIn("'market-cycle.html'",(ROOT/'dashboard.html').read_text())
         self.assertIn("'market-cycle.html':['data/market_cycle.json']",(ROOT/'dashboard-tabs.js').read_text())
-        self.assertIn('width:max-content;max-width:100%;height:44px',(ROOT/'dashboard-shell.css').read_text())
+        self.assertIn('width:max-content;max-width:100%;height:auto;min-height:44px',(ROOT/'dashboard-shell.css').read_text())
 
 if __name__=='__main__':unittest.main()

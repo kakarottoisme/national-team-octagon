@@ -148,7 +148,7 @@ class DashboardContract(unittest.TestCase):
         }
         for name, text in self.sources.items():
             with self.subTest(page=name):
-                self.assertIn('href="dashboard-shell.css?v=equal-top-actions-20261203"', text)
+                self.assertIn('href="dashboard-shell.css?v=line-tabs-20261203"', text)
                 tail = text.split('href="dashboard-base.css?v=cleanup-20261202"', 1)[1]
                 self.assertNotIn(".ui-page .top .shell-head{", tail)
                 self.assertNotIn(".ui-page .crumb{font-size:13px}", tail)
@@ -295,7 +295,7 @@ assert.equal(nextObservationDate(null,null,[]),null);
 
     def test_dashboard_preserves_explicit_release_version(self):
         source = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
-        self.assertIn("'futures-preview.html':'equal-top-actions-20261203'", source)
+        self.assertIn("'futures-preview.html':'line-tabs-20261203'", source)
         self.assertIn("url.searchParams.set('v',requestedVersion===version?version:pageRevisions[name]||version)", source)
         code = source.split('const requestedVersion=',1)[1].split('function mount(',1)[0]
         for search, expected in [('?v=ic20-release','ic20-release'),('','tooltip-side-20261123'),('?v=bad%2Fpath','tooltip-side-20261123')]:
