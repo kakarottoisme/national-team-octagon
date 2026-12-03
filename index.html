@@ -299,7 +299,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
    <button class="ui-close" type="button" id="guideClose" aria-label="关闭" onclick="closeGuide()">&#215;</button></div>
   <div class="ui-modal-body">
    <h4>国家队分时数据</h4><p>本页“国家队”是既有七组宽基ETF观察名单的简称，不代表已确认的国家队实际买卖。大额分钟成交额、主动净买入与同时点倍数仍沿用原七组口径；不与全A大盘数据混算。</p>
-   <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今日与前一交易日同刻对照，日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动净买入是沪深京A股逐股内外盘比例乘该股累计成交额后求和的估算，非逐笔主动买卖金额；新浪hs_a完整股票清单，腾讯每股内外盘/成交额，同日与时点校验，不把不同股价的股数直接汇总。清单未验证为883957专属成分，金额与883957只做范围核对，不缩放估算。不完整刷新不覆盖已有完整估算，部分值不放大成全市场；历史从接入日起存档。每股输入、覆盖、原始时间保留后台，同花顺全天预测仍未接入。</p>
+   <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今日与前一交易日同刻对照，日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动净买入是沪深京A股逐股内外盘比例乘该股累计成交额后求和的估算，非逐笔主动买卖金额；新浪hs_a完整股票清单，腾讯每股内外盘/成交额，同日与时点校验，不把不同股价的股数直接汇总。清单未验证为883957专属成分，金额与883957只做范围核对，不缩放估算。不完整刷新不覆盖已有完整估算，部分值不放大成全市场；历史从接入日起存档。更早日期另从同花顺公开历史日汇总取每股当日成交额、内盘和外盘，采用同一公式估算；逐股先算再求和，剔除当日尚未上市股票，严格核验字段日期/单位、重复代码及与全A金额的范围误差。旧退市股票池未完全核验或仍缺方向时，主屏标“历史样本”，不当作全量、不补零、不按金额覆盖比例放大；历史与腾讯实时方向分类可能不同，不能直接把源切换差异解释为资金变化。已有实时记录优先且不被回溯值覆盖。每股输入、覆盖、原始时间保留后台，同花顺全天预测仍未接入。</p>
    <div class="msteps">
     <div class="mstep"><i>1</i><b>大额分钟成交额</b> —— 单分钟成交额超过 1 亿的分钟，合计成交了多少。</div>
     <div class="mstep"><i>2</i><b>主动净买入（推算）</b> —— 方向：主动买更猛还是主动卖更猛，只是方向线索。买方主动接受卖方报价减去卖方主动接受买方报价，非资金净流入。</div>
@@ -605,17 +605,17 @@ async function loadHist(){
  try{return await historyInFlight}finally{historyInFlight=null}
 }
 
-let MARKET=null,DIRECTION=null,marketLoadFailed=false,directionLoadFailed=false,marketRenderKey=null;
+let MARKET=null,DIRECTION=null,DIRECTION_HISTORY=null,marketLoadFailed=false,directionLoadFailed=false,marketRenderKey=null;
 const marketCharts=[window.echarts?echarts.init(document.getElementById('marketIntradayChart')):null,window.echarts?echarts.init(document.getElementById('marketDailyChart')):null];
 addEventListener('resize',()=>marketCharts.forEach(c=>c&&c.resize()));
 async function loadMarket(){try{const d=await j('./data/market_turnover.json?t='+Date.now());if(d.schema!=='ths-all-a-turnover-1'||d.code!=='883957')throw Error('market universe mismatch');MARKET=d;marketLoadFailed=false}catch(e){marketLoadFailed=true}}
-async function loadDirection(){try{const d=await j('./data/market_direction.json?t='+Date.now());if(d.schema!=='all-a-direction-estimate-1')throw Error('direction version mismatch');DIRECTION=d;directionLoadFailed=false}catch(e){directionLoadFailed=true}}
+async function loadDirection(){await Promise.all([j('./data/market_direction.json?t='+Date.now()).then(d=>{if(d.schema!=='all-a-direction-estimate-1')throw Error('direction version mismatch');DIRECTION=d;directionLoadFailed=false}).catch(()=>{directionLoadFailed=true}),DIRECTION_HISTORY?Promise.resolve():j('./data/market_direction_history.json').then(d=>{if(d.schema!=='all-a-direction-history-1')throw Error('historical direction version mismatch');DIRECTION_HISTORY=d}).catch(()=>{})])}
 function drawDirection(date){
- const day=view==='live'?DIRECTION?.latest:date,r=DIRECTION?.days?.[day],net=uiNumber(r?.estimated_net_yi),el=document.getElementById('marketNet'),info=document.getElementById('marketNetInfo');
- el.innerHTML=net==null?'暂无数据':(net>=0?'+':'')+net.toLocaleString('en-US',{maximumFractionDigits:1,minimumFractionDigits:1})+'<small>亿</small>';
+ const day=view==='live'?DIRECTION?.latest:date,current=DIRECTION?.days?.[day],historic=!current&&view!=='live'?DIRECTION_HISTORY?.days?.[day]:null,r=current||historic,net=uiNumber(r?.estimated_net_yi),el=document.getElementById('marketNet'),info=document.getElementById('marketNetInfo');
+ el.innerHTML=net==null?'暂无数据':(net>=0?'+':'')+net.toLocaleString('en-US',{maximumFractionDigits:1,minimumFractionDigits:1})+'<small>亿</small>'+(historic?'<small>历史样本</small>':'');
  const time=String(r?.reference_time||'').slice(11,16);
- info.textContent=r?(day+' · '+(r.phase==='close'?'收盘估算':time)+(r.complete?'':' · 仅已采集部分')+(directionLoadFailed?' · 本次未更新':'')):'尚无该日估算';
- el.title=r?'覆盖 '+r.covered+'/'+r.expected+' 只 · 逐股内外盘比例估算，不是逐笔主动成交金额':'';
+ info.textContent=r?(day+' · '+(historic?'历史样本估算':r.phase==='close'?'收盘估算':time)+(r.complete?'':' · 仅已采集部分')+(directionLoadFailed?' · 本次未更新':'')):'尚无该日估算';
+ el.title=r?'覆盖 '+r.covered+'/'+r.expected+' 只 · '+(historic?'历史可取股票样本；未完全核验退市股票，缺项不补0、不放大 · ':'')+'逐股内外盘比例估算，不是逐笔主动成交金额':'';
 }
 function marketSelection(date){
  const d=MARKET,day=view==='live'?d?.latest:date,row=d?.minutes?.[day],daily=d?.daily?.[day],days=Object.keys(d?.daily||{}).sort(),previous=days.filter(x=>x<day).at(-1),prior=d?.minutes?.[previous];

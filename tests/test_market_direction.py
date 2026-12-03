@@ -68,7 +68,7 @@ class DirectionTests(unittest.TestCase):
   self.assertIn("'index.html':'overview-compact-20261203'",(ROOT/'dashboard.html').read_text())
  def test_frontend_history_not_borrow_latest_and_approximation_label(self):
   s=(ROOT/'index.html').read_text();code=s[s.index('function drawDirection('):s.index('function marketSelection(')]
-  js="const assert=require('assert'),els={},document={getElementById:k=>els[k]||(els[k]={})};let view='live',directionLoadFailed=false;const uiNumber=v=>v==null?null:+v;const DIRECTION={latest:'2026-12-03',days:{'2026-12-03':{estimated_net_yi:-511.94,complete:true,reference_time:'2026-12-03T15:00:00+08:00',covered:5582,expected:5582}}};"
+  js="const assert=require('assert'),els={},document={getElementById:k=>els[k]||(els[k]={})};let view='live',directionLoadFailed=false,DIRECTION_HISTORY=null;const uiNumber=v=>v==null?null:+v;const DIRECTION={latest:'2026-12-03',days:{'2026-12-03':{estimated_net_yi:-511.94,complete:true,reference_time:'2026-12-03T15:00:00+08:00',covered:5582,expected:5582}}};"
   js+=code+"drawDirection();assert(els.marketNet.innerHTML.includes('-511.9'));view='2026-12-02';drawDirection(view);assert.equal(els.marketNet.innerHTML,'暂无数据');assert(!els.marketNetInfo.textContent.includes('12-03'));"
   r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
   self.assertIn('主动净买入（估算）',s);self.assertIn('directionRead=loadDirection()',s)
