@@ -66,6 +66,20 @@ const empty=head('沪深300',null,null,null,null,null);assert(empty.includes('�
   code='function syncEtfCardHeight('+s.split('function syncEtfCardHeight(',1)[1].split('new ResizeObserver',1)[0]
   js=r'''const assert=require('assert');let height=318,value='',writes=0;const g={querySelector:()=>({getBoundingClientRect:()=>({height})}),style:{getPropertyValue:()=>value,setProperty:(_,v)=>{value=v;writes++}}};'''+code+r'''syncEtfCardHeight();assert.equal(value,'318px');syncEtfCardHeight();assert.equal(writes,1);height=296;syncEtfCardHeight();assert.equal(value,'296px');'''
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
+ def test_turnover_legend_and_symbols_match_line_colors(self):
+  s=(ROOT/'index.html').read_text();code='function drawMarket('+s.split('function drawMarket(',1)[1].split('let refreshQueued=',1)[0]
+  js=r'''const assert=require('assert');let option,marketRenderKey=null,marketLoadFailed=false;
+const elements={},document={getElementById:id=>elements[id]||(elements[id]={}),querySelector:()=>({textContent:''})};
+const row={five_t:['0930','0935'],five_cumulative_yi:[100,200],amount_yi:200,t:['0930','0935']},prior={five_t:['0930','0935'],five_cumulative_yi:[120,240]};
+const MARKET={daily:{'2026-12-02':{amount_yi:240},'2026-12-03':{amount_yi:200}}},original=JSON.stringify(MARKET);
+const marketSelection=()=>({day:'2026-12-03',row,daily:MARKET.daily['2026-12-03'],previous:'2026-12-02',prior,ratio:.9});
+const uiNumber=v=>v==null?null:+v,pointNumber=String,compactHover=()=>({}),V={base:'#ddd',grid:'#eee'};
+const marketCharts=[{setOption:o=>option=o},null];
+'''+code+r'''drawMarket('2026-12-03');assert.equal(option.series.length,2);
+for(const [i,color] of ['#3f6baf','#9a855b'].entries()){assert.equal(option.series[i].lineStyle.color,color);assert.equal(option.series[i].itemStyle.color,color);assert.equal(option.series[i].connectNulls,false);}
+assert.deepEqual(option.series[0].data,[100,200]);assert.deepEqual(option.series[1].data,[120,240]);assert.equal(JSON.stringify(MARKET),original);
+'''
+  r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_other_page_edits_are_nav_only(self):
   for p in ['margin.html','futures-preview.html','risk-preview.html','market-cycle.html']:
    old=subprocess.check_output(['git','show','e93b243:'+p],cwd=ROOT,text=True)
