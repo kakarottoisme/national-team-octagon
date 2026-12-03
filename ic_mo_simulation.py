@@ -64,6 +64,24 @@ def record(state,snap,phase):
  after['batches']=fifo(state.get('batches',{}),trades)
  return after,{**tr,'rule_version':RULE_VERSION,'snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'尾盘执行一次；收盘信号只复核，差额次日开盘校准'}
 
+def preserve_signal_time(rec,previous,recomputed_at):
+ """Keep the original displayed signal clock, not the strategy rebuild clock.
+ published_at stays the factual generation time of this version for audit.
+ Only an exact same phase/reference snapshot can donate a display timestamp.
+ """
+ rec['strategy_recomputed_at']=recomputed_at
+ value=None
+ if previous and previous.get('phase')==rec.get('phase') and previous.get('snapshot',{}).get('date')==rec.get('snapshot',{}).get('date') and (previous.get('reference_time') or previous.get('snapshot',{}).get('asof'))==(rec.get('reference_time') or rec.get('snapshot',{}).get('asof')):
+  candidate=previous.get('display_published_at') if 'display_published_at' in previous else previous.get('published_at')
+  try:
+   stamp=dt.datetime.fromisoformat(candidate);reference=dt.datetime.fromisoformat(rec['reference_time'])
+   if stamp.tzinfo is not None and reference.tzinfo is not None and stamp>=reference:value=candidate
+  except (TypeError,ValueError,KeyError):pass
+ rec['display_published_at']=value
+ rec['display_time_basis']='original_signal' if value else 'original_signal_unavailable'
+ if value:rec['display_time_source_rule_version']=previous.get('display_time_source_rule_version',previous.get('rule_version'))
+
+
 def archive(packet,rec,phase):
  compact={k:copy.deepcopy(v) for k,v in rec.items() if k not in ('expected','before_state')}
  compact['snapshot_meta']={k:copy.deepcopy(rec['snapshot'].get(k)) for k in ('date','asof','index500','index1000','delta_kind','sources')}

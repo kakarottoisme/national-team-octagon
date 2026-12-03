@@ -165,7 +165,7 @@ function adviceRow(r,asset,phase){
 }
 function orderTable(r,phase){
  const title=phase==='preview'?'预判买卖':'收盘买卖';
- const reference=adviceTime(r?.reference_time||r?.snapshot?.asof),suggested=adviceTime(r?.published_at);
+ const reference=adviceTime(r?.reference_time||r?.snapshot?.asof),suggested=adviceTime(r&&Object.prototype.hasOwnProperty.call(r,'display_published_at')?r.display_published_at:r?.published_at);
  const rows=['future','option'].map(asset=>{
   const row=adviceRow(r,asset,phase);
   return `<p class="signal-advice-row" data-asset="${asset}"><span class="advice-name">${row.name}</span><span> · </span><span class="advice-suggestion">${esc(row.suggestion)}</span><span> · </span><span>${esc(row.reason)}</span></p>`;

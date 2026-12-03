@@ -21,6 +21,7 @@ def rebase(packet,at):
  if abs(marked['equity']-terminal['equity'])>1e-5:raise ValueError('terminal equity/official mark mismatch')
  new={'version':simulation.VERSION,'origin':'iv30_history_terminal','origin_asof':snap['asof'],'rebased_at':at,'rule_version':RULE_VERSION,'state':terminal,'events':[{'date':snap['date'],'asof':snap['asof'],'phase':'history_rebase','trades':[],'equity':terminal['equity'],'note':'继承新版历史末态，非当天交易'}],'before_day':{'date':snap['date'],'state':copy.deepcopy(terminal)},'preview_executed':None,'reviewed_date':snap['date'],'pending':None,'asof':snap['asof'],'snapshot':snap,'holdings':holdings(terminal,snap)}
  after,rec=simulation.record(terminal,snap,'close');rec['expected']=holdings(terminal,snap);rec['published_at']=at;rec['rule_version']=RULE_VERSION;rec['review']={'execution':'rebase_close_reference_only','preview_available':False,'correction_next_open':after['futures']!=terminal['futures'] or after['options']!=terminal['options']};rec['order_note']='按新版模拟仓位复核，继承历史末态不是本次买卖'
+ simulation.preserve_signal_time(rec,packet.get('close'),at)
  if rec['review']['correction_next_open']:new['pending']={'signal_date':snap['date'],'ic_target':copy.deepcopy(rec['ic_target']),'mo_target':copy.deepcopy(rec['mo_target']),'record':{k:rec[k] for k in ('a','b','c','d','cinfo','cool','d_pnl')}}
  packet['simulation']=new;packet['close']=rec;packet['preview']=None
  packet['signal_history']=[];simulation.archive(packet,rec,'close')
