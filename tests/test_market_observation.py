@@ -46,6 +46,26 @@ assert(!option.xAxis[1].data.includes('2026-12-03'));drawSum();assert.equal(call
 click({dataIndex:0});assert.equal(selected,option.xAxis[1].data[0]);assert.equal(JSON.stringify(H),original);console.log('ok');
 '''
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
+ def test_etf_headers_drop_member_line_without_losing_readouts(self):
+  s=(ROOT/'index.html').read_text()
+  code=s.split('function head(',1)[1].split('/* ===== Shared ETF percentage axis:',1)[0]
+  js="const assert=require('assert');function head("+code+r'''
+const result=head('沪深300',1.8,-.53,0,{ratio:10.9,lastT:'15:00',n:242},null);
+assert(result.includes('沪深300'));assert(result.includes('1.80'));assert(result.includes('-0.53%'));assert(result.includes('10.9%'));
+assert(!result.includes('class="cd"'));assert(!result.includes('只合计'));
+const empty=head('沪深300',null,null,null,null,null);assert(empty.includes('—'));assert(!empty.includes('class="cd"'));
+'''
+  r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
+ def test_eighth_card_controls_height_and_end_labels_stay_inside(self):
+  s=(ROOT/'index.html').read_text()
+  self.assertIn('height:var(--national-card-height,318px)',s)
+  self.assertIn('new ResizeObserver(syncEtfCardHeight).observe',s)
+  self.assertNotIn('min-height:122px',s);self.assertNotIn('min-height:144px',s)
+  self.assertEqual(s.count("alignMinLabel:'left',alignMaxLabel:'right'"),2)
+  self.assertIn("top:'61%',bottom:32",s)
+  code='function syncEtfCardHeight('+s.split('function syncEtfCardHeight(',1)[1].split('new ResizeObserver',1)[0]
+  js=r'''const assert=require('assert');let height=318,value='',writes=0;const g={querySelector:()=>({getBoundingClientRect:()=>({height})}),style:{getPropertyValue:()=>value,setProperty:(_,v)=>{value=v;writes++}}};'''+code+r'''syncEtfCardHeight();assert.equal(value,'318px');syncEtfCardHeight();assert.equal(writes,1);height=296;syncEtfCardHeight();assert.equal(value,'296px');'''
+  r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_other_page_edits_are_nav_only(self):
   for p in ['margin.html','futures-preview.html','risk-preview.html','market-cycle.html']:
    old=subprocess.check_output(['git','show','e93b243:'+p],cwd=ROOT,text=True)

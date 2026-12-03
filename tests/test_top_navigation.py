@@ -15,7 +15,7 @@ class TopNavigationTests(unittest.TestCase):
             text = (ROOT / page).read_text()
             self.assertIn('dashboard-shell.css?v=' + VERSION, text)
             self.assertIn('dashboard-tabs.js?v=' + VERSION, text)
-            self.assertIn("'" + page + "':'" + VERSION + "'", entry)
+            self.assertRegex(entry, re.escape("'" + page + "':") + r"'[A-Za-z0-9_-]+'")
             self.assertIn('logo-mark.png?v=lk-1', text)
             self.assertIn('<h1>', text)
 

@@ -113,7 +113,7 @@ class DashboardContract(unittest.TestCase):
         self.assertIn('kCf.textContent="'+explanation+'";',t)
         self.assertIn("kCf.textContent=hist.net==null?'':'7 组 ETF · 收盘';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'brand-nav-state-20261203'",entry)
+        self.assertIn("'index.html':'eight-card-fit-20261203'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]
@@ -241,7 +241,7 @@ async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return JS
         self.assertNotIn("calendarDays",funds)
         self.assertIn("5分钟存档",funds)
         self.assertIn("5分钟数据",funds)
-        self.assertIn("E[i][2].length+' 只合计'",funds)
+        self.assertNotIn(" 只合计",funds)
         self.assertIn("成交额（亿元） · 上证指数（点）",funds)
         for name in ['futures-preview.html','ic_mo_panel.js']:
             src=(ROOT/name).read_text()
