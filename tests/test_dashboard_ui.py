@@ -113,7 +113,7 @@ class DashboardContract(unittest.TestCase):
         self.assertIn('kCf.textContent="'+explanation+'";',t)
         self.assertIn("kCf.textContent=hist.net==null?'':'7 组 ETF · 收盘';",t)
         entry=(ROOT/'dashboard.html').read_text()
-        self.assertIn("'index.html':'brand-blue-text-20261202'",entry)
+        self.assertIn("'index.html':'compact-kpi-20261203'",entry)
 
     def test_data_paths_and_financial_formulas_preserved(self):
         funds = self.sources["index.html"]

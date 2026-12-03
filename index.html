@@ -222,8 +222,9 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 /* Initial loading reserves the same geometry; subsequent refreshes keep visible data. */
 .ui-page[data-ui-view="funds"] #rb{min-width:98px}
 .ui-page[data-ui-view="funds"] #ds{width:220px;max-width:100%}
-.ui-page[data-ui-view="funds"] .kpi .ft{min-height:40px}
-.ui-page[data-ui-view="funds"] .kpi .vl{height:36px;min-height:36px}
+.ui-page[data-ui-view="funds"] #dashboard>.kpis>.kpi{min-height:0}
+.ui-page[data-ui-view="funds"] #dashboard>.kpis .ft{min-height:20px}
+.ui-page[data-ui-view="funds"] #dashboard>.kpis .vl{height:auto;min-height:32px}
 .ui-page[data-ui-view="funds"] #g>.c:not(.sum):not(.calendar-card)>.t{box-sizing:border-box;grid-template-rows:22px 22px 26px 22px;min-height:122px;gap:2px 8px}
 .ui-page[data-ui-view="funds"] .t .es,.ui-page[data-ui-view="funds"] .t .m1{margin-top:0}
 .ui-page[data-ui-view="funds"] .t .m1{align-self:start}
@@ -234,7 +235,6 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .funds-loading .ch:after{content:"";position:absolute;inset:10px 12px 22px;border-radius:6px;background:linear-gradient(to bottom,#f6f7f9 0 51%,transparent 51% 57%,#f6f7f9 57% 74%,transparent 74% 80%,#f6f7f9 80% 100%)}
 .funds-loading .ch{position:relative}
 @media(max-width:1199px){.ui-page[data-ui-view="funds"] #g>.c:not(.sum):not(.calendar-card)>.t{grid-template-rows:22px 22px 26px 44px;min-height:144px}}
-@media(min-width:700px) and (max-width:1199px){.ui-page[data-ui-view="funds"] .kpi .ft{min-height:60px}}
 /* Compact eight-card group: calendar + seven ETFs; the full-width history chart is unchanged. */
 .ui-page[data-ui-view="funds"] #g>.c:not(.sum):not(.calendar-card)>.ch{height:220px}
 .ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.na{top:132px;bottom:24px}
