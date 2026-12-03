@@ -34,6 +34,38 @@ def workflow_active(call=gh):
             return True
     return False
 
+def preview_timing_valid(snapshot, day):
+    """Check the writer's collection clock, not the oldest quote's window.
+
+    asof remains the real earliest accepted quote. Freshness is measured at
+    collection completion, never at notification/Pages time. Missing evidence
+    fails closed and must not cause another dispatch of an executed preview.
+    """
+    def stamp(value):
+        try:
+            value = dt.datetime.fromisoformat(value)
+        except (TypeError, ValueError):
+            raise ValueError('预判时间证据无效') from None
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError('预判时间证据缺少时区')
+        return value.astimezone(TZ)
+
+    quote = stamp(snapshot.get('asof'))
+    sources = snapshot.get('sources')
+    if not isinstance(sources, list):
+        raise ValueError('预判缺少采集完成时间证据')
+    collected = [stamp(s['collected_at']) for s in sources
+                 if isinstance(s, dict) and 'collected_at' in s]
+    if not collected:
+        raise ValueError('预判缺少采集完成时间证据')
+    for end in collected:
+        if end.date().isoformat() != day or not PREVIEW_START <= end.time() < PREVIEW_END:
+            raise ValueError('预判采集完成时间超出有效窗口')
+        if quote.date().isoformat() != day or not -10 <= (end-quote).total_seconds() <= 180:
+            raise ValueError('预判报价在采集完成时过时或日期不一致')
+    return True
+
+
 def ready(packet, mode, day):
     if packet.get('schema') != 'ic-mo-model-1' or not packet.get('simulation'):
         raise ValueError('组合包结构无效')
@@ -44,7 +76,10 @@ def ready(packet, mode, day):
     if record.get('rule_version') != packet.get('rule_version'):
         return False
     snapshot = record['snapshot']
-    asof = dt.datetime.fromisoformat(snapshot['asof']).astimezone(TZ)
+    asof = dt.datetime.fromisoformat(snapshot['asof'])
+    if mode == 'preview' and (asof.tzinfo is None or asof.utcoffset() is None):
+        raise ValueError('预判时间证据缺少时区')
+    asof = asof.astimezone(TZ)
     if asof.date().isoformat() != day:
         raise ValueError('组合参考日期不一致')
     for key, maximum in [('a', 10), ('b', 2), ('d', 4), ('ic_lots', 10)]:
@@ -59,7 +94,9 @@ def ready(packet, mode, day):
     if sum(record['ic_target'].values()) != record['ic_lots']:
         raise ValueError('IC目标总数不一致')
     if mode == 'preview':
-        return sim.get('preview_executed') == day and PREVIEW_REFERENCE_START <= asof.time() < PREVIEW_END
+        if sim.get('preview_executed') != day or not PREVIEW_REFERENCE_START <= asof.time() < PREVIEW_END:
+            return False
+        return preview_timing_valid(snapshot, day)
     return sim.get('reviewed_date') == day and packet.get('latest') == day
 
 def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
