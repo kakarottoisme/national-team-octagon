@@ -96,8 +96,7 @@
 .ui-page .scroll-hint[hidden]{display:none}
 .ui-page .view-tab svg{display:none;width:16px;height:16px;flex:none}
 @media(min-width:700px){.ui-page .view-tab svg{display:block}}
-.ui-page .top .ctl .shell-guide{width:82px}
-.ui-page .top .ctl #rb{width:98px;min-width:98px}
+.ui-page .top .ctl :is(.shell-guide,#rb){width:82px;min-width:82px;box-sizing:border-box;flex-shrink:0}
 @media(max-width:699px){
  .ui-page .top .shell-head{gap:8px;padding-top:8px;padding-bottom:8px;min-height:72px}
  .ui-page .top .brand{flex-direction:column;gap:2px}

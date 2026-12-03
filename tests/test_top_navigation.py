@@ -13,7 +13,7 @@ class TopNavigationTests(unittest.TestCase):
         entry = (ROOT / 'dashboard.html').read_text()
         for page in PAGES:
             text = (ROOT / page).read_text()
-            self.assertIn('dashboard-shell.css?v=' + VERSION, text)
+            self.assertIn('dashboard-shell.css?v=equal-top-actions-20261203', text)
             self.assertIn('dashboard-tabs.js?v=' + VERSION, text)
             self.assertRegex(entry, re.escape("'" + page + "':") + r"'[A-Za-z0-9_-]+'")
             self.assertIn('logo-mark.png?v=lk-1', text)
@@ -51,6 +51,15 @@ class TopNavigationTests(unittest.TestCase):
         self.assertIn('outline-offset:-3px', css)
         self.assertIn("const label=i?'刷新':'口径说明'", script)
         self.assertIn('.shell-guide,#rb){width:44px;min-width:44px', css)
+
+    def test_header_actions_have_equal_stable_size(self):
+        css = (ROOT / 'dashboard-shell.css').read_text()
+        self.assertIn('.ui-page .top .ctl :is(.shell-guide,#rb){width:82px;min-width:82px;box-sizing:border-box;flex-shrink:0}', css)
+        self.assertIn('.shell-guide,#rb){width:44px;min-width:44px', css)
+        self.assertNotIn('width:98px', css)
+        doc = (ROOT / 'docs/DESIGN.md').read_text()
+        self.assertIn('桌面82×44px、窄屏44×44px', doc)
+        self.assertNotIn('仍82/98px固定宽', doc)
 
     def test_user_authorization_documented(self):
         doc = (ROOT / 'docs/DESIGN.md').read_text()
