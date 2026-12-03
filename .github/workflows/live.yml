@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: refresh-live-json
@@ -34,6 +35,7 @@ jobs:
         env:
           GIT_TERMINAL_PROMPT: "0"
           PYTHONDONTWRITEBYTECODE: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"

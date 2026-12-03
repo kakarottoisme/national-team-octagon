@@ -8,7 +8,8 @@ from backend_io import write_json_atomic
 from market_calendar import TZ,is_trading_day
 ROOT=Path(__file__).resolve().parent;REPO='kakarottoisme/national-team-octagon';SITE='https://kakarottoisme.github.io/national-team-octagon/'
 MODULES={
- 'live':('live.yml',['data/live.json']),
+ 'live':('live.yml',['data/live.json','data/market_turnover.json']),
+ 'market':(None,['data/market_turnover.json']),
  'futures':('preview-data.yml',[f'preview-data/official/futures/{p}.json' for p in ['IH','IF','IC','IM']]),
  'ic':('ic-strategy.yml',['data/ic_strategy.json']),
  'cycle':('market-cycle.yml',['data/market_cycle.json']),
@@ -29,7 +30,7 @@ def due(mode,now):
   prior=day-dt.timedelta(days=1)
   if not is_trading_day(prior):return {}
   target=prior.isoformat()
-  return {'flows':target,'global':target,'archive':target,'margin':previous(prior).isoformat(),'futures':target,'ic':target,'cycle':target}
+  return {'market':target,'flows':target,'global':target,'archive':target,'margin':previous(prior).isoformat(),'futures':target,'ic':target,'cycle':target}
  if not is_trading_day(day):return {}
  target=day.isoformat();out={}
  # A scheduled node may arrive up to 4 minutes late; no backwards catch-up burst.
@@ -63,6 +64,20 @@ def assess(name,target,now,reader=read):
   from live_runner import validate_payload
   try:validate_payload(d,now)
   except ValueError:problems.append('live minute completeness/date/time invalid')
+  from market_turnover import validate
+  market=docs['data/market_turnover.json']
+  try:
+   validate(market);row=market.get('minutes',{}).get(target)
+   if market.get('latest')!=target or not row:raise ValueError('market date stale')
+   tick=row['t'][-1];minute=now.replace(hour=int(tick[:2]),minute=int(tick[2:]),second=0,microsecond=0)
+   if not -120<=(now-minute).total_seconds()<=660:raise ValueError('market minute stale')
+  except (ValueError,KeyError):problems.append('all-A market minute/date invalid or stale')
+ elif name=='market':
+  from market_turnover import validate
+  try:
+   validate(d)
+   if not d.get('minutes',{}).get(target,{}).get('complete') or target not in d.get('daily',{}):problems.append('all-A closed minute/daily snapshot missing')
+  except ValueError:problems.append('all-A data invalid')
  elif name=='futures':
   from futures_close_update import member_missing_days,verify_members_date
   if member_missing_days(ROOT,dt.date.fromisoformat(target)):problems.append('futures recent trading-day gap')
@@ -157,6 +172,7 @@ def repair(name,state,key,persist,target=None):
   args=['workflow','run',workflow,'--repo',REPO,'--ref','main']
   if name=='global':args+=['-f','global_only=true']
   gh(*args);state['attempts'][reservation]='accepted';persist(state);return 'existing workflow dispatched'
+ if name=='market':return 'closed market data unresolved; preserve snapshot, no outside-session collector'
  if state['attempts'].get(key):return 'node already attempted'
  if any(k.endswith('-'+name) and v=='reserved' for k,v in state['attempts'].items()):return 'prior direct write unconfirmed; inspect retained checkout before any new write'
  # Recheck direct targets immediately before reserving a write.

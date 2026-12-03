@@ -233,6 +233,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .ui-page[data-ui-view="funds"] .market-card-head{padding:12px 16px 8px}
 .ui-page[data-ui-view="funds"] .market-card-head h3{font-size:14px;line-height:22px;margin:0}
 .ui-page[data-ui-view="funds"] .market-card-head p{font-size:13px;line-height:20px;margin:4px 0 0}
+.ui-page[data-ui-view="funds"] .market-ch{height:320px;min-width:0;margin:0 4px 8px}.ui-page[data-ui-view="funds"] .market-empty[hidden]{display:none}@media(max-width:699px){.ui-page[data-ui-view="funds"] .market-ch{height:280px}}
 .ui-page[data-ui-view="funds"] .market-empty{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:160px;padding:24px 16px;color:var(--ink);font-size:14px;line-height:22px;text-align:center}
 @media(min-width:700px){.ui-page[data-ui-view="funds"] .overview-columns,.ui-page[data-ui-view="funds"] .market-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ui-page[data-ui-view="funds"] #g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1200px){.ui-page[data-ui-view="funds"] #g{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -260,9 +261,9 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
  <section class="overview-group" aria-labelledby="marketOverviewTitle">
   <h3 id="marketOverviewTitle">大盘分时数据</h3>
   <div class="kpis">
-   <div class="kpi"><div class="lb">分时成交额</div><div class="vl" id="marketAmount">未接入</div><div class="ft">沪深京全A股 · 累计成交额</div></div>
+   <div class="kpi"><div class="lb">分时成交额</div><div class="vl" id="marketAmount">—</div><div class="ft" id="marketAmountInfo">沪深京全A股 · 累计成交额</div></div>
    <div class="kpi"><div class="lb">主动净买入</div><div class="vl" id="marketNet">未接入</div><div class="ft">全A股主动买卖方向数据未接入</div></div>
-   <div class="kpi"><div class="lb">同时点倍数</div><div class="vl" id="marketRatio">未接入</div><div class="ft">全A股近20日同时点基准未接入</div></div>
+   <div class="kpi"><div class="lb">同时点倍数</div><div class="vl" id="marketRatio">—</div><div class="ft" id="marketRatioInfo">近20日 · 同时点</div></div>
   </div>
  </section>
 </div>
@@ -276,11 +277,11 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 <div class="market-chart-grid">
  <section class="c" aria-labelledby="marketIntradayTitle">
   <div class="market-card-head"><h3 id="marketIntradayTitle">当日累计成交额</h3><p>今日 · 昨日同时刻对比</p></div>
-  <div class="market-empty" role="status"><span>全A股分时成交额未接入</span><span>今日和昨日对比暂不可用</span></div>
+  <div class="market-ch" id="marketIntradayChart"></div><div class="market-empty" id="marketIntradayEmpty" role="status" hidden>分时数据暂不可用</div>
  </section>
  <section class="c" aria-labelledby="marketDailyTitle">
   <div class="market-card-head"><h3 id="marketDailyTitle">近30日成交额</h3><p>每日一根柱 · 最近30个交易日</p></div>
-  <div class="market-empty" role="status"><span>全A股每日成交额未接入</span><span>不以ETF合计或单一指数代替</span></div>
+  <div class="market-ch" id="marketDailyChart"></div><div class="market-empty" id="marketDailyEmpty" role="status" hidden>日度数据暂不可用</div>
  </section>
 </div>
 
@@ -292,7 +293,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
    <button class="ui-close" type="button" id="guideClose" aria-label="关闭" onclick="closeGuide()">&#215;</button></div>
   <div class="ui-modal-body">
    <h4>国家队分时数据</h4><p>本页“国家队”是既有七组宽基ETF观察名单的简称，不代表已确认的国家队实际买卖。大额分钟成交额、主动净买入与同时点倍数仍沿用原七组口径；不与全A大盘数据混算。</p>
-   <h4>大盘分时数据</h4><p>范围为沪深京全A股，分时成交额统计全部成交、不设大额阈值。左图应展示今日/前一交易日按同一时刻的累计成交额，右图应按交易日展示最多30根每日成交额柱；同时点倍数与过去20个完整交易日同一分钟比较。主动净买入须有完整可核验主动买卖方向数据，不能用主力净流入代替。</p><p>本次全A数据尚未接入：北交所分时金额及全市场方向/同时点历史未齐，按照用户确认保留全A口径并显示“未接入”。不以沪深合计、北证50、单一指数或ETF合计冒充全A；缺数据不画零线、柱子或虚构历史。国家队八格与已核验历史正常展示，原始历史保留。</p>
+   <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今日与前一交易日同刻对照，日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动买卖方向及同花顺全天预测算法尚未取得，不用主力净流入代替、不自行预测冒充同花顺。</p>
    <div class="msteps">
     <div class="mstep"><i>1</i><b>大额分钟成交额</b> —— 单分钟成交额超过 1 亿的分钟，合计成交了多少。</div>
     <div class="mstep"><i>2</i><b>主动净买入（推算）</b> —— 方向：主动买更猛还是主动卖更猛，只是方向线索。买方主动接受卖方报价减去卖方主动接受买方报价，非资金净流入。</div>
@@ -581,10 +582,36 @@ async function loadHist(){
  try{return await historyInFlight}finally{historyInFlight=null}
 }
 
+let MARKET=null,marketLoadFailed=false,marketRenderKey=null;
+const marketCharts=[window.echarts?echarts.init(document.getElementById('marketIntradayChart')):null,window.echarts?echarts.init(document.getElementById('marketDailyChart')):null];
+addEventListener('resize',()=>marketCharts.forEach(c=>c&&c.resize()));
+async function loadMarket(){try{const d=await j('./data/market_turnover.json?t='+Date.now());if(d.schema!=='ths-all-a-turnover-1'||d.code!=='883957')throw Error('market universe mismatch');MARKET=d;marketLoadFailed=false}catch(e){marketLoadFailed=true}}
+function marketSelection(date){
+ const d=MARKET,day=view==='live'?d?.latest:date,row=d?.minutes?.[day],daily=d?.daily?.[day],days=Object.keys(d?.daily||{}).sort(),previous=days.filter(x=>x<day).at(-1),prior=d?.minutes?.[previous];
+ const tick=row?.five_t?.at(-1),history=days.filter(x=>x<day).slice(-20),values=history.map(x=>{const r=d?.minutes?.[x],i=r?.five_t?.indexOf(tick);return r?.complete&&i>=0?uiNumber(r.five_cumulative_yi[i]):null});
+ const last=uiNumber(row?.five_cumulative_yi?.at(-1)),ratio=values.length===20&&values.every(v=>v!=null&&v>0)&&last!=null?last/(values.reduce((a,b)=>a+b,0)/20):null;
+ return {day,row,daily,previous,prior,ratio};
+}
+function drawMarket(date){
+ const {day,row,daily,previous,prior,ratio}=marketSelection(date),amount=uiNumber(row?.amount_yi)??uiNumber(daily?.amount_yi);
+ document.getElementById('marketAmount').innerHTML=amount==null?'暂无数据':amount.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2})+'<small>亿</small>';
+ const stamp=row?.t?.at(-1);document.getElementById('marketAmountInfo').textContent=day?'沪深京全A股 · '+day+(stamp?' '+stamp.slice(0,2)+':'+stamp.slice(2):' 收盘')+(marketLoadFailed?' · 本次未更新':''):'沪深京全A股';
+ document.getElementById('marketRatio').innerHTML=ratio==null?'暂无基准':ratio.toFixed(2)+'<small>×</small>';
+ document.getElementById('marketRatioInfo').textContent='近20日 · 同时点';
+ const dates=Object.keys(MARKET?.daily||{}).sort().slice(-30),key=JSON.stringify([day,row,prior,dates.map(x=>[x,MARKET.daily[x]])]);
+ if(key===marketRenderKey)return;marketRenderKey=key;
+ const todayTimes=row?.five_t||[],times=[...new Set([...todayTimes,...(prior?.five_t||[])])].sort(),labels=times.map(t=>t.slice(0,2)+':'+t.slice(2));
+ const aligned=r=>times.map(t=>{const i=r?.five_t?.indexOf(t);return i>=0?uiNumber(r.five_cumulative_yi[i]):null}),current=aligned(row),yesterday=aligned(prior);
+ const empty=document.getElementById('marketIntradayEmpty');empty.hidden=!!row;document.getElementById('marketIntradayChart').hidden=!row;
+ document.querySelector('[aria-labelledby="marketIntradayTitle"] .market-card-head p').textContent=day?day+' · '+(prior?previous+' 同时刻对比':'前一交易日分时未存档'):'暂无分时';
+ if(row&&marketCharts[0])marketCharts[0].setOption({animation:false,tooltip:compactHover(marketCharts[0],labels,[{name:day,data:current,format:v=>pointNumber(v,2,' 亿')},{name:previous||'前一交易日',data:yesterday,format:v=>pointNumber(v,2,' 亿')}]),legend:{top:2,left:12,textStyle:{fontSize:12,color:'#1f2733'}},grid:{left:64,right:20,top:42,bottom:32},xAxis:{type:'category',data:labels,boundaryGap:false,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true},axisLine:{lineStyle:{color:V.base}}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:day,type:'line',data:current,showSymbol:false,connectNulls:false,lineStyle:{color:'#3f6baf',width:2}},{name:previous||'前一交易日',type:'line',data:yesterday,showSymbol:false,connectNulls:false,lineStyle:{color:'#9a855b',width:1.5}}]},true);
+ const de=document.getElementById('marketDailyEmpty');de.hidden=!!dates.length;document.getElementById('marketDailyChart').hidden=!dates.length;
+ if(dates.length&&marketCharts[1]){const amounts=dates.map(x=>MARKET.daily[x].amount_yi);marketCharts[1].setOption({animation:false,tooltip:compactHover(marketCharts[1],dates,[{name:'全A成交额',data:amounts,format:v=>pointNumber(v,2,' 亿')}]),grid:{left:64,right:20,top:16,bottom:32},xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true,formatter:v=>v.slice(5)},axisTick:{show:false}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:'全A成交额',type:'bar',data:amounts,barMaxWidth:18,itemStyle:{color:'#446b99'}}]},true)}
+}
 let refreshQueued=false;
 async function refresh(){
  if(busy){refreshQueued=true;return}
- busy=true;const requestView=view,rb=document.getElementById('rb'),st=document.getElementById('st'),bn=document.getElementById('banner');rb.disabled=true;rb.textContent='刷新中…';document.getElementById('dashboard').setAttribute('aria-busy','true');
+ busy=true;const marketRead=loadMarket(),requestView=view,rb=document.getElementById('rb'),st=document.getElementById('st'),bn=document.getElementById('banner');rb.disabled=true;rb.textContent='刷新中…';document.getElementById('dashboard').setAttribute('aria-busy','true');
  try{
   if(requestView==='live'){
    await Promise.all([loadHist(),loadBaseline(),loadLive()]);let rows=[];try{rows=await sseRows()}catch(e){rows=Object.keys(H).sort().map(d=>[d,0,H[d]['上证收盘']])}
@@ -612,7 +639,7 @@ async function refresh(){
    drawSum();table(d);chartStatusSnapshot={view:d};renderMarketStatus();
   }
  }catch(e){if(chartStatusSnapshot){chartStatusSnapshot.failed=true;renderMarketStatus()}else st.textContent=marketState()+' · 图表加载失败';pageNotice('本次读取失败。日期选择将回到上次已显示日期，点击刷新重试。');sel.value=displayedView||'live';view=sel.value}
- finally{document.getElementById('dashboard').classList.remove('funds-loading');if(requestView===view)displayedView=view;busy=false;rb.disabled=false;rb.textContent='刷新';document.getElementById('dashboard').setAttribute('aria-busy','false');if(refreshQueued){refreshQueued=false;refresh()}}
+ finally{await marketRead;if(requestView===view)drawMarket(view==='live'?TODAY:view);document.getElementById('dashboard').classList.remove('funds-loading');if(requestView===view)displayedView=view;busy=false;rb.disabled=false;rb.textContent='刷新';document.getElementById('dashboard').setAttribute('aria-busy','false');if(refreshQueued){refreshQueued=false;refresh()}}
 }
 let displayedView='live';
 function onSel(){view=sel.value;const u=new URL(location.href);u.searchParams.set('date',view);history.replaceState(null,'',u);refresh()}

@@ -1,0 +1,80 @@
+import copy,datetime as dt,json,re,subprocess,tempfile,unittest
+from pathlib import Path
+from unittest.mock import patch
+import market_turnover as m
+import live_runner as runner
+ROOT=Path(__file__).resolve().parents[1]
+NOW=dt.datetime(2026,12,3,15,3,tzinfo=m.TZ)
+
+def quote(times=m.TIMES,date='20261203',amount='100000000'):
+ return 'quotebridge_v6_time_bk_883957_today('+json.dumps({m.KEY:{'name':m.NAME,'date':date,'data':';'.join(t+',100,'+amount+',1,1' for t in times)}})+')'
+def daily():
+ return 'quotebridge_v6_line_bk_883957_01_last('+json.dumps({'name':m.NAME,'data':'20261202,1,1,1,1,1,24100000000;20261203,1,1,1,1,1,24100000000'})+')'
+
+class Turnover(unittest.TestCase):
+ def test_amount_is_per_minute_not_volume_or_cumulative(self):
+  row=m.parse_time(quote(),NOW,m.parse_daily(daily(),NOW))
+  self.assertTrue(row['complete']);self.assertEqual(row['amount_yi'],241)
+  self.assertEqual(row['five_t'][0],'0930');self.assertEqual(row['five_cumulative_yi'][1],6)
+  self.assertNotIn('1300',row['t']);self.assertFalse(row['interpolated'])
+ def test_bad_number_gap_wrong_day_and_identity_rejected(self):
+  for raw in [quote(amount='-1'),quote(amount='NaN'),quote(date='20261202'),quote(times=m.TIMES[1:]),quote().replace(json.dumps(m.NAME),json.dumps('other')),quote().replace(m.KEY,'bk_899050')]:
+   with self.assertRaises(ValueError):m.parse_time(raw,NOW,{})
+ def test_closed_day_sum_mismatch_rejected(self):
+  with self.assertRaises(ValueError):m.parse_time(quote(),NOW,{'2026-12-03':{'amount_yi':200}})
+ def test_stale_intraday_and_future_day_rejected(self):
+  with self.assertRaises(ValueError):m.parse_time(quote(times=m.TIMES[:5]),NOW.replace(hour=10,minute=0),{})
+  rows=m.parse_daily(daily(),NOW.replace(hour=14));self.assertNotIn('2026-12-03',rows)
+ def test_native_history_callback_no_name_but_exact_code(self):
+  raw='quotebridge_v6_line_bk_883957_61_2026('+json.dumps({'data':';'.join('20261202'+t+',1,1,1,1,1,100000000' for t in m.TIMES)})+')'
+  rows=m.parse_minute_history(raw,NOW,m.parse_daily(daily(),NOW),m.MINUTE_URL.format(year=2026));self.assertEqual(rows['2026-12-02']['amount_yi'],241)
+  with self.assertRaises(ValueError):m.parse_minute_history(raw.replace('883957','899050'),NOW,{},'url')
+ def test_source_failure_preserves_snapshot_and_no_fake_update(self):
+  old=m.empty();old['daily']=m.parse_daily(daily(),NOW);old['minutes']['2026-12-03']=m.parse_time(quote(),NOW,old['daily']);old['latest']='2026-12-03'
+  out,errors=m.collect(old,NOW,fetch=lambda u:(_ for _ in ()).throw(ValueError('failed')))
+  self.assertEqual(out,old);self.assertTrue(errors)
+ def test_complete_snapshot_not_replaced_with_partial(self):
+  old=m.empty();old['daily']=m.parse_daily(daily(),NOW);old['minutes']['2026-12-03']=m.parse_time(quote(),NOW,old['daily']);old['latest']='2026-12-03'
+  out,errors=m.collect(old,NOW.replace(hour=10,minute=0),fetch=lambda u:daily() if u==m.DAILY_URL else quote(times=m.TIMES[:31]))
+  self.assertEqual(out['minutes'],old['minutes'])
+ def test_published_real_data_independent_recomputation(self):
+  from decimal import Decimal
+  doc=m.read_existing();m.validate(doc);self.assertEqual(doc['code'],'883957');self.assertIn('2026-12-02',doc['minutes']);self.assertIn('2026-12-03',doc['minutes'])
+  for day,row in doc['minutes'].items():
+   total=sum(map(lambda x:Decimal(str(x)),row['a']))
+   self.assertLess(abs(total-Decimal(str(row['amount_yi']))),Decimal('.00001'))
+   self.assertLessEqual(abs(total-Decimal(str(doc['daily'][day]['amount_yi']))),Decimal('.05'))
+ def test_market_failure_does_not_block_etf_and_scoped_single_writer(self):
+  from tests.test_live_runner import payload,at
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);(root/'data').mkdir();old=payload();old['etfs']['sh510050']['p'][-1]=1
+   (root/'data/live.json').write_text(json.dumps(old));(root/'data/market_turnover.json').write_text(json.dumps(m.empty()))
+   with patch.object(runner,'ROOT',root),patch.object(runner,'sync_main'),patch.object(runner,'git') as git,patch('futures_pages_sync.main',return_value=0):
+    result=runner.publish_once(clock=lambda:at(10,0),collect=payload,market_collect=lambda:(_ for _ in ()).throw(ValueError('market failed')))
+    self.assertIn('published',result);self.assertEqual(git.call_args_list[0].args,('add','--','data/live.json'))
+ def test_etf_failure_does_not_block_valid_market(self):
+  from tests.test_live_runner import payload,at
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);(root/'data').mkdir();(root/'data/live.json').write_text(json.dumps(payload()));(root/'data/market_turnover.json').write_text(json.dumps(m.empty()))
+   market=m.empty();market['daily']={'2026-11-18':{'amount_yi':1,'source_url':'url'}}
+   with patch.object(runner,'ROOT',root),patch.object(runner,'sync_main'),patch.object(runner,'git') as git,patch('futures_pages_sync.main',return_value=0):
+    runner.publish_once(clock=lambda:at(10,0),collect=lambda:(_ for _ in ()).throw(ValueError('ETF failed')),market_collect=lambda:market)
+    self.assertEqual(git.call_args_list[0].args,('add','--','data/market_turnover.json'))
+    self.assertEqual(json.loads((root/'data/live.json').read_text()),payload())
+ def test_pages_failure_after_push_never_repushes(self):
+  from tests.test_live_runner import payload,at
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);(root/'data').mkdir();(root/'data/live.json').write_text(json.dumps(payload()));(root/'data/market_turnover.json').write_text(json.dumps(m.empty()))
+   market=m.empty();market['daily']={'2026-11-18':{'amount_yi':1,'source_url':'url'}}
+   with patch.object(runner,'ROOT',root),patch.object(runner,'sync_main'),patch.object(runner,'git') as git,patch('futures_pages_sync.main',side_effect=ValueError('not served')):
+    with self.assertRaises(runner.PublishError):runner.publish_once(clock=lambda:at(10,0),collect=payload,market_collect=lambda:market)
+    self.assertEqual(sum(call.args[0]=='push' for call in git.call_args_list),1)
+ def test_frontend_exact_twenty_days_and_real_missing(self):
+  s=(ROOT/'index.html').read_text();code=s[s.index('function marketSelection('):s.index('function drawMarket(')]
+  js="const assert=require('assert');let view='live';const uiNumber=v=>v==null?null:+v;let MARKET={latest:'2026-12-03',daily:{},minutes:{}};"
+  js+="for(let i=0;i<21;i++){let d=new Date(Date.UTC(2026,10,i+10)).toISOString().slice(0,10);MARKET.daily[d]={amount_yi:100};MARKET.minutes[d]={complete:true,five_t:['1000'],five_cumulative_yi:[100]}};MARKET.minutes['2026-12-03']={five_t:['1000'],five_cumulative_yi:[110]};MARKET.daily['2026-12-03']={amount_yi:110};"
+  js+=code+"assert.equal(marketSelection().ratio,1.1);delete MARKET.minutes[Object.keys(MARKET.daily).sort().slice(-21)[0]];assert.equal(marketSelection().ratio,null);view='2026-12-01';assert.equal(marketSelection('2026-12-01').row,undefined);"
+  r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
+  self.assertIn('loadMarket()',s);self.assertIn('connectNulls:false',s);self.assertIn(".slice(-30)",s)
+
+if __name__=='__main__':unittest.main()

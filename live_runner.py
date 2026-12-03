@@ -7,6 +7,7 @@ holdings, strategy, frontend, or archive data.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import json
 import math
@@ -110,29 +111,64 @@ def collect_candidate():
         return json.loads(target.read_text(encoding='utf-8'))
 
 
-def publish_once(clock=None, collect=None):
+def publish_once(clock=None, collect=None, market_collect=None):
     clock = clock or (lambda: dt.datetime.now(TZ))
+    injected = collect is not None
     collect = collect or collect_candidate
     if not in_live_session(clock()):
         return 'outside session'
     sync_main()
-    payload = validate_payload(collect(), clock())
+    market_path = ROOT / 'data' / 'market_turnover.json'
+    # Existing tests/injected ETF callers remain source-free unless explicitly enabled.
+    if market_collect is None and not injected and market_path.exists():
+        from market_turnover import candidate
+        market_collect = lambda: candidate(ROOT, now=clock())
+    market_before = market_path.read_bytes() if market_collect and market_path.exists() else None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        etf_job = pool.submit(collect)
+        market_job = pool.submit(market_collect) if market_collect else None
+        etf_error = None
+        try: payload = validate_payload(etf_job.result(), clock())
+        except Exception as exc: payload = None; etf_error = exc
+        market = None
+        if market_job:
+            try:
+                from market_turnover import validate
+                market = validate(market_job.result())
+            except Exception: pass  # Keep prior market file; ETF publication remains independent.
     if not in_live_session(clock()):
         return 'collection completed outside session; candidate discarded'
     # Re-read main after collection: other tasks may have committed while HTTP ran.
     sync_main()
+    if market_before is not None and market_path.read_bytes() != market_before:
+        raise PublishError('concurrent market snapshot changed; discard candidate without overwrite')
     target = ROOT / 'data' / 'live.json'
     old = json.loads(target.read_text(encoding='utf-8'))
-    if meaningful(payload) == meaningful(old):
+    paths = []
+    if payload is not None and meaningful(payload) != meaningful(old):
+        write_json_atomic(target, payload, ensure_ascii=False, separators=(',', ':'))
+        paths.append('data/live.json')
+    if market is not None and (market_before is None or market != json.loads(market_before)):
+        write_json_atomic(market_path, market, ensure_ascii=False, separators=(',', ':'))
+        paths.append('data/market_turnover.json')
+    if not paths:
+        if etf_error: raise etf_error
         return 'no meaningful change'
-    write_json_atomic(target, payload, ensure_ascii=False, separators=(',', ':'))
-    git('add', '--', 'data/live.json')
-    git('commit', '-m', 'live ' + payload['updated'][11:16])
+    git('add', '--', *paths)
+    published_time = payload['updated'] if payload is not None else clock().strftime('%Y-%m-%d %H:%M:%S')
+    git('commit', '-m', 'live ' + published_time[11:16])
     for attempt in range(3):
         try:
             git('push', 'origin', 'HEAD:main')
-            return 'published ' + payload['updated']
-        except PublishError:
+            if market_job is not None:
+                try:
+                    from futures_pages_sync import main as verify_pages
+                    verify_pages(paths + ['--timeout','120'])
+                except Exception as exc:
+                    raise PublishError('data pushed but Pages unverified; no duplicate write') from exc
+            return 'published ' + published_time
+        except PublishError as exc:
+            if str(exc).startswith('data pushed but Pages'):raise
             if attempt == 2:
                 raise
             git('fetch', '--depth=50', 'origin', 'main')
