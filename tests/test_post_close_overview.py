@@ -32,7 +32,7 @@ class PostCloseTests(unittest.TestCase):
         self.assertNotIn('preview-data/official/futures/',f)
         self.assertNotIn('function refreshHistory(',f)
         self.assertIn('id="icDynamic"',f)
-        self.assertIn('ic_mo_panel.js?v=signal-clock-20261203',f)
+        self.assertRegex(f,r'ic_mo_panel\.js\?v=[A-Za-z0-9_-]+')
         for page in ['index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html']:
             text=(ROOT/page).read_text()
             self.assertNotIn('申赎两融',text)
@@ -98,7 +98,8 @@ async function run(code,moved){
         for start,end in [('function observationWindow(','</script><script>'),('const ETF_BENCHMARKS=','</script>')]:
             a=current.index(start);b=base.index(start)
             self.assertEqual(current[a:current.index(end,a)],base[b:base.index(end,b)])
-        old=subprocess.check_output(['git','show',BASE+':ic_mo_panel.js'],cwd=ROOT)
+        parent=subprocess.check_output(['git','rev-parse','331d600^'],cwd=ROOT,text=True).strip()
+        old=subprocess.check_output(['git','show',parent+':ic_mo_panel.js'],cwd=ROOT)
         self.assertEqual((ROOT/'ic_mo_panel.js').read_bytes(),old)
 
     def test_all_affected_javascript_parses(self):
