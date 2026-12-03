@@ -63,6 +63,28 @@ class CycleTests(unittest.TestCase):
         for script in re.findall(r'<script>(.*?)</script>',text,re.S):
             r=subprocess.run(['node','--check','-'],input=script,text=True,capture_output=True)
             self.assertEqual(r.returncode,0,r.stderr)
+    def test_score_card_opens_current_market_side_conditions(self):
+        text=(ROOT/'market-cycle.html').read_text()
+        card=text[text.index('function scoreCard('):text.index('function renderFactors(')]
+        details=text[text.index('function openFactorDetails('):text.index('function clearMarket(')]
+        js=r'''
+const assert=require('assert');let market='cn',opened=null;
+const data={cn:{as_of:'2026-12-03',latest:{scores:{top:{score:0},bottom:{score:62.5}}}},us:{as_of:'2026-12-02',latest:{scores:{top:{score:25},bottom:{score:50}}}}};
+const DATA={markets:data};let nodes=[{outerHTML:'cn-top-conditions'},{outerHTML:'cn-bottom-conditions'}];
+const $=id=>({children:nodes}),openModal=(title,html)=>{opened={title,html}},num=(v,n)=>Number(v).toFixed(n),pct=v=>v+'%';
+'''+card+details+r'''
+for(const side of ['top','bottom']){const html=scoreCard(data.cn,side);assert(html.includes('data-factor-side="'+side+'"'));assert(html.includes('查看满足条件'));assert(html.includes(num(data.cn.latest.scores[side].score,1)+'%'));}
+openFactorDetails('bottom');assert.equal(opened.html,'cn-bottom-conditions');assert(opened.title.includes('2026-12-03'));
+market='us';nodes=[{outerHTML:'us-top-conditions'},{outerHTML:'us-bottom-conditions'}];
+openFactorDetails('top');assert.equal(opened.html,'us-top-conditions');assert(opened.title.includes('2026-12-02'));
+opened=null;openFactorDetails('invalid');assert.equal(opened,null);
+'''
+        result=subprocess.run(['node','-'],input=js,text=True,capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn("b.onclick=()=>openFactorDetails(b.dataset.factorSide)",text)
+        self.assertIn("querySelectorAll('a[href],button,summary')",text)
+        self.assertIn("'market-cycle.html':'factor-details-20261203'",(ROOT/'dashboard.html').read_text())
+
     def test_independent_output_workflow(self):
         y=(ROOT/'.github/workflows/market-cycle.yml').read_text()
         self.assertIn('git add -- data/market_cycle.json',y)
