@@ -3,7 +3,7 @@ Frozen X0506 (45d/5%/75%) + A tail 2. Prices are actual contracts, no synthetic 
 """
 import copy, math, datetime as dt
 from ic_mo_iv import policy
-CFG={'base':1.,'ma':250,'band':.01,'c_hi':.10,'c_lo':.03,'d_frac':.5,'d_max':4,'maxlots':10,'roll_days':3,'open_adv':.03,'switch_adv':.03,'leverage':2.,'ddstop':.30,'cooldown':20,'put_tenor':45,'put_otm':.05,'put_cover':.75,'put_roll':10,'put_budget':.15,'put_cap':220000,'cash_reserve':.10,'futures_margin':.15,'net_delta_cap':2.,'option_gross_cap':4.,'long_option_value_cap':.20,'all_option_lots':60,'min_volume':500,'min_oi':100,'tenor_slack':45,'participation':.01,'day_lots':30,'delta_band':.10,'option_fee':120}
+CFG={'base':1.,'ma':250,'band':.01,'c_hi':.10,'c_lo':.03,'d_frac':.5,'d_max':4,'maxlots':10,'roll_days':3,'open_adv':.03,'switch_adv':.03,'leverage':2.,'ddstop':.30,'cooldown':20,'put_tenor':45,'put_otm':.05,'put_cover':.75,'put_roll':10,'put_budget':.15,'put_cap':220000,'cash_reserve':.10,'futures_margin':.15,'net_delta_cap':2.,'option_gross_cap':4.,'long_option_value_cap':.20,'all_option_lots':60,'min_volume':500,'min_oi':100,'tenor_slack':45,'participation':.01,'day_buy_lots':30,'day_sell_lots':60,'delta_band':.10,'option_fee':120}
 GRID=[(5000,10),(5250,8),(5500,6),(6000,4),(6500,2)]
 def a_leg(s):return next((n for k,n in GRID if s<=k),2)
 def discount(s,q):return (s-q['close'])/s*365/max(1,q['days'])
@@ -27,7 +27,9 @@ def select_put(chain,spot):
 def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None):
  """Signals known before execution. Same snapshot is allowed only for labelled preview planning."""
  s=copy.deepcopy(state);c=CFG; cash=s['cash'];cumf=s['cumf'];fut=s['futures'];opts=s['options'];used={};trades=[];attempts=[];fees=0
- gate=policy(signal,iv_gate)
+ gate=policy(signal,iv_gate);rolling_exits=set(s.get('rolling_exits',[]))
+ prior_usage=s.get('option_day_usage',{}) if s.get('option_day_usage',{}).get('date')==execution_date else {}
+ used=dict(prior_usage.get('contracts',{}));buy_used=prior_usage.get('buy',0);sell_used=prior_usage.get('sell',0)
  fq=quotes['futures'];chain=quotes['options'];sigq=signal['futures'];sigchain=signal['options'];spot=signal['index500'];im=quotes['index1000'];sp=signal['index1000'];fm=c['futures_margin']
  for k in fut:
   if k not in fq:raise ValueError('held_future_missing '+k)
@@ -45,12 +47,13 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   nonlocal fees
   fees+=fee;trades.append({'date':execution_date,'asset':asset,'code':k,'quantity':qty,'price':price,'fee':fee,'tag':tag})
  def fillopt(k,dn,tag):
-  nonlocal cash
-  q=chain[k];old=opts.get(k,0);capvol=min(q['volume'],q.get('prior_volume',sigchain.get(k,{}).get('volume',0)));cap=max(0,min(30-sum(used.values()),int(capvol*.01)-used.get(k,0)));n=min(abs(int(dn)),cap)
+  nonlocal cash,buy_used,sell_used
+  q=chain[k];old=opts.get(k,0);capvol=min(q['volume'],q.get('prior_volume',sigchain.get(k,{}).get('volume',0)));cap=max(0,min(c['day_buy_lots' if dn>0 else 'day_sell_lots']-(buy_used if dn>0 else sell_used),int(capvol*.01)-used.get(k,0)));n=min(abs(int(dn)),cap)
   attempts.append({'code':k,'requested':abs(dn),'capacity':cap,'tag':tag})
   if not q['close'] or q['close']<=0 or not q['volume'] or not n:return 0
   if dn<0:n=min(n,old)
   if dn>0:
+   if k in rolling_exits:return 0
    if not gate['allowed']:return 0
    if sigchain.get(k,{}).get('volume',0)<500:return 0
    de,gr,va=exposure();e=eq()
@@ -59,6 +62,7 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
     n-=1
   if not n:return 0
   qty=n if dn>0 else -n;fee=n*c['option_fee'];cash-=qty*q['close']*100+fee;opts[k]=old+qty;used[k]=used.get(k,0)+n
+  buy_used+=n if dn>0 else 0;sell_used+=n if dn<0 else 0
   add_trade('option',k,qty,q['close'],fee,tag)
   if opts[k]==0:del opts[k]
   return n
@@ -101,7 +105,8 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
  if affordable<target:risk_reason.append('可用现金上限')
  fillfuture(affordable,code,'signal_or_risk');nom=sum(n*fq[k]['close']*200 for k,n in fut.items())
  for k,n in list(opts.items()):
-  if chain[k]['days']<=10 or nom==0:fillopt(k,-n,'put_roll_or_flat')
+  if chain[k]['days']<=c['put_roll']:rolling_exits.add(k)
+  if chain[k]['days']<=c['put_roll'] or nom==0:fillopt(k,-n,'put_roll_or_flat')
  heldput=next(iter(opts),None);pk=heldput or select_put(sigchain,sp)
  if pk not in chain:pk=None
  putinfo={'code':pk,'theoretical':None,'capped':None,'target':None,'band':None,'reason':None,'iv_gate':gate}
@@ -115,7 +120,9 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   if abs(gap)<band:capped=existing
   elif gap<0:fillopt(pk,gap,'delta_trim');existing=opts.get(pk,0)
   buy=max(0,capped-existing)
-  if buy and not gate['allowed']:
+  if buy and pk in rolling_exits:
+   putinfo['reason']='滚动退出旧约不得重新补买';capped=existing
+  elif buy and not gate['allowed']:
    putinfo['reason']=gate['reason'];capped=existing
   elif buy and settlement_cash()-margin()>buy*(q['close']*100+120)+eq()*.10:fillopt(pk,buy,'put_buy')
   putinfo.update(theoretical=desired,capped=intent,target=capped,band=band,delta=sq['delta'],ref=ref,signal_volume=sq['volume'],signal_oi=sq['oi'],signal_nominal=nom_sig)
@@ -131,8 +138,8 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
  if eq()>0 and (margin()>eq()*.55 or settlement_cash()-margin()<0 or stress_free()<eq()*.10):
   k=next(iter(fut),None)
   if k:fillfuture(min(sum(fut.values()),max(0,int((settlement_cash()-eq()*.10)/(fq[k]['close']*200*(fm+.10))))),k,'emergency_delever');risk_reason.append('压力现金紧急减仓')
- s.update(date=execution_date,cash=cash,cumf=cumf,danchor=anchor,b=b,c=cl,d=d,cinfo=cinfo,peak=max(peak,eq()),cool=cool,equity=eq(),fprev={k:fq[k]['close'] for k in fut},futures=fut,options=opts)
- trace={'signal_date':signal['date'],'date':execution_date,'a':a,'b':b,'c':cl,'d':d,'model':model,'ic_lots':sum(fut.values()),'ic_code':next(iter(fut),code),'risk_reason':risk_reason,'put':putinfo,'d_pnl':profit_signal-anchor,'d_need':None if d>=min(4,10-base) else max(0,(d+1)*sigq[code]['close']*200*.12/.5-(profit_signal-anchor)),'cool':cool,'cinfo':cinfo,'margin':margin(),'free':settlement_cash()-margin(),'equity':eq(),'trades':trades,'attempts':attempts}
+ s.update(date=execution_date,cash=cash,cumf=cumf,danchor=anchor,b=b,c=cl,d=d,cinfo=cinfo,peak=max(peak,eq()),cool=cool,equity=eq(),fprev={k:fq[k]['close'] for k in fut},futures=fut,options=opts,rolling_exits=sorted(rolling_exits),option_day_usage={'date':execution_date,'buy':buy_used,'sell':sell_used,'contracts':used})
+ trace={'signal_date':signal['date'],'date':execution_date,'a':a,'b':b,'c':cl,'d':d,'model':model,'ic_lots':sum(fut.values()),'ic_code':next(iter(fut),code),'risk_reason':risk_reason,'put':putinfo,'d_pnl':profit_signal-anchor,'d_need':None if d>=min(4,10-base) else max(0,(d+1)*sigq[code]['close']*200*.12/.5-(profit_signal-anchor)),'cool':cool,'cinfo':cinfo,'margin':margin(),'free':settlement_cash()-margin(),'equity':eq(),'trades':trades,'attempts':attempts,'rolling_exits':sorted(rolling_exits),'option_day_usage':copy.deepcopy(s['option_day_usage'])}
  return s,trace
 
 def replay_costs(batches,trades):

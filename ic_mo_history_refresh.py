@@ -10,7 +10,7 @@ import ic_mo_simulation as sim
 import ic_mo_history as store
 ROOT=Path(__file__).resolve().parent
 OLD='45d-otm5-delta75-Atail2'
-NEW=iv.RULE_VERSION
+NEW='45d-otm5-delta75-Atail2-IV30' # Frozen first IV migration; later upgrades have their own versions.
 
 def initial(data,start):
  b=0
@@ -52,6 +52,7 @@ def metrics(rows):
  return {'start':rows[0]['date'],'end':rows[-1]['date'],'days':len(rows),'initial':4e6,'terminal_equity':eq[-1],'cagr':cagr,'mdd':mdd,'sharpe':mean/sd*math.sqrt(252),'calmar':cagr/mdd,'fees':sum(t['fee'] for row in rows for t in row['trades'])}
 
 def replay(snaps,D,enabled):
+ if iv.RULE_VERSION!=NEW:raise ValueError('旧规则重放入口已冻结，不能用新引擎生成旧版本')
  state=initial(D,snaps[0]['date']);rows=[];before_last=None;trace=None
  for snap in snaps:
   before=copy.deepcopy(state);q=copy.deepcopy(snap);q['mo_iv_gate_enabled']=enabled
@@ -63,13 +64,16 @@ def replay(snaps,D,enabled):
   for t in trace['trades']:
    if t['asset']=='option' and t['tag']!='expiry_cash':used[t['code']]=used.get(t['code'],0)+abs(t['quantity'])
    if enabled and t['asset']=='option' and t['quantity']>0:assert q['atm_iv']['value'] is not None and q['atm_iv']['value']<.30
-  assert sum(used.values())<=30
+  option_trades=[t for t in trace['trades'] if t['asset']=='option' and t['tag']!='expiry_cash']
+  assert sum(max(t['quantity'],0) for t in option_trades)<=e.CFG['day_buy_lots']
+  assert sum(max(-t['quantity'],0) for t in option_trades)<=e.CFG['day_sell_lots']
   for k,n in used.items():assert n<=int(min(q['options'][k]['volume'],q['options'][k]['prior_volume'])*.01)
   rows.append({'date':q['date'],'phase':'backtest_close','basis':'official_same_close_proxy','rule_version':NEW if enabled else OLD,'equity':state['equity'],'cash':state['cash'],'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options']),'batches':copy.deepcopy(state['batches']),'a':trace['a'],'b':trace['b'],'c':trace['c'],'d':trace['d'],'atm_iv':q['atm_iv'],'margin':trace['margin'],'free':trace['free'],'option_value':ov,'coverage':de/fn if fn else None,'protection_gap':max(0,fn*.75-de),'trades':trace['trades'],'risk_reason':trace['risk_reason'],'put':trace['put']});before_last=before
  return state,rows,before_last,trace
 
 def main():
  a=argparse.ArgumentParser();a.add_argument('--data',required=True);a.add_argument('--cache',required=True);args=a.parse_args();path=ROOT/'data/ic_mo_strategy.json'
+ if iv.RULE_VERSION!=NEW:raise ValueError('旧IV30回刷入口已冻结；使用ic_mo_capacity_upgrade.py，不得覆盖旧规则档案')
  existing=json.loads(path.read_bytes())
  if existing.get('history_refresh',{}).get('rule_version')==NEW:
   db=__import__('sqlite3').connect(ROOT/existing['history_refresh']['database']);assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok';db.close();print('{"state":"already_refreshed_no_replay"}');return

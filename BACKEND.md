@@ -1,5 +1,13 @@
 # 后台维护地图
 
+## 当前IC/MO执行策略升级（2026-12-03，覆盖下方旧组合记录）
+
+- `docs/IC_MO_SIGNAL.md`首节与`ic_mo_engine.CFG`为权威：买入30/日、卖出60/日，取消统一额度；单合约1%买卖合计限制保留；≤10天进入滚动退出旧约永不补买。开盘校准及尾盘共用`option_day_usage`，收盘只复核并继承`rolling_exits`；其他IC/Put参数、风控、数据源和时间不改
+- `ic_mo_capacity_upgrade.py`从已保存官方快照离线重放至12月2日共1058日，1057日精确复现选定研究后再接当前官方快照；独立现金/价费/FIFO/门槛/容量/禁补买审计。迁移包含`simulation`及`state/history`现行版本，不继续用新引擎推进旧无门槛轨。旧全包、原两历史JSON和原版本库保留，新库复制旧不可变记录并追加第三版
+- 默认历史`data/ic_mo_archive/b30s60-rx-close-history.json`，新版库`b30s60-rx-versions.sqlite3`，旧包`before-b30s60-rx-upgrade.json`。完整末态衔接所有成本/现金/D锚点/冷却/退出标记，事件不含交易；旧预判归档不复用。前台历史合并当前同版本`history_live`，两Tab独立分页/日期跳转继续保留
+- `ic_mo_update`拒绝引擎/数据版本混跑；旧policy/历史回刷/forward-rebase入口冻结，不允许只改标签或覆写旧档。提醒只读同源close建议，用户没有实盘账户，旧holdings不作为差额来源。这里的对象是连续执行账本和看板
+
+
 ## 架构与数据流
 公开源 → Python 采集/计算 → 仓库 JSON → GitHub Pages 同源读取 → 原四页。没有独立服务器、数据库、登录或交易下单服务。`dashboard.html` 与 `dashboard-tabs.js` 只负责缓存四页、提前渲染及导航；不是新的可见页面壳。
 

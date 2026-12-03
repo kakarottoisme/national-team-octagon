@@ -204,7 +204,12 @@ class ObserverTests(unittest.TestCase):
 
     def test_current_file_and_panel_use_same_signal(self):
         raw=json.loads((o.ROOT/'data/ic_mo_strategy.json').read_text())
-        row=raw['close'];current=o.combination_snapshot(raw,clock(raw['latest']))
+        row=raw['close']
+        if dt.datetime.fromisoformat(row['published_at']).date().isoformat()!=raw['latest']:
+            self.assertIsNone(o.combination_snapshot(raw,dt.datetime.fromisoformat(row['published_at'])))
+            # A history rebase generated after the data day is not a same-day notification.
+            return
+        current=o.combination_snapshot(raw,clock(raw['latest']))
         self.assertEqual([current['values'][k] for k in ('leg_a','leg_b','leg_c','leg_d')],[row[k] for k in ('a','b','c','d')])
         self.assertEqual(current['values']['total'],sum(row['ic_target'].values()))
         self.assertIn("readJSON('data/ic_mo_strategy.json",(o.ROOT/'ic_mo_panel.js').read_text())
@@ -232,13 +237,20 @@ class ObserverTests(unittest.TestCase):
     def test_error_does_not_lose_unnotified_signal(self):
         base=o.combination_snapshot(payload('2026-11-18'),clock('2026-11-18'))
         state={'last_notified':base}
-        with patch.object(o,'load',side_effect=[payload(a=4),ValueError('bad holdings')]):
+        with patch.object(o,'load',side_effect=ValueError('bad combination source')):
             self.assertTrue(o.execute('ic-signal',clock(),state,Mock())['notify'])
         self.assertNotIn('last_seen_day',state)
-        with patch.object(o,'load',side_effect=[payload(a=4),{'positions':[{'contract':'IC2612','direction':'多','lots':4}]}]):
+        with patch.object(o,'load',return_value=payload(a=4)):
             self.assertFalse(o.ic_signal(clock(),state,Mock())['notify'])
-        with patch.object(o,'load',side_effect=[payload('2026-11-20',a=4),{'positions':[{'contract':'IC2612','direction':'多','lots':4}]}]):
+        with patch.object(o,'load',return_value=payload('2026-11-20',a=4)):
             self.assertTrue(o.ic_signal(clock('2026-11-20'),state,Mock())['notify'])
+
+    def test_signal_only_reads_current_combination_not_legacy_holdings(self):
+        base=o.combination_snapshot(payload('2026-11-18'),clock('2026-11-18'));state={'last_notified':base}
+        with patch.object(o,'load',return_value=payload(a=4)) as load:
+            result=o.ic_signal(clock(),state,Mock())
+        self.assertTrue(result['notify']);load.assert_called_once_with(o.SIGNAL_FILE)
+        self.assertNotIn('当前IC',result['message']);self.assertEqual(result['sources'],[o.SIGNAL_SOURCE])
 
     def test_new_commands_wired_without_old_changes(self):
         script=(o.ROOT/'run_ashare_task.sh').read_text()

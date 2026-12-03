@@ -257,7 +257,7 @@ def recommendation(state,snap):
  nex=dt.date.fromisoformat(snap['date']) if snap['delta_kind']=='implied-intraday' else next_session(dt.date.fromisoformat(snap['date']));s,tr=step(state,snap,snap,nex.isoformat(),False)
  # The planning step must not re-mark today's carried futures twice; state is already marked at snapshot close.
  pi=tr['put'];code=tr['ic_code'];q=snap['futures'].get(code);batches=state.get('batches',{})
- return {**tr,'ic_target':s['futures'],'mo_target':s['options'],'delta_kind':snap['delta_kind'],'snapshot':snap,'expected':holdings(state,snap),'valid_for':nex.isoformat(),'basis':'model_estimate','order_note':'相对连续模拟账户的预计持仓；真实仓位或未成交不同必须另算','state_date':state['date']}
+ return {**tr,'ic_target':s['futures'],'mo_target':s['options'],'delta_kind':snap['delta_kind'],'snapshot':snap,'expected':holdings(state,snap),'valid_for':nex.isoformat(),'basis':'model_estimate','rule_version':RULE_VERSION,'order_note':'相对当前连续执行账本的建议，实际执行以保存的有效快照与成交约束为准','state_date':state['date']}
 
 def opening_snapshot(base,day,*,official=None,get=None,now=None):
  """Only known prior Delta/volume and actual today's opening reference prices."""
@@ -288,6 +288,7 @@ def enrich_record(rec,state,snap):
 
 def activate_rule(packet,now,get=None):
  if (packet.get('policy') or {}).get('version')==RULE_VERSION:return False
+ if RULE_VERSION!='45d-otm5-delta75-Atail2-IV30':raise ValueError('必须先执行完整B30/S60历史与执行仓升级，不得仅改策略标签')
  snap=packet['previous_signal'];date=snap['date'];ymd=date.replace('-','');url=CSV_URL.format(ym=ymd[:6],dd=ymd[6:],ymd=ymd)
  raw,check,meta=fetch_official_snapshot(url,date,snap['index500'],snap['index1000'],snap['ma250'],get=get)
  for asset in ('futures','options'):
@@ -304,6 +305,7 @@ def activate_rule(packet,now,get=None):
 def run(root,mode,now=None,get=None):
  fixed_now=now is not None;custom_get=get;get=get or fetch
  now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat();changed=False
+ if packet.get('rule_version')!=RULE_VERSION:raise ValueError('策略数据版本未升级；先执行ic_mo_capacity_upgrade.py，保留旧包，不得以新引擎混跑旧版本')
  if mode=='preview' and (not is_trading_day(now.date()) or not PREVIEW_START<=now.time()<PREVIEW_END):return {'state':'skip_window'}
  if mode=='open' and (not is_trading_day(now.date()) or not dt.time(9,30)<=now.time()<dt.time(10,0)):return {'state':'skip_window'}
  if simulation.initialize(packet):
@@ -335,8 +337,8 @@ def run(root,mode,now=None,get=None):
      if next_session(dt.date.fromisoformat(sim['pending']['signal_date']))!=day:raise ValueError('missing next-open historical reference; cannot substitute later price')
      simulation.correct(packet,opening_snapshot(packet['previous_signal'],day,official=snap))
      if sim.get('pending'):raise ValueError('next-open correction blocked by missing price/capacity/risk')
-    # Old research account continues separately for audit, never used for new primary positions.
-    new,tr=step(state,packet['previous_signal'],snap,ds,iv_gate=False);new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
+    # Current-rule daily reference track; old research track is immutable in the upgrade archive.
+    new,tr=step(state,packet['previous_signal'],snap,ds,iv_gate=True);new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
     simulation.review(packet,snap,holdings,now.isoformat(timespec='seconds'));append_live(packet,snap);packet['latest']=ds;changed=True
    day+=dt.timedelta(days=1)
  if mode=='preview':

@@ -272,7 +272,8 @@ def ic_signal(now, state, persist):
     if not allowed('ic-signal', now) or not is_trading_day(now.date()):
         return {'notify': False, 'reason': '不在交易检查窗口'}
     today = now.date().isoformat()
-    current = combination_snapshot(load(SIGNAL_FILE), now)
+    packet = load(SIGNAL_FILE)
+    current = combination_snapshot(packet, now)
     if current is None:
         return {'notify': False, 'reason': '文件未推进至当日信号'}
     previous = state.get('last_notified')
@@ -297,7 +298,8 @@ def ic_signal(now, state, persist):
         persist(state)
         return {'notify': False, 'reason': '信号无变化'}
     current['sha256'] = verify_signal_publication()
-    position = position_text(load('holdings.json'), current['values']['total'])
+    trades = [t for t in packet['close'].get('trades', []) if t['asset'] == 'future']
+    position = '；'.join(f"{t['code']} {'买开' if t['quantity'] > 0 else '卖平'}{abs(t['quantity'])}手" for t in trades) if trades else 'IC合约与数量无买卖建议'
     labels = {'leg_a': '网格A', 'leg_b': '趋势B', 'b_open': '趋势开关', 'leg_c': '贴水C', 'leg_d': '盈利加仓D', 'total': '总手数'}
     def value(key, snapshot):
         v = snapshot['values'][key]
@@ -308,7 +310,7 @@ def ic_signal(now, state, persist):
     persist(state)
     return {'notify': True, 'message': f"IC信号变化｜{current['date']}｜{current['sum_text']}。{position}。变化：{reason}。",
             'link': 'https://kakarottoisme.github.io/national-team-octagon/dashboard.html#futures-preview.html',
-            'sources': [SIGNAL_SOURCE, HOLDINGS_SOURCE]}
+            'sources': [SIGNAL_SOURCE]}
 
 
 def execute(task, now, state, persist):
@@ -321,7 +323,7 @@ def execute(task, now, state, persist):
     except Exception as exc:
         message = str(exc) if isinstance(exc, ValueError) else '来源或字段校验失败（' + type(exc).__name__ + '）'
         label = '盘中自恢复' if task == 'live-recover' else 'IC信号检查'
-        sources = [LIVE_SOURCE, REPO_URL + '/blob/main/.github/workflows/live.yml'] if task == 'live-recover' else [SIGNAL_SOURCE, HOLDINGS_SOURCE]
+        sources = [LIVE_SOURCE, REPO_URL + '/blob/main/.github/workflows/live.yml'] if task == 'live-recover' else [SIGNAL_SOURCE]
         return warning(state, now, label + '失败：' + message, persist, sources)
 
 

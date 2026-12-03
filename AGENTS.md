@@ -14,6 +14,7 @@
 - 设计与信息表达：[docs/DESIGN.md](docs/DESIGN.md)。副标题独立项统一“ · ”，字号和页眉只改 `dashboard-shell.css`；零、缺失、真实日期、最新/历史选择及ABCD表达均按规范验收。新增共性规则同步补入该规范。
 - 前端基础样式只写 `dashboard-base.css`，页眉/字号母版只写 `dashboard-shell.css`；IC/MO面板只写 `ic_mo_panel.js`，页面外链引用，不维护两份实现。旧IC校验/FIFO在`ic_legacy_compat.js`仅留审计测试，生产不加载
 - 豆包定时任务：[AUTOMATION.md](AUTOMATION.md)。2026-11-19 主人批准新增三条：盘中刷新自恢复、成交后更新持仓、IC 策略信号变化提醒。2026-11-20另授权期指前台60秒可见刷新与两条既有后台工作流收盘补查；2026-11-23授权归档晚到时仅从已保存Git收盘快照补档，15:12调度与实时抓源窗口不变。除此之外不改规则、窗口和输出。
+- 现行IC/MO执行策略：`docs/IC_MO_SIGNAL.md`首节为当前权威，MO买30/卖60分别上限＋滚动退出旧约禁补买；代码、执行链、历史和当前账本必须同版本。用户没有实盘账户，旧手填`holdings.json`不作为组合或提醒差额输入，不再把它称为用户真实账户。旧档案保留，不能按下文旧迁移记录恢复旧参数
 - 脚本与字段：[BACKEND.md](BACKEND.md)。
 
 ## 这是什么
@@ -31,7 +32,7 @@ GitHub Pages 上的捞金自由看板。公开行情写成 JSON，页面只读�
 |---|---|---|
 | `index.html` | 资金观察 | 盘中成交及成交历史；读 `data/live.json`、`data/history.json`、`data/minutes/YYYY-MM-DD.json` 及成交基准 |
 | `margin.html` | 申赎两融 | 先 ETF 份额申赎、后两融余额，分别读 `data/etf_share_flows.json`、`data/margin_balance.json` |
-| `futures-preview.html` | 期指持仓 | `data/ic_mo_strategy.json`（IV30收盘/预判信号及主`simulation`仓位）、`data/ic_mo_archive/`（新版默认/旧版审计历史）、`preview-data/official/`；旧`ic_strategy.json`与手填`holdings.json`保留但不作为当前组合输入 |
+| `futures-preview.html` | 期指持仓 | `data/ic_mo_strategy.json`（IV30＋B30/S60＋滚动禁补买的收盘/预判及执行仓）、`data/ic_mo_archive/`（当前默认/旧版留档历史）、`preview-data/official/`；旧`ic_strategy.json`与手填`holdings.json`保留，不作为当前组合或提醒差额输入 |
 | `risk-preview.html` | 全球风险 | `preview-data/global.json` |
 | `market-cycle.html` | 市场顶底 | `data/market_cycle.json`；A股/美股分开，1–3个月价格观察规则，不联动持仓或 IC |
 

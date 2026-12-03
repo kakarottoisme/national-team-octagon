@@ -10,7 +10,8 @@ from market_calendar import TZ
 ROOT=Path(__file__).resolve().parent
 
 def rebase(packet,at):
- if packet.get('simulation',{}).get('origin')=='iv30_history_terminal':return False
+ if packet.get('simulation',{}).get('rule_version')==RULE_VERSION or packet.get('simulation',{}).get('origin')=='iv30_history_terminal':return False
+ if RULE_VERSION!='45d-otm5-delta75-Atail2-IV30':raise ValueError('旧衔接入口已冻结；使用ic_mo_capacity_upgrade.py')
  meta=packet['history_refresh'];terminal=copy.deepcopy(meta['terminal_state']);snap=copy.deepcopy(packet['previous_signal'])
  if terminal['date']!=snap['date'] or meta['end']!=snap['date']:raise ValueError('history terminal must match latest official snapshot')
  if snap['delta_kind']!='official' or snap.get('atm_iv',{}).get('value') is None:raise ValueError('official same-day IV missing')

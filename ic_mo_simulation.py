@@ -1,5 +1,5 @@
 """One persisted simulation: saved 14:45 execution, close review, next-open differences.
-The legacy daily research account is preserved separately; no brokerage/order APIs.
+The previous execution state is preserved in the versioned upgrade archive.
 """
 import copy, datetime as dt
 from ic_mo_engine import step, replay_costs, CFG
@@ -62,7 +62,7 @@ def record(state,snap,phase):
  trades=tr['trades']
  for t in trades:t.update(signal_date=snap['date'],phase=phase,asof=snap['asof'])
  after['batches']=fifo(state.get('batches',{}),trades)
- return after,{**tr,'rule_version':RULE_VERSION if snap['date']>=EFFECTIVE_DATE else '45d-otm5-delta75-Atail2','snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'模拟参考成交，非真实账户；收盘信号只复核，差额次日开盘校准'}
+ return after,{**tr,'rule_version':RULE_VERSION,'snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'尾盘执行一次；收盘信号只复核，差额次日开盘校准'}
 
 def archive(packet,rec,phase):
  compact={k:copy.deepcopy(v) for k,v in rec.items() if k not in ('expected','before_state')}
@@ -96,6 +96,7 @@ def review(packet,snap,holdings,published_at):
  before=sim['before_day']['state'] if sim.get('before_day',{} ) and sim['before_day']['date']==day else copy.deepcopy(sim['state'])
  _,rec=record(before,snap,'close');rec['expected']=holdings(before,snap);rec['published_at']=published_at
  actual,expiry=mark(sim['state'],snap,True);actual['peak']=max(actual['peak'],actual['equity'])
+ actual['rolling_exits']=sorted(set(actual.get('rolling_exits',[]))|set(rec.get('rolling_exits',[]))|{k for k in before['options'] if snap['options'][k]['days']<=CFG['put_roll']})
  event(sim,actual,expiry,'close_mark',snap)
  same=actual['futures']==rec['ic_target'] and actual['options']==rec['mo_target']
  rec['review']={'matches_preview_position':same,'preview_available':sim['preview_executed']==day,'execution':'review_only','correction_next_open':not same}
@@ -118,7 +119,16 @@ def correct(packet,snap):
     if current.get(k,0):pending['mo_target'][k]=current[k]
     else:pending['mo_target'].pop(k,None)
  if any(x['phase']=='open_correction' and x['date']==snap['date'] for x in sim['events']):return False
- s,_=mark(sim['state'],snap);trades=[];used={};blocked=[]
+ s,_=mark(sim['state'],snap);trades=[];blocked=[]
+ usage=s.get('option_day_usage',{}) if s.get('option_day_usage',{}).get('date')==snap['date'] else {}
+ used=dict(usage.get('contracts',{}));buy_used=usage.get('buy',0);sell_used=usage.get('sell',0)
+ exits=set(s.get('rolling_exits',[]));exits.update(k for k in s['options'] if snap['options'][k]['days']<=CFG['put_roll']);s['rolling_exits']=sorted(exits)
+ cancelled={k:n-s['options'].get(k,0) for k,n in pending['mo_target'].items() if k in exits and n>s['options'].get(k,0)}
+ if cancelled:
+  sim['rolling_cancelled_correction']={'date':snap['date'],'buys':cancelled,'reason':'滚动退出旧约不得重新补买'}
+  for k in cancelled:
+   if s['options'].get(k,0):pending['mo_target'][k]=s['options'][k]
+   else:pending['mo_target'].pop(k,None)
  # Missing opening prices must not be used for marking or risk estimates.
  for asset,key in [('future','ic_target'),('option','mo_target')]:
   for k in pending[key]:
@@ -127,12 +137,15 @@ def correct(packet,snap):
     sim['correction_status']={'date':snap['date'],'complete':False,'blocked':[k+':missing_open']};return False
  def quote(asset,k):return snap['futures' if asset=='future' else 'options'].get(k)
  def fill(asset,k,dn):
+  nonlocal buy_used,sell_used
   pack=s['futures' if asset=='future' else 'options'];q=quote(asset,k)
   if not q or not q.get('close') or q['close']<=0:blocked.append(k+':missing_open');return
   count=abs(dn)
-  if asset=='option':count=min(count,max(0,30-sum(used.values())),max(0,int(q.get('volume',0)*.01)-used.get(k,0)))
+  if asset=='option':count=min(count,max(0,CFG['day_buy_lots' if dn>0 else 'day_sell_lots']-(buy_used if dn>0 else sell_used)),max(0,int(q.get('volume',0)*.01)-used.get(k,0)))
   if dn<0:count=min(count,pack.get(k,0))
   if dn>0:
+   if asset=='option' and k in exits:
+    blocked.append(k+':rolling_no_rebuy');return
    if asset=='option' and not policy(snap)['allowed']:
     blocked.append(k+':iv_gate');return
    while count:
@@ -152,7 +165,8 @@ def correct(packet,snap):
   if asset=='future':s['cumf']-=fee
   pack[k]=pack.get(k,0)+qty
   if not pack[k]:del pack[k]
-  if asset=='option':used[k]=used.get(k,0)+count
+  if asset=='option':
+   used[k]=used.get(k,0)+count;buy_used+=count if dn>0 else 0;sell_used+=count if dn<0 else 0
   trades.append({'date':snap['date'],'signal_date':pending['signal_date'],'asof':snap['asof'],'phase':'open_correction','asset':asset,'code':k,'quantity':qty,'price':q['close'],'fee':fee,'tag':'open_correction'})
  # Sells before buys and exact differences, never a second full target order.
  for sign in (-1,1):
@@ -160,6 +174,7 @@ def correct(packet,snap):
    for k in sorted(set(s[key])|set(pending[target_key])):
     gap=pending[target_key].get(k,0)-s[key].get(k,0)
     if gap*sign>0:count_requested=[abs(gap)];fill(asset,k,gap)
+ s['option_day_usage']={'date':snap['date'],'buy':buy_used,'sell':sell_used,'contracts':used}
  s['batches']=fifo(s.get('batches',{}),trades);s['fprev']={k:snap['futures'][k]['close'] for k in s['futures']};s,_=mark(s,snap)
  for k in ('b','c','d','cinfo','cool'):s[k]=copy.deepcopy(pending['record'][k])
  event(sim,s,trades,'open_correction',snap)
