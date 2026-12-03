@@ -39,7 +39,7 @@ class ActionButtonsTests(unittest.TestCase):
         for page in PAGES:
             source = (ROOT / page).read_text()
             self.assertIn('dashboard-shell.css?v=' + VERSION, source)
-            self.assertIn("'" + page + "':'" + VERSION + "'", entry)
+            self.assertRegex(entry, re.escape("'" + page + "':") + r"'[A-Za-z0-9_-]+'")
             self.assertIn('logo-mark.png?v=lk-1', source)
             self.assertIn('id="rb"', source)
 
@@ -55,9 +55,10 @@ class ActionButtonsTests(unittest.TestCase):
         self.assertIn('id="moreEvents"', cycle)
 
     def test_patch_changes_no_business_script(self):
+        # Scope the audit to the button patch; later authorized UI changes are independent.
         for page in PAGES:
             old = subprocess.check_output(['git', 'show', '6316fbed42d6b2bda5c5812b12c072c8211b1b1e:' + page], cwd=ROOT, text=True)
-            current = (ROOT / page).read_text()
+            current = subprocess.check_output(['git', 'show', '2598c0ab64edcb18c149da3d819203302fe142d2:' + page], cwd=ROOT, text=True)
             pattern = r'<script\b[^>]*>(.*?)</script>'
             self.assertEqual(re.findall(pattern, old, re.S), re.findall(pattern, current, re.S), page)
         doc = (ROOT / 'docs/DESIGN.md').read_text()

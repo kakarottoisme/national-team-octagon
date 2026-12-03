@@ -77,4 +77,28 @@ class Turnover(unittest.TestCase):
   r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
   self.assertIn('loadMarket()',s);self.assertIn('connectNulls:false',s);self.assertIn(".slice(-30)",s)
 
+ def test_latest_chart_ignores_historical_selection_and_advances(self):
+  s=(ROOT/'index.html').read_text();code=s[s.index('function marketSelection('):s.index('let refreshQueued=')]
+  js=r'''const assert=require('assert');let view='2026-11-25',marketRenderKey=null,marketLoadFailed=false,option,calls=0;
+const uiNumber=v=>v==null?null:+v,pointNumber=String,compactHover=()=>({}),V={base:'#ddd',grid:'#eee'};
+const subtitle={},elements={},document={getElementById:id=>elements[id]||(elements[id]={}),querySelector:()=>subtitle};
+const make=v=>({complete:true,five_t:['0930','0935'],five_cumulative_yi:[v,v*2],amount_yi:v*2,t:['0930','0935']});
+let MARKET={latest:'2026-12-03',daily:{'2026-11-24':{amount_yi:18},'2026-11-25':{amount_yi:20},'2026-12-02':{amount_yi:240},'2026-12-03':{amount_yi:200}},minutes:{'2026-11-24':make(9),'2026-11-25':make(10),'2026-12-02':make(120),'2026-12-03':make(100)}};
+const marketCharts=[{setOption:o=>{option=o;calls++}},null];
+'''+code+r'''
+const original=JSON.stringify(MARKET);drawMarket(view);
+assert.equal(marketSelection(view).day,'2026-11-25');assert.equal(elements.marketAmount.innerHTML,'20.00<small>亿</small>');
+assert.equal(marketSelection(view,true).day,'2026-12-03');assert.equal(subtitle.textContent,'2026-12-03 · 2026-12-02 同时刻对比');
+assert.deepEqual(option.series.map(s=>s.name),['2026-12-03','2026-12-02']);
+assert.deepEqual(option.series[0].data,[100,200]);assert.deepEqual(option.series[1].data,[120,240]);
+assert.equal(JSON.stringify(MARKET),original);view='2026-11-24';drawMarket(view);assert.equal(calls,1);
+MARKET.latest='2026-12-04';MARKET.daily['2026-12-04']={amount_yi:220};MARKET.minutes['2026-12-04']=make(110);drawMarket(view);
+assert.deepEqual(option.series.map(s=>s.name),['2026-12-04','2026-12-03']);assert.equal(calls,2);
+delete MARKET.minutes['2026-12-04'];drawMarket(view);assert.equal(elements.marketIntradayChart.hidden,true);assert.equal(elements.marketIntradayEmpty.hidden,false);
+assert.equal(option.series[0].name,'2026-12-04');
+'''
+  r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
+  self.assertIn("else loadMarket().then(()=>drawMarket(view))",s)
+  self.assertIn("'index.html':'latest-market-20261203'",(ROOT/'dashboard.html').read_text())
+
 if __name__=='__main__':unittest.main()
