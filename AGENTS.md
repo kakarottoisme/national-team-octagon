@@ -31,8 +31,8 @@ GitHub Pages 上的捞金自由看板。公开行情写成 JSON，页面只读�
 | 文件 | 名称 | 读什么 |
 |---|---|---|
 | `index.html` | 盘面观察 | 国家队七组ETF概览/八格历史读原live、archive-index、minutes及成交基准；大盘只读data/market_turnover.json的同花顺全A（沪深京）883957真实金额/同刻基准；缺方向独立保留，不用沪深/ETF/单指数代理 |
-| `margin.html` | 申赎两融 | 先 ETF 份额申赎、后两融余额，分别读 `data/etf_share_flows.json`、`data/margin_balance.json` |
-| `futures-preview.html` | 期指持仓 | `data/ic_mo_strategy.json`（IV30＋B01（B10/S20）＋滚动禁补买的收盘/预判及执行仓）、`data/ic_mo_archive/`（当前默认/旧版留档历史）、`preview-data/official/`；旧`ic_strategy.json`与手填`holdings.json`保留，不作为当前组合或提醒差额输入 |
+| `margin.html` | 盘后速览 | ETF 份额申赎、两融余额、中信期货代客上榜持仓，分别读 `data/etf_share_flows.json`、`data/margin_balance.json`、`preview-data/official/futures/{IH,IF,IC,IM}.json`；三块日期与筛选独立 |
+| `futures-preview.html` | 期指持仓 | `data/ic_mo_strategy.json`（IV30＋B01（B10/S20）＋滚动禁补买的收盘/预判及执行仓）、`data/ic_mo_archive/`（当前默认/旧版留档历史）；旧`ic_strategy.json`与手填`holdings.json`保留，不作为当前组合或提醒差额输入 |
 | `risk-preview.html` | 全球风险 | `preview-data/global.json` |
 | `market-cycle.html` | 市场顶底 | `data/market_cycle.json`；A股/美股分开，1–3个月价格观察规则，不联动持仓或 IC |
 

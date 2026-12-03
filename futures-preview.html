@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="dashboard-tabs.js?v=brand-nav-state-20261203"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 期指持仓</title>
+<script src="dashboard-tabs.js?v=post-close-20261203"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 期指持仓</title>
 <script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js'"></script>
 <script>/* Shared safe primitives: no data assumptions or account mutations. */
 window.uiEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -218,65 +218,22 @@ select{max-width:100%}
 .ui-page #expectedHistory .history-table th,.ui-page #expectedHistory .history-table td{padding:10px 12px;white-space:normal;overflow-wrap:anywhere}
 .ui-page #expectedHistory .history-selected td{background:#edf3fc}
 </style><link rel="stylesheet" href="dashboard-shell.css?v=equal-top-actions-20261203"></head><body data-ui-version="3" class="ui-page" data-ui-view="futures">
-<header class="top"><div class="wrap shell-head"><div class="brand"><span class="mark" aria-hidden="true"><img src="logo-mark.png?v=lk-1" width="38" height="38" alt="捞金自由看板"></span><div class="brand-copy"><h1>期指持仓</h1><div class="crumb" title="中信期货(代客) · CFFEX 前20会员">中信期货(代客) · CFFEX 前20会员</div></div></div><div class="ctl">
+<header class="top"><div class="wrap shell-head"><div class="brand"><span class="mark" aria-hidden="true"><img src="logo-mark.png?v=lk-1" width="38" height="38" alt="捞金自由看板"></span><div class="brand-copy"><h1>期指持仓</h1><div class="crumb" title="IC＋MO · 策略与模拟仓位">IC＋MO · 策略与模拟仓位</div></div></div><div class="ctl">
   <button type="button" onclick="openDrawer()">口径说明</button>
   <button id="rb" type="button" onclick="refresh()">刷新</button>
- </div></div><div class="wrap nav-row"><nav class="view-tabs" aria-label="数据视图导航"><a class="view-tab" href="index.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 14V9m5 5V5m5 9V8m4 6V3"/></svg><span>盘面观察</span></a><a class="view-tab" href="margin.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h10M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg><span>申赎两融</span></a><a class="view-tab" href="futures-preview.html" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3h7l4 4v10H6z"/><path d="M13 3v4h4M9 11h5M9 14.5h5"/></svg><span>期指持仓</span></a><a class="view-tab" href="risk-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c-2.8 2.8-2.8 10.2 0 13 2.8-2.8 2.8-10.2 0-13Z"/></svg><span>全球风险</span></a></nav></div></header>
+ </div></div><div class="wrap nav-row"><nav class="view-tabs" aria-label="数据视图导航"><a class="view-tab" href="index.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 14V9m5 5V5m5 9V8m4 6V3"/></svg><span>盘面观察</span></a><a class="view-tab" href="margin.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h10M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg><span>盘后速览</span></a><a class="view-tab" href="futures-preview.html" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3h7l4 4v10H6z"/><path d="M13 3v4h4M9 11h5M9 14.5h5"/></svg><span>期指持仓</span></a><a class="view-tab" href="risk-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c-2.8 2.8-2.8 10.2 0 13 2.8-2.8 2.8-10.2 0-13Z"/></svg><span>全球风险</span></a></nav></div></header>
 
 <main class="wrap">
 <div class="sec sec-first"><h2>策略信号</h2><span class="side" id="icmoStamp">读取最新 IC＋MO 数据…</span></div>
 <div id="icDynamic"><section class="panel"><div class="foot">加载策略信号…</div></section></div>
 
 
-<div class="sec"><h2>中信期货代客 · 上榜持仓</h2><span class="side" id="st">加载中…</span></div>
-<section class="panel filter-panel"><div class="ctl-row"><div class="filter-group"><label>品种</label>
- <button class="chip on" data-p="ALL" onclick="setProduct('ALL')">全部</button>
- <button class="chip" data-p="IH" onclick="setProduct('IH')">IH 上证50</button>
- <button class="chip" data-p="IF" onclick="setProduct('IF')">IF 沪深300</button>
- <button class="chip" data-p="IC" onclick="setProduct('IC')">IC 中证500</button>
- <button class="chip" data-p="IM" onclick="setProduct('IM')">IM 中证1000</button></div><div class="filter-group"><label>窗口</label>
- <button class="chip" data-w="30" onclick="setWindow(30)">最近30发布日</button>
- <button class="chip on" data-w="90" onclick="setWindow(90)">最近90发布日</button>
- <button class="chip" data-w="ALL" onclick="setWindow('ALL')">全部历史</button></div><div class="filter-group"><label>选中日</label>
- <select id="dateSel" aria-label="持仓观察日" onchange="setDate(this.value)"></select></div><div class="filter-group"><label>指标</label>
- <button class="chip on" data-m="net" onclick="setMetric('net')">净空</button>
- <button class="chip" data-m="obsl" onclick="setMetric('obsl')">可观察多头</button>
- <button class="chip" data-m="obss" onclick="setMetric('obss')">可观察空头</button></div></div>
-
-</section>
-
-<div class="sec"><h2 id="kpiTitle">选中日持仓概览</h2><span class="side" id="kpiSide">—</span></div>
-<div class="kpis" id="kpis"></div>
-
-<div class="sec"><h2>持仓走势（手）</h2><span class="side" id="lineSide"></span></div>
-<section class="panel">
- <div class="ch" id="chLine" style="height:340px"></div>
-
-</section>
-
-<div class="sec"><h2>选中日多/空对比（手）</h2><span class="side">中信期货代客 · 前20上榜合约汇总</span></div>
-<section class="panel">
- <div class="ch" id="chBar" style="height:260px"></div>
-
-</section>
-
-<div class="sec"><h2 id="tblTitle">选中日上榜合约明细</h2><span class="side">多/空 · 日变动</span></div>
-<section class="panel"><div class="tbx"><table><colgroup><col style="width:10%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:10%"><col style="width:10%"></colgroup>
-<thead><tr><th>品种</th><th>合约</th><th>多头</th><th>空头</th><th>多日变动</th><th>空日变动</th><th>多排名</th><th>空排名</th></tr></thead>
-<tbody id="tb"><tr><td colspan="8" style="text-align:center;color:var(--faint)">等待数据包…</td></tr>  </tbody></table></div></section>
 </main><div class="ui-mask" id="expectedHistory" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="expectedHistoryTitle"><div class="ui-modal-head"><h3 id="expectedHistoryTitle">持仓 · 净资产与变仓记录</h3><button type="button" class="ui-close" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body" id="expectedHistoryBody"></div></section></div>
 <div class="ui-mask" id="mask" hidden>
  <div class="ui-backdrop" onclick="uiPanel.close()"></div>
  <section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="maskTitle">
   <div class="ui-modal-head"><div><h3 id="maskTitle">期指持仓 · 来源与口径</h3></div><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div>
-  <div class="ui-modal-body"><div class="foot" id="lineFoot">净空折线：仅可观测日连线，未上榜/单边数据为 null 不补 0 不连线。</div><div class="foot">选中某一交易日，看 IH/IF/IC/IM 前20会员上榜汇总的多头、空头和净空，再用折线看 30/90 日趋势。可观测净空 = 空 − 多（仅上榜可观测，未上榜合约不补 0）。</div><div class="foot">仅统计选中日上榜前20合约；中信期货在某合约跌出前20时该合约被剔除，未上榜不代表为 0。</div><dl>
-  <dt>数据来源</dt><dd>CFFEX 每日约16:30公布分品种分合约前20会员多空持仓（GBK CSV）。</dd>
-  <dt>主体</dt><dd id="dMember">—</dd>
-  <dt>选中日</dt><dd id="dAsOf">—</dd>
-  <dt>历史范围</dt><dd id="dRange">—</dd>
-  <dt>边界</dt><dd>中信期货=该会员全部客户(代客)合计，非自营；未上榜合约不补 0；观测差仅为上榜合约空头减多头，不等于该会员全量真实净空。</dd>
-  <dt>更新方式</dt><dd>独立自动任务每日运行，读取 preview-data/official/futures/{IH,IF,IC,IM}.json；源发布时间不保证。</dd>
- </dl><h3>IC＋MO 策略与持仓口径</h3><dl><dt>IC · ABCD</dt><dd>A：指数≤5000/5250/5500/6000对应10/8/6/4手，大于6000固定2手。B：MA250×1.01上穿2手，MA250×0.99下穿归零，区间沿用。C：到期换月时按新近月年化贴水判定：≥10%为2手（计入底仓）、&lt;3%为2手（扣除底仓）、其他0手，持至下次判定。D：重置后累计期货净收益的50%覆盖一手12%估算保证金才加1手，最多4，不包含Put盈亏；底仓为0或跌破下轨重置。</dd><dt>IC · 择约</dt><dd>真实四挂牌、剩余≥10自然日；优势≥3个百分点才离开近月或主动切换；持有约剩余≤3自然日强换。跨合约价差不是利润。</dd><dt>MO · 保护</dt><dd>只买MO Put，不卖Call、不卖Put。新约目标45自然日、5%虚值、Delta覆盖IC名义额75%；允许15–90天及档位偏差4个百分点。信号快照成交量≥500张、持仓≥100张；成交容量另取前日与成交日较小量的1%，两项不混用。优先合格旧约；剩余≤10天进入滚动退出，此后不得补买该旧约。</dd><dt>MO · 买入门槛</dt><dd>自2026-12-02起，近ATM隐波低于30%才买入或补仓；等于或高于30%不新增，无首次或季度豁免。减仓、到期退出、资金风控卖出照常；滚入新约同样须过门槛，高隐波时可能暂时保护不足，不为此改变IC手数。15–60日中择最接近30日、近平值的Call/Put，用平价远期反解Black76并取双腿均值，模型利率2%。收盘用官方结算价，盘中用双边中间价并与最新价核对门槛方向；它是估算，不是官方实时IV，也不是所持5%虚值Put的单约IV。隐波缺数或方向不一致时不新增，旧规则与旧成本归档保留，新版历史与模拟状态已重算承接。</dd><dt>MO · 数量与预算</dt><dd>用IC名义额75%除以每张Put绝对Delta名义额取整（Delta绝对值计算下限0.1）。每日检查，差达当前与目标较大张数的10%取整、至少1张才调。保费预算15%前日模型权益、每手IC保费市值22万元；期权最多60张、市值≤权益20%、期权名义额≤权益4倍、净Delta≤权益2倍。</dd><dt>资金风控与成交</dt><dd>总仓最多10手、期货名义额≤前日模型权益2倍、15%保证金风控基准、10%现金缓冲；持仓卡保证金按合约最新价×手数×200×12%估算，不改变风控基准；30%回撤冷却20交易日。MO单约买卖累计≤前日与成交日较小量1%；全日买入≤10张、卖出≤20张分别累计，取消买卖合计上限；开盘校准与盘中执行共用同日用量。进入滚动退出的旧约不得重新补买，部分退出或未成交仍保留禁补买标记；旧约未清空时不再增买旧约。未成交不假定已平。买入Put不收卖方保证金。</dd><dt>执行账本</dt><dd>持仓、成本和净资产已承接2022-07-22起新版历史重算末态；此后以有效盘中快照模拟执行，收盘复核，有差额才次日开盘校准。旧模拟状态和信号完整归档。</dd><dt>历史回刷与旧规则</dt><dd>2022-07-22起按B01（买10／卖20＋滚动旧约禁补买）以官方同日收盘价代理成交，历史末态衔接当前执行仓。页面只展示当前规则：逐日净资产与持仓、变仓记录分Tab独立分页。此前买30／卖60、IV30与无门槛档案仍保留。没有完整历史尾盘盘口，不补造尾盘成交。</dd><dt>两个时点</dt><dd>收盘信号独立展示最新正式数据，不受预判更新影响。14:45预判信号名称保留；参考行情约14:40、不得早于14:40；14:43起采集计算，建议目标14:45左右生成，14:46前可读，按页面标注的真实参考时间读取，不代表14:45整点行情。未更新保留旧日期。IC与MO按各自合约当时快照价模拟，记录实际行情时间；盘中Delta为权利金反解估算，收盘用官方Delta复核。两份目标不重复买入，收盘差额才次日开盘校准。</dd></dl></div>
+  <div class="ui-modal-body"><h3>IC＋MO 策略与持仓口径</h3><dl><dt>IC · ABCD</dt><dd>A：指数≤5000/5250/5500/6000对应10/8/6/4手，大于6000固定2手。B：MA250×1.01上穿2手，MA250×0.99下穿归零，区间沿用。C：到期换月时按新近月年化贴水判定：≥10%为2手（计入底仓）、&lt;3%为2手（扣除底仓）、其他0手，持至下次判定。D：重置后累计期货净收益的50%覆盖一手12%估算保证金才加1手，最多4，不包含Put盈亏；底仓为0或跌破下轨重置。</dd><dt>IC · 择约</dt><dd>真实四挂牌、剩余≥10自然日；优势≥3个百分点才离开近月或主动切换；持有约剩余≤3自然日强换。跨合约价差不是利润。</dd><dt>MO · 保护</dt><dd>只买MO Put，不卖Call、不卖Put。新约目标45自然日、5%虚值、Delta覆盖IC名义额75%；允许15–90天及档位偏差4个百分点。信号快照成交量≥500张、持仓≥100张；成交容量另取前日与成交日较小量的1%，两项不混用。优先合格旧约；剩余≤10天进入滚动退出，此后不得补买该旧约。</dd><dt>MO · 买入门槛</dt><dd>自2026-12-02起，近ATM隐波低于30%才买入或补仓；等于或高于30%不新增，无首次或季度豁免。减仓、到期退出、资金风控卖出照常；滚入新约同样须过门槛，高隐波时可能暂时保护不足，不为此改变IC手数。15–60日中择最接近30日、近平值的Call/Put，用平价远期反解Black76并取双腿均值，模型利率2%。收盘用官方结算价，盘中用双边中间价并与最新价核对门槛方向；它是估算，不是官方实时IV，也不是所持5%虚值Put的单约IV。隐波缺数或方向不一致时不新增，旧规则与旧成本归档保留，新版历史与模拟状态已重算承接。</dd><dt>MO · 数量与预算</dt><dd>用IC名义额75%除以每张Put绝对Delta名义额取整（Delta绝对值计算下限0.1）。每日检查，差达当前与目标较大张数的10%取整、至少1张才调。保费预算15%前日模型权益、每手IC保费市值22万元；期权最多60张、市值≤权益20%、期权名义额≤权益4倍、净Delta≤权益2倍。</dd><dt>资金风控与成交</dt><dd>总仓最多10手、期货名义额≤前日模型权益2倍、15%保证金风控基准、10%现金缓冲；持仓卡保证金按合约最新价×手数×200×12%估算，不改变风控基准；30%回撤冷却20交易日。MO单约买卖累计≤前日与成交日较小量1%；全日买入≤10张、卖出≤20张分别累计，取消买卖合计上限；开盘校准与盘中执行共用同日用量。进入滚动退出的旧约不得重新补买，部分退出或未成交仍保留禁补买标记；旧约未清空时不再增买旧约。未成交不假定已平。买入Put不收卖方保证金。</dd><dt>执行账本</dt><dd>持仓、成本和净资产已承接2022-07-22起新版历史重算末态；此后以有效盘中快照模拟执行，收盘复核，有差额才次日开盘校准。旧模拟状态和信号完整归档。</dd><dt>历史回刷与旧规则</dt><dd>2022-07-22起按B01（买10／卖20＋滚动旧约禁补买）以官方同日收盘价代理成交，历史末态衔接当前执行仓。页面只展示当前规则：逐日净资产与持仓、变仓记录分Tab独立分页。此前买30／卖60、IV30与无门槛档案仍保留。没有完整历史尾盘盘口，不补造尾盘成交。</dd><dt>两个时点</dt><dd>收盘信号独立展示最新正式数据，不受预判更新影响。14:45预判信号名称保留；参考行情约14:40、不得早于14:40；14:43起采集计算，建议目标14:45左右生成，14:46前可读，按页面标注的真实参考时间读取，不代表14:45整点行情。未更新保留旧日期。IC与MO按各自合约当时快照价模拟，记录实际行情时间；盘中Delta为权利金反解估算，收盘用官方Delta复核。两份目标不重复买入，收盘差额才次日开盘校准。</dd></dl></div>
  </section>
 </div>
 
@@ -285,207 +242,6 @@ const $=id=>document.getElementById(id);
 function openDrawer(){uiPanel.open('mask')}
 function closeDrawer(){uiPanel.close()}
 
-const PRODUCTS=['IH','IF','IC','IM'];
-const PRODUCT_NAME={IH:'上证50',IF:'沪深300',IC:'中证500',IM:'中证1000'};
-let HIST={}; // {IH: {dates:[...], records:{date:{...}}, latest_date}}
-let SNAP=null;
-const initialUI=new URLSearchParams(location.search);let selProduct=['IH','IF','IC','IM'].includes(initialUI.get('product'))?initialUI.get('product'):'ALL',selWindow=['30','90'].includes(initialUI.get('window'))?+initialUI.get('window'):(initialUI.get('window')==='ALL'?'ALL':90),selMetric=['net','obsl','obss'].includes(initialUI.get('metric'))?initialUI.get('metric'):'net',selDate=/^\d{4}-\d{2}-\d{2}$/.test(initialUI.get('date')||'')?initialUI.get('date'):null;
-let chartLine=null;
-
-const CH={IH:'#3d6a9e',IF:'#6b8aae',IC:'#8fa3b8',IM:'#b0b6bf'};
-const fmt0=v=>v==null?'—':(+v).toLocaleString('zh-CN');
-function safeUrl(u){if(!u)return null;try{const url=new URL(u);return (url.protocol==='https:'||url.protocol==='http:')?url.href:null}catch(e){return null}}
-
-async function loadOne(p){
- try{
-  const j=await readJSON('preview-data/official/futures/'+p+'.json?t='+Date.now());
-  if(j.schema_version!=='futures-history-2.0'||!j.records)return null;
-  const dates=Object.keys(j.records).sort();
-  HIST[p]={dates,records:j.records,latest:dates[dates.length-1]||null};
-  return j;
- }catch(e){return null}
-}
-
-function nextObservationDate(current, previousLatest, dates){
- const latest=dates[dates.length-1]||null;
- if(!current||(previousLatest&&current===previousLatest)||!dates.includes(current))return latest;
- return current; // Explicit historical observations remain selected.
-}
-async function refreshHistory(){
- const previousDates=[...new Set(Object.values(HIST).flatMap(h=>h.dates))].sort();
- const previousLatest=previousDates[previousDates.length-1]||null;
- $('rb').disabled=true;$('rb').textContent='读取中…';
- try{
-  const results=await Promise.all(PRODUCTS.map(loadOne));
-  const loaded=PRODUCTS.filter((p,i)=>results[i]!=null);
-  const failed=PRODUCTS.filter(p=>!loaded.includes(p));
-  if(failed.length)pageNotice('持仓历史刷新失败：'+failed.join('、')+'。有旧数据的品种保留上次结果，不代表本次更新成功。');
-  else pageNotice('');
-
-  if(!loaded.length){
-   $('st').textContent='本次持仓历史读取失败';
-   if(getProducts().length){render();return}
-   $('dateSel').disabled=true;
-   $('kpis').innerHTML='<div class="kpi">历史数据暂不可用。点击刷新重试；不将缺失值补为零。</div>';
-   $('tb').innerHTML='<tr><td colspan="8">数据未加载</td></tr>';
-   return;
-  }
-  // union of dates
-  const allDates=new Set();
-  loaded.forEach(p=>HIST[p].dates.forEach(d=>allDates.add(d)));
-  const sortedAll=[...allDates].sort();
-  // Follow an advancing latest day; do not override a historical observation.
-  selDate=nextObservationDate(selDate,previousLatest,sortedAll);
-  $('st').textContent='持仓历史 · 日期 '+sortedAll[0]+' ~ '+sortedAll[sortedAll.length-1]+' · 选中 '+selDate;
-  $('dMember').textContent=SNAP&&SNAP.futures?SNAP.futures.member:'中信期货(代客)';
-  $('dAsOf').textContent=selDate;
-  $('dRange').textContent=sortedAll[0]+' 至 '+sortedAll[sortedAll.length-1];
-  $('dateSel').disabled=false;render();
- }finally{
-  if(!window.futuresBusy){$('rb').disabled=false;$('rb').textContent='刷新';}
- }
-}
-
-function setProduct(p){selProduct=p;document.querySelectorAll('.chip[data-p]').forEach(c=>c.classList.toggle('on',c.dataset.p===p));render()}
-function setWindow(w){selWindow=w;document.querySelectorAll('.chip[data-w]').forEach(c=>c.classList.toggle('on',String(c.dataset.w)===String(w)));render()}
-function setMetric(m){selMetric=m;document.querySelectorAll('.chip[data-m]').forEach(c=>c.classList.toggle('on',c.dataset.m===m));render()}
-function setDate(d){if(d){selDate=d;render()}}
-
-function getProducts(){
- return Object.keys(HIST).filter(p=>PRODUCTS.includes(p)).sort((a,b)=>PRODUCTS.indexOf(a)-PRODUCTS.indexOf(b));
-}
-function getDates(){
- // Date selector is scoped to the selected product; retain incomplete published observations.
- const set=new Set();
- (selProduct==='ALL'?getProducts():[selProduct].filter(p=>HIST[p])).forEach(p=>HIST[p].dates.forEach(d=>{
-  const rec=HIST[p].records[d];
-  if(rec&&rec.source_status==='published') set.add(d);
- }));
- return [...set].sort();
-}
-function applyWindow(dates){
- if(selWindow==='ALL')return dates;
- return dates.slice(-selWindow);
-}
-function getRec(p,d){
- return (HIST[p]&&HIST[p].records&&HIST[p].records[d])||null;
-}
-function getVal(rec){
- if(!rec)return null;
- if(selMetric==='net')return uiNumber(rec.net_short);
- if(selMetric==='obsl')return uiNumber(rec.long_observed);
- if(selMetric==='obss')return uiNumber(rec.short_observed);
- return null;
-}
-
-function render(){
- const products=selProduct==='ALL'?getProducts():[selProduct];
- if(!products.length)return;
- const allDates=getDates();
- const anchor=selDate&&allDates.includes(selDate)?selDate:allDates[allDates.length-1];
- const dates=applyWindow(allDates.filter(d=>d<=anchor));
- // keep selDate even if outside window; if not set, default latest
- if(!selDate||!allDates.includes(selDate)) selDate=allDates[allDates.length-1];
- const selInWindow=dates.includes(selDate);
- if(!allDates.length){$('kpis').innerHTML='<div class="kpi">所选品种暂无已发布数据</div>';if(chartLine)chartLine.clear();if(chartBar)chartBar.clear();$('tb').innerHTML='<tr><td colspan="8">暂无数据</td></tr>';return}
- const sel=$('dateSel');
- sel.innerHTML=allDates.slice().reverse().map(d=>'<option value="'+d+'"'+(d===selDate?' selected':'')+'>'+d+'</option>').join('');
- sel.value=selDate;
- $('dAsOf').textContent=selDate;
- $('st').textContent=$('st').textContent.replace(/ · 选中 \d{4}-\d{2}-\d{2}$/, ' · 选中 '+selDate);
- renderKpis(products);
- renderLine(products,dates,selInWindow);
- renderBar(products);
- renderTable(products);document.querySelectorAll('.chip[data-p]').forEach(x=>x.classList.toggle('on',x.dataset.p===selProduct));document.querySelectorAll('.chip[data-w]').forEach(x=>x.classList.toggle('on',String(x.dataset.w)===String(selWindow)));document.querySelectorAll('.chip[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m===selMetric));syncPressed();const url=new URL(location.href);Object.entries({product:selProduct,window:selWindow,metric:selMetric,date:selDate}).forEach(([k,v])=>url.searchParams.set(k,v));history.replaceState(null,'',url);
- $('st').textContent='上榜持仓日期 '+allDates[0]+' ~ '+allDates[allDates.length-1]+' · 选中 '+selDate;
- $('lineSide').textContent=({net:'可观测净空（空 − 多）',obsl:'可观察多头',obss:'可观察空头'})[selMetric]+' · '+dates[0]+' 至 '+dates[dates.length-1];
-}
-
-function renderKpis(products){
- const items=products.map(p=>{
-  const rec=getRec(p,selDate);
-  const v=getVal(rec);
-  const ft=rec?'多头 '+fmt0(rec.long_observed)+' · 空头 '+fmt0(rec.short_observed):'该日无数据';
-  return {lb:p+' '+PRODUCT_NAME[p],v,ft};
- });
- $('kpis').innerHTML=items.map(it=>
-  '<div class="kpi"><div class="lb">'+it.lb+'</div><div class="vl">'+fmt0(it.v)+'<small>手</small></div><div class="ft">'+it.ft+'</div></div>'
- ).join('');
- $('kpiSide').textContent='选中 '+selDate+' · 指标 '+({net:'净空',obsl:'可观察多头',obss:'可观察空头'})[selMetric];
-}
-
-function renderLine(products,dates,selInWindow){
- if(!window.echarts){$('chLine').textContent='图表组件不可用，请查看上方数据和下方明细';return}
- if(!chartLine)chartLine=echarts.init($('chLine'));
- chartLine.off('click');
- chartLine.on('click',params=>{
-  if(params&&params.name){
-   const d=dates[params.dataIndex];
-   if(d){selDate=d;render();}
-  }
- });
- const markPts=products.map(p=>{
-  const v=getVal(getRec(p,selDate));
-  return {coord:[dates.indexOf(selDate),v],itemStyle:{color:CH[p]},symbol:'circle',symbolSize:7};
- }).filter(pt=>pt.coord[0]>=0&&pt.coord[1]!=null);
- chartLine.setOption({
-  backgroundColor:'transparent',animation:false,
-  legend:{type:'scroll',top:0,left:12,right:12,icon:'roundRect',itemWidth:10,itemHeight:6,textStyle:{fontSize:14,color:'#1f2733'},data:products},
-  grid:{top:48,left:12,right:20,bottom:40,containLabel:true},
-  xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true},axisLine:{lineStyle:{color:'#e1e4e9'}},axisTick:{show:false}},
-  yAxis:{type:'value',scale:true,name:'',nameTextStyle:{color:'#1f2733',fontSize:10},axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:'#f0f1f4'}}},
-  tooltip:{trigger:'axis',confine:true,backgroundColor:'#fff',borderColor:'#e6e8ec',borderWidth:1,padding:[6,10],textStyle:{color:'#1f2733',fontSize:12},extraCssText:'box-shadow:0 6px 18px rgba(31,39,51,.08);border-radius:6px;',axisPointer:{type:'line',lineStyle:{color:'#c3cad3',width:1}}},
-  series:products.map(p=>({
-   name:p,type:'line',showSymbol:dates.length===1,connectNulls:false,
-   lineStyle:{color:CH[p],width:1.6},itemStyle:{color:CH[p]},
-   data:dates.map(d=>getVal(getRec(p,d))),
-   markPoint:selInWindow&&getVal(getRec(p,selDate))!=null?{data:[{coord:[selDate,getVal(getRec(p,selDate))]}],silent:true,symbolSize:8,label:{show:false}}:null,triggerLineEvent:true,emphasis:{focus:'series'}
-  }))
- },true);
- const lineSide=$('lineSide');if(lineSide)lineSide.textContent={net:'净空',obsl:'可观察多头',obss:'可观察空头'}[selMetric]||'';
- $('lineFoot').textContent={
-  net:'可观测净空=空−多（仅上榜可观测；未上榜为 null 不补 0 不连线）。',
-  obsl:'可观察多头=当日前20上榜合约多头汇总（非全市场）。',
-  obss:'可观察空头=当日前20上榜合约空头汇总（非全市场）。'
- }[selMetric];
-}
-
-let chartBar=null;
-function renderBar(products){
- const el=$('chBar');if(!el)return;
- if(!window.echarts){el.textContent='图形暂不可用，精确值请查看明细';return}
- if(!chartBar)chartBar=echarts.init(el);
- chartBar.setOption({
-  backgroundColor:'transparent',animation:false,
-  legend:{type:'scroll',top:0,left:12,right:12,icon:'roundRect',itemWidth:10,itemHeight:6,textStyle:{fontSize:14,color:'#1f2733'},data:['多头','空头']},
-  grid:{top:48,left:12,right:20,bottom:28,containLabel:true},
-  xAxis:{type:'category',data:products,axisLabel:{fontSize:11,color:'#1f2733'},axisLine:{lineStyle:{color:'#e1e4e9'}},axisTick:{show:false}},
-  yAxis:{type:'value',scale:true,name:'',nameTextStyle:{color:'#1f2733',fontSize:10},axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:'#f0f1f4'}}},
-  tooltip:{trigger:'axis',confine:true,axisPointer:{type:'shadow'},backgroundColor:'#fff',borderColor:'#e6e8ec',padding:[6,10],textStyle:{color:'#1f2733',fontSize:12},extraCssText:'box-shadow:0 6px 18px rgba(31,39,51,.08);border-radius:6px;'},
-  series:[
-   {name:'多头',type:'bar',barMaxWidth:28,itemStyle:{color:'#3d6a9e'},data:products.map(p=>getRec(p,selDate)?getRec(p,selDate).long_observed:null)},
-   {name:'空头',type:'bar',barMaxWidth:28,itemStyle:{color:'#b0b6bf'},data:products.map(p=>getRec(p,selDate)?getRec(p,selDate).short_observed:null)}
-  ]
- },true);
-}
-
-function renderTable(products){
- const rows=[];
- products.forEach(p=>{
-  const rec=getRec(p,selDate);
-  if(!rec||!rec.contracts)return;
-  rec.contracts.forEach(c=>{
-   rows.push('<tr><td>'+p+'</td><td>'+uiEsc(c.contract)+'</td><td>'+fmt0(c.long)+'</td><td>'+fmt0(c.short)+'</td>'
-    +'<td>'+(c.long_change!=null?(c.long_change>=0?'+':'')+fmt0(c.long_change):'—')+'</td>'
-    +'<td>'+(c.short_change!=null?(c.short_change>=0?'+':'')+fmt0(c.short_change):'—')+'</td>'
-    +'<td>'+(c.long_rank||'—')+'</td><td>'+(c.short_rank||'—')+'</td></tr>');
-  });
- });
- $('tb').innerHTML=rows.length?rows.join(''):'<tr><td colspan="8" style="text-align:center;color:var(--faint)">该日无上榜合约明细（或 coverage 非 complete_observed）。</td></tr>';
- $('tblTitle').textContent='选中日 '+selDate+' 上榜合约明细';
-}
-
-addEventListener('resize',()=>{chartLine&&chartLine.resize();chartBar&&chartBar.resize()});
 /* ===== Futures automatic refresh: active view only, no reload ===== */
 (()=>{
  let activeView=window===window.top;
@@ -509,7 +265,7 @@ addEventListener('resize',()=>{chartLine&&chartLine.resize();chartBar&&chartBar.
  addEventListener('pageshow',()=>autoRefresh('pageshow'));
 })();
 /* ===== End futures automatic refresh ===== */
-window.refresh=async()=>{if(window.futuresBusy)return;window.futuresBusy=true;$('rb').disabled=true;try{await Promise.all([refreshHistory(),window.reloadIC?window.reloadIC():Promise.resolve()])}finally{window.futuresBusy=false;$('rb').disabled=false;$('rb').textContent='刷新'}};
+window.refresh=async()=>{if(window.futuresBusy)return;window.futuresBusy=true;$('rb').disabled=true;try{await (window.reloadIC?window.reloadIC():Promise.resolve())}finally{window.futuresBusy=false;$('rb').disabled=false;$('rb').textContent='刷新'}};
 </script><script>
 /* ===== Unified dashboard dialogs and route continuity ===== */
 window.uiPanel=(()=>{

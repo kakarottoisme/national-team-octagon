@@ -2,7 +2,8 @@
    embedded pages continue to use the original live JSON endpoints. */
 (() => {
   'use strict';
-  const names = ['index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html'];
+  const names = ['index.html','futures-preview.html','margin.html','risk-preview.html','market-cycle.html'];
+  function orderTabs(nav){names.forEach(name=>{const a=[...nav.querySelectorAll('a.view-tab')].find(a=>new URL(a.href,location.href).pathname.split('/').pop()===name);if(a)nav.append(a)});}
   const page = location.pathname.split('/').pop() || 'index.html';
   if (!names.includes(page)) return;
   const embedded = new URLSearchParams(location.search).get('view') === 'embedded';
@@ -39,8 +40,8 @@
     return {refresh:schedule,disconnect(){mo.disconnect();ro.disconnect()}};
   };
   const early={'index.html':['data/live.json','data/archive-index.json','preview-data/turnover-baseline.json'],
-    'margin.html':['data/margin_balance.json','data/etf_share_flows.json'],
-    'futures-preview.html':['data/ic_mo_strategy.json','preview-data/official/futures/IH.json','preview-data/official/futures/IF.json','preview-data/official/futures/IC.json','preview-data/official/futures/IM.json'],
+    'margin.html':['data/margin_balance.json','data/etf_share_flows.json','preview-data/official/futures/IH.json','preview-data/official/futures/IF.json','preview-data/official/futures/IC.json','preview-data/official/futures/IM.json'],
+    'futures-preview.html':['data/ic_mo_strategy.json'],
     'risk-preview.html':['preview-data/global.json'],'market-cycle.html':['data/market_cycle.json']};
   for(const url of early[page]||[])window.dashboardReadJSON(url).catch(()=>{});
   if (window === window.top || !embedded) return;
@@ -90,10 +91,11 @@
   });
   document.addEventListener('DOMContentLoaded',() => {
     document.querySelectorAll('.view-tabs').forEach(nav=>{
-      if(nav.querySelector('a[href="market-cycle.html"]'))return;
+      if([...nav.querySelectorAll('a.view-tab')].some(a=>new URL(a.href,location.href).pathname.split('/').pop()==='market-cycle.html'))return;
       const a=document.createElement('a');a.className='view-tab';a.href='market-cycle.html';
       a.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2.5 0 2.5-7 5.5-7s2.5 10 5.5 10 2.5-7 5-7"/><circle cx="7.5" cy="5" r="1.25" fill="currentColor" stroke="none"/><circle cx="13" cy="15" r="1.25" fill="currentColor" stroke="none"/></svg><span>市场顶底</span>';nav.append(a);
     });
+    document.querySelectorAll('.view-tabs').forEach(orderTabs);
     const head=document.querySelector('header.top .shell-head'),nav=document.querySelector('header.top .view-tabs'),controls=head?.querySelector('.ctl');
     if(head&&nav&&controls){head.insertBefore(nav,controls);document.querySelector('header.top .nav-row')?.remove();controls.querySelectorAll('button').forEach((button,i)=>{button.classList.add(i?'shell-refresh':'shell-guide');const label=i?'刷新':'口径说明';button.setAttribute('aria-label',label);button.title=label});}
     const brand=head?.querySelector('.brand');

@@ -1,11 +1,12 @@
 """Offline contract for the user-authorized Logo -> Tabs -> actions header."""
 from pathlib import Path
 import re
+import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ('index.html', 'margin.html', 'futures-preview.html', 'risk-preview.html', 'market-cycle.html')
-VERSION = 'brand-nav-state-20261203'
+PAGES = ('index.html', 'futures-preview.html', 'margin.html', 'risk-preview.html', 'market-cycle.html')
+VERSION = 'post-close-20261203'
 
 
 class TopNavigationTests(unittest.TestCase):
@@ -60,6 +61,24 @@ class TopNavigationTests(unittest.TestCase):
         doc = (ROOT / 'docs/DESIGN.md').read_text()
         self.assertIn('桌面82×44px、窄屏44×44px', doc)
         self.assertNotIn('仍82/98px固定宽', doc)
+
+    def test_futures_second_preserves_existing_links_and_selection(self):
+        script = (ROOT / 'dashboard-tabs.js').read_text()
+        code = script[script.index('const names ='):script.index('const page =')]
+        checks = """
+const assert=require('assert'),location={href:'https://example.test/dashboard.html'};
+const links=['index.html','margin.html','futures-preview.html','risk-preview.html','market-cycle.html'].map(name=>({href:name+'?v=release',selected:name==='margin.html'}));
+const original=[...links],nav={querySelectorAll(){return links},append(a){links.splice(links.indexOf(a),1);links.push(a)}};
+""" + code + """
+orderTabs(nav);orderTabs(nav);
+assert.deepEqual(links.map(a=>a.href.split('?')[0]),names);
+assert.equal(links[2],original[1]);assert(links[2].selected);assert.equal(links.length,5);
+"""
+        result = subprocess.run(['node','-'], input=checks, text=True, capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        entry = (ROOT/'dashboard.html').read_text()
+        self.assertIn("const names=['index.html','futures-preview.html','margin.html','risk-preview.html','market-cycle.html']",entry)
+        self.assertIn('盘面观察 → 期指持仓 → 盘后速览 → 全球风险 → 市场顶底',(ROOT/'docs/DESIGN.md').read_text())
 
     def test_user_authorization_documented(self):
         doc = (ROOT / 'docs/DESIGN.md').read_text()
