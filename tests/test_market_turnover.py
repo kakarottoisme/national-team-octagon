@@ -109,7 +109,7 @@ assert.equal(marketSelection(view).day,'2026-11-25');assert.equal(option.series[
   self.assertIn("else loadMarket().then(()=>drawMarket(view))",s)
   self.assertIn('<h3 id="marketIntradayTitle">今昨累计成交额对比</h3>',s)
   self.assertNotIn('同时刻对比',s[s.index('<section class="c" aria-labelledby="marketIntradayTitle"'):s.index('id="marketIntradayChart"')])
-  self.assertIn("'index.html':'national-eight-meta-20261204'",(ROOT/'dashboard.html').read_text())
+  self.assertIn("'index.html':'market-card-height-20261204'",(ROOT/'dashboard.html').read_text())
 
  def test_daily_average_uses_exactly_the_displayed_closed_bars(self):
   source=(ROOT/'index.html').read_text()
@@ -141,8 +141,8 @@ drawMarket();assert.equal(option.series[0].data.length,29);assert.equal(option.s
   self.assertNotIn('<p',head)
   self.assertNotIn('每日一根柱',head)
   self.assertIn('id="marketPriorMissing" hidden',source)
-  self.assertIn('.market-ch{height:320px;',source)
-  self.assertIn('.market-ch{height:280px}',source)
+  self.assertIn('.market-ch{height:283px;min-width:0;margin:0 4px 8px}',source)
+  self.assertIn('@media(max-width:699px){.ui-page[data-ui-view="funds"] .market-ch{height:247px}}',source)
   self.assertIn('gap:16px;align-items:start',source)
 
 if __name__=='__main__':unittest.main()
