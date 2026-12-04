@@ -50,7 +50,7 @@ seedFundsSkeleton(new Date(2027,1,2));assert.equal((els.calendarDays.innerHTML.m
   self.assertIn('.calendar-card{padding:8px 12px;gap:4px}',s)
   self.assertIn('.loading-day{height:30px;min-height:30px}',s)
   self.assertIn('.ui-page .c.sum .ch{height:360px}',s)
-  self.assertIn('name:"MACD"',s)
+  self.assertNotIn('name:"MACD"',s)
   self.assertIn('showMinLabel:true,showMaxLabel:true',s)
   self.assertIn('const tooltip=compactHover(charts[i]',s)
 if __name__=='__main__':unittest.main()

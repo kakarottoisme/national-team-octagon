@@ -42,6 +42,8 @@ const charts=Array(8);charts[7]={setOption:o=>{calls++;option=o},off:()=>{},on:(
 '''+code+r'''
 let original=JSON.stringify(H);drawSum();assert.equal(option.xAxis[1].data.length,30);
 assert.deepEqual(option.xAxis[1].data,[...ARCHIVED].sort().slice(-30));assert.equal(option.series[0].data[0],16);
+assert.equal(option.legend,undefined);assert.equal(option.grid[0].top,8);
+assert.equal(option.series[0].stack,'r');assert.equal(option.series[1].name,'上证指数');
 assert(!option.xAxis[1].data.includes('2026-12-03'));drawSum();assert.equal(calls,1);
 click({dataIndex:0});assert.equal(selected,option.xAxis[1].data[0]);assert.equal(JSON.stringify(H),original);console.log('ok');
 '''
@@ -62,9 +64,31 @@ const empty=head('沪深300',null,null,null,null,null);assert(empty.includes('�
   self.assertIn('new ResizeObserver(syncEtfCardHeight).observe',s)
   self.assertNotIn('min-height:122px',s);self.assertNotIn('min-height:144px',s)
   self.assertEqual(s.count("alignMinLabel:'left',alignMaxLabel:'right'"),2)
-  self.assertIn("top:'61%',bottom:32",s)
+  self.assertIn("top:'54%',bottom:32",s)
   code='function syncEtfCardHeight('+s.split('function syncEtfCardHeight(',1)[1].split('new ResizeObserver',1)[0]
   js=r'''const assert=require('assert');let height=318,value='',writes=0;const g={querySelector:()=>({getBoundingClientRect:()=>({height})}),style:{getPropertyValue:()=>value,setProperty:(_,v)=>{value=v;writes++}}};'''+code+r'''syncEtfCardHeight();assert.equal(value,'318px');syncEtfCardHeight();assert.equal(writes,1);height=296;syncEtfCardHeight();assert.equal(value,'296px');'''
+  r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
+ def test_etf_chart_has_only_price_and_amount_with_time_axis(self):
+  s=(ROOT/'index.html').read_text()
+  code=s[s.index('function drawEtf('):s.index('function noMin(')]
+  js=r'''const assert=require('assert');let option,view='live';
+const E=[['沪深300','code']],V={barHi:'blue',barLo:'grey'},elements={};
+const document={getElementById:id=>elements[id]||(elements[id]={style:{}})};
+const uiNumber=v=>v==null?null:+v,etfPercentSeries=()=>[0,1,2],etfPctAxis=()=>({min:-1,max:3}),adaptiveValueAxis=()=>({max:3});
+const coverageRatio=()=>({}),sameTime=()=>null,historicalSameTime=()=>null,head=()=>'',indexPointField=()=>({}),pointNumber=String;
+const compactHover=(chart,times,fields)=>({times,fields}),charts=[{setOption:o=>option=o}];
+'''+code+r'''
+for(const interval_minutes of [1,5]){
+ view=interval_minutes===1?'live':'history';
+ drawEtf(0,{t:['0930','0931','0932'],p:[1,1.01,1.02],a:[.5,1,2],interval_minutes},2);
+ assert.equal(option.grid.length,2);assert.equal(option.yAxis.length,2);
+ assert.deepEqual(option.xAxis.map(x=>x.axisLabel.show),[false,true]);
+ assert.deepEqual(option.series.map(s=>s.name),['涨跌幅%','成交额(亿)']);
+ assert.deepEqual(option.series[1].data.map(x=>x.value),[.5,1,2]);
+ assert.deepEqual(option.series[1].data.map(x=>x.itemStyle.color),interval_minutes===1?['grey','grey','blue']:['grey','grey','grey']);
+ assert.deepEqual(option.tooltip.times,['09:30','09:31','09:32']);
+}
+'''
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_turnover_legend_and_symbols_match_line_colors(self):
   s=(ROOT/'index.html').read_text();code='function drawMarket('+s.split('function drawMarket(',1)[1].split('let refreshQueued=',1)[0]

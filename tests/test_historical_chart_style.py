@@ -44,7 +44,7 @@ for(const file of fs.readdirSync('data/minutes').filter(f=>f.endsWith('.json')))
   assert.deepEqual(rendered.series[0].data,etfPercentSeries(original));
   assert.deepEqual(rendered.series[1].data.map(x=>x.value),original.a);
   assert.equal(rendered.xAxis[0].data.length,original.t.length);
-  assert.equal(rendered.series.length,5);assert.equal(rendered.tooltip.fields[1].name,'主ETF价格');
+  assert.equal(rendered.series.length,2);assert.equal(rendered.tooltip.fields[1].name,'主ETF价格');
   assert(title.includes('class="nm"'));assert(title.includes('class="pc"'));assert(title.includes('class="es"'));assert(title.includes('class="m1"'));
   assert(title.includes('同时点'));assert(!title.includes('只合计'));assert(!title.includes('class="cd"'));
   const tm=historicalSameTime(code,m),rows=HIST_TURNOVER.codes[code].days;
