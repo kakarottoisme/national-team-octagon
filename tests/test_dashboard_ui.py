@@ -295,7 +295,9 @@ assert.equal(nextObservationDate(null,null,[]),null);
 
     def test_dashboard_preserves_explicit_release_version(self):
         source = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
-        self.assertIn("'futures-preview.html':'tonal-actions-20261203'", source)
+        self.assertIn("'futures-preview.html':'futures-a-grid-density-20261204'", source)
+        futures = (ROOT / 'futures-preview.html').read_text(encoding='utf-8')
+        self.assertIn('.ui-page[data-ui-view="futures"] .icmo-legs table.lv td{padding:0;line-height:var(--type-sec-meta-lh);white-space:normal}', futures)
         self.assertIn("url.searchParams.set('v',requestedVersion===version?version:pageRevisions[name]||version)", source)
         code = source.split('const requestedVersion=',1)[1].split('function mount(',1)[0]
         for search, expected in [('?v=ic20-release','ic20-release'),('','tooltip-side-20261123'),('?v=bad%2Fpath','tooltip-side-20261123')]:
