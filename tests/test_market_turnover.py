@@ -109,7 +109,27 @@ assert.equal(marketSelection(view).day,'2026-11-25');assert.equal(option.series[
   self.assertIn("else loadMarket().then(()=>drawMarket(view))",s)
   self.assertIn('<h3 id="marketIntradayTitle">今昨累计成交额对比</h3>',s)
   self.assertNotIn('同时刻对比',s[s.index('<section class="c" aria-labelledby="marketIntradayTitle"'):s.index('id="marketIntradayChart"')])
-  self.assertIn("'index.html':'market-cards-aligned-20261204'",(ROOT/'dashboard.html').read_text())
+  self.assertIn("'index.html':'market-daily-average-20261204'",(ROOT/'dashboard.html').read_text())
+
+ def test_daily_average_uses_exactly_the_displayed_closed_bars(self):
+  source=(ROOT/'index.html').read_text()
+  code=source[source.index('function marketSelection('):source.index('let refreshQueued=')]
+  js=r'''const assert=require('assert');let view='live',marketRenderKey=null,marketLoadFailed=false,option;
+const uiNumber=v=>v==null?null:+v,pointNumber=String,compactHover=()=>({}),V={base:'#ddd',grid:'#eee'};
+const elements={},document={getElementById:id=>elements[id]||(elements[id]={})};
+const marketCharts=[null,{setOption:o=>option=o}];
+const days=Array.from({length:31},(_,i)=>'2026-01-'+String(i+1).padStart(2,'0'));
+const MARKET={latest:'2026-02-02',minutes:{'2026-02-02':{amount_yi:9999}},daily:Object.fromEntries(days.map((d,i)=>[d,{amount_yi:i}]))};
+'''+code+r'''
+drawMarket();const bar=option.series[0];
+assert.deepEqual(bar.data,Array.from({length:30},(_,i)=>i+1));
+assert.equal(bar.markLine.data[0].yAxis,15.5);assert.equal(bar.markLine.lineStyle.type,'dashed');
+assert.equal(bar.markLine.label.formatter,'30日均额 15.50 亿');
+MARKET.daily[days[12]].amount_yi=null;drawMarket();assert.equal(option.series[0].markLine,undefined);
+MARKET.daily[days[12]].amount_yi=12;delete MARKET.daily[days[0]];delete MARKET.daily[days[1]];
+drawMarket();assert.equal(option.series[0].data.length,29);assert.equal(option.series[0].markLine,undefined);
+'''
+  r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
 
  def test_market_cards_share_single_heading_without_blank_alignment_row(self):
   source=(ROOT/'index.html').read_text()
