@@ -252203,6 +252203,74 @@
     "stat_date": "2026-12-03",
     "tot_vol_wan": "5265762.81"
    }
+  },
+  "2026-12-04": {
+   "510050": {
+    "sec_name": "上证50ETF",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "2488926.68"
+   },
+   "510180": {
+    "sec_name": "上证180ETF",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "445755.77"
+   },
+   "510300": {
+    "sec_name": "沪深300ETF华泰柏瑞",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "5793438.77"
+   },
+   "510310": {
+    "sec_name": "沪深300ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "3367864.4"
+   },
+   "510330": {
+    "sec_name": "沪深300ETF华夏",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "2344344.98"
+   },
+   "510500": {
+    "sec_name": "中证500ETF南方",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "1455576.86"
+   },
+   "512100": {
+    "sec_name": "中证1000ETF南方",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "3311921.76"
+   },
+   "512500": {
+    "sec_name": "中证500ETF华夏",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "203280.88"
+   },
+   "560010": {
+    "sec_name": "中证1000ETF广发",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "286662.17"
+   },
+   "588000": {
+    "sec_name": "科创50ETF",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "10418366.82"
+   },
+   "588080": {
+    "sec_name": "科创板50ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-04",
+    "tot_vol_wan": "5737362.81"
+   }
   }
  },
  "quotes": {
@@ -510672,5 +510740,5 @@
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-04T02:09:02+08:00"
+ "updated_at": "2026-12-05T00:48:26+08:00"
 }
