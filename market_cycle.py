@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 from backend_io import write_json_atomic
 from market_factors import VERSION, FACTOR_DEFS, score_day, compact, evaluate
 from market_cycle_observation import from_market as observe_cn
+from market_phase import from_packet as phase_cn
 
 ROOT = Path(__file__).resolve().parent
 TZ = ZoneInfo('Asia/Shanghai')
@@ -183,6 +184,12 @@ def collect(output, now=None):
                 old_watch=prior.get('markets',{}).get('cn',{}).get('index_observation')
                 if old_watch:
                     cn['index_observation']=dict(old_watch, stale=True)
+            try:
+                cn['phase_match']=phase_cn(cn,ROOT)
+            except (ValueError, KeyError, TypeError, IndexError, OSError) as e:
+                errors['cn_phase_match']=str(e)[:140]
+                previous_phase=prior.get('markets',{}).get('cn',{}).get('phase_match')
+                if previous_phase:cn['phase_match']=dict(previous_phase,stale=True)
     observations={k:list(prior.get('observations',{}).get(k,[])) for k in MARKETS}
     for k,m in markets.items():
         if m['status']=='ok' and not any(r['date']==m['as_of'] and r.get('rule_version')==VERSION for r in observations[k]):
