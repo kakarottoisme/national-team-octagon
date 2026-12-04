@@ -1,47 +1,26 @@
-# 国家队·分时八宫格
+# 捞金自由看板
 
-接手先读 [AGENTS.md](AGENTS.md)。视觉规范在 [docs/DESIGN.md](docs/DESIGN.md)，豆包定时任务在 [AUTOMATION.md](AUTOMATION.md)。
+[打开正式看板](https://kakarottoisme.github.io/national-team-octagon/dashboard.html)
 
+这是一个基于公开行情的投资观察看板。Python 采集或计算后把数据写成 JSON，由 GitHub Pages 展示；站点不连接券商，也不执行下单。
 
-七只宽基 ETF 分时 + 分钟成交额>1亿合计估算。「今日实时」可按日期切换存档，页面大约每 60 秒重读 `data/live.json`。成交额阈值代理，非官方国家队认定。数据：腾讯行情。
+| 页面 | 看什么 |
+|---|---|
+| 盘面观察 | 宽基 ETF 与沪深京全A的盘中成交、历史分时和同刻对照 |
+| 期指持仓 | IC＋MO 的收盘与预判建议、模拟执行仓位和变仓记录 |
+| 盘后速览 | ETF 份额申赎、两融余额和中信期货代客上榜持仓 |
+| 全球风险 | 全球利率、融资指标及相应来源状态 |
+| 市场顶底 | A股六指数当前形态及同条件历史回放；美股单独评分 |
 
-## 维护与 AI 交接
+## 文档导航
 
-- [AGENTS.md](AGENTS.md)：后续 AI 的改造边界、检查顺序与交付规则
-- [BACKEND.md](BACKEND.md)：脚本地图、页面→JSON→生产者、运行入口、数据口径及失败语义
-- 离线回归：仓库根目录运行 `python3 check_backend.py`，禁止联网，检查前端和生产数据没有被测试改写
-- 后台是 Python/Shell 采集到 JSON 的管线，不是独立 HTTP 服务；不需要重新搭服务器或改页面框架
+| 要查什么 | 去哪里 |
+|---|---|
+| 改页面、样式或文案 | [产品设计规范](docs/DESIGN.md) |
+| 接手维护、检查和发布 | [仓库维护规范](AGENTS.md) |
+| 查数据文件、采集脚本及故障 | [后台维护手册](BACKEND.md) |
+| 查任务时刻、重试与通知 | [自动化运行手册](AUTOMATION.md) |
+| 查期指与期权组合逻辑 | [IC＋MO 业务规则](docs/IC_MO_SIGNAL.md) |
+| 查顶底因子、回测样本与命中口径 | [市场顶底业务规则](docs/MARKET_FACTORS.md) |
 
-
-## 实时数据在云端
-页面由 GitHub Pages 从 `main` 提供，手机打开不依赖笔记本。盘中 `data/live.json` 由 Actions 工作流 **Refresh live.json**（`.github/workflows/live.yml`）更新：
-
-- 北京时间周一至周五 09:00–15:55 每 5 分钟触发一次（GitHub cron 用 UTC：`*/5 1-7 * * 1-5`）。
-- 只有 09:15–11:35 和 12:55–15:05 会真正拉取；周末、午休和时段外直接退出，不提交。没有内置休市日历，法定假日若落在这两个钟点里仍会跑，行情没变就不提交。
-- 行情内容有变化才提交并推到 `main`（只改了更新时间不会提交）。GitHub 定时最快大约 5 分钟，忙时还会再晚几分钟。页面仍用 `live.json?t=时间戳` 避开浏览器缓存；Pages 的 CDN 有时还会再留几分钟（文档上限大约 10 分钟）。
-- 笔记本休眠不再挡住观众。`live_daemon.sh` 只是机器醒着时可选的更密补充（大约每分钟）；云端以 Actions 为准。
-
-需要允许 Actions 写入：Settings → Actions → General → Workflow permissions 选 **Read and write permissions**。若 `main` 禁止直接推送，还要放行 `github-actions[bot]`，否则 Pages 不会更新。定时任务只认 `main` 上的工作流，合并后才开始跑。仓库连续 60 天没有任何提交时，GitHub 会停用定时任务；交易日有推送则碰不到。
-
-## 数据结构
-- `data/history.json`：日期 → 七只 ETF 估算、`合计`、`上证收盘`、`上证涨跌幅`(%)
-- `data/minutes/YYYY-MM-DD.json`：`{date, etfs:{code:{t,p,a}}}`，a 为每分钟成交额（亿元）
-
-## 追加一天
-收盘后（15:05 以后，北京时间）在仓库根目录运行 `python3 archive.py`，然后 commit 并 push `data/`。腾讯分时接口只返回当天数据，错过的日子无法补录。
-
-## 申赎两融（margin.html）
-`data/margin_balance.json`：两融余额（沪+深，亿元，2010-03-31 起）与创业板指 399006、科创50 000688、中证500 000905、中证1000 000852、沪深300 000300、上证50 000016 日收盘（全量历史）。
-收盘后（建议 17:00 以后/次日，交易所两融披露滞后约 1 交易日）运行 `python3 margin.py`（需 akshare，可用 /workspace/.venv-nt），然后 commit 并 push `data/margin_balance.json`。脚本每次全量重拉，漏跑无影响。
-
-## 申赎两融中的份额与申赎（margin.html）
-申赎两融按「ETF 份额与申赎 → 两融余额与指数走势」组织，主导航保持四个 Tab。申赎概览和合计/单只图共用自己的观察区间，两融保持独立日期和区间；ETF 明细与国家队持仓表已移除，持仓核验数据仅保留在仓库。旧 `etf-flows.html` 跳转到申赎两融申赎段。
-`data/etf_share_flows.json` 是 17 只宽基的申赎估算，不是国家队专属，也不是分钟成交额代理，两个口径不能相加。沪市按上交所 STAT_DATE、深市按深交所 fund_jjgm 的 size_date 同日对齐；失败降级的无日期快照不参与计算。晚间仍由 **Refresh ETF share flows** 更新。
-
-## IC 策略 · 收盘信号（futures-preview.html 顶部）
-`data/ic_strategy.json`：中证500收盘算出的 IC 只做多目标手数、A/B/C 底仓、D 腿（盈利覆盖加仓）和建议手数、建议合约、下一交易日触发价，以及可回看的历史。页面上的「最终规则」是计算口径。实际持仓写在 `data/holdings.json`，页面「当前持仓」只读这份配置。保证金按交易所 12% 估算。
-
-- 指数：新浪 `sh000905` 日收盘。期货：新浪 IC 日线收盘（字段 `c`），与中金所日行情「今收盘」核对，不用结算价。只使用标准库。
-- 本地收盘后可运行 `python3 ic_strategy.py`。单元测试：`python3 -m unittest tests/test_ic_strategy.py`。
-- 云端由 **Refresh IC close signal**（`.github/workflows/ic-strategy.yml`）在北京时间周一至周五 17:40 计算，20:10 再补一次（GitHub cron 为 UTC：`40 9 * * 1-5` 与 `10 12 * * 1-5`）。休市或行情没变就不提交。只改 `data/ic_strategy.json`。
-- 和实时页一样，需要 Settings → Actions → General → Workflow permissions 选 **Read and write permissions**。若 `main` 禁止直接推送，还要放行 `github-actions[bot]`。工作流合并到 `main` 之后，定时任务才会开始跑。
+本地只读查看：在仓库根目录运行 `python3 -m http.server 8765`，打开 `http://127.0.0.1:8765/dashboard.html`。这不会刷新行情或发布数据。采集、回补与正式发布不从 README 手工启动；先核对维护手册中的写入范围与门禁。

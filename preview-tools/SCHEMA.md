@@ -1,7 +1,9 @@
-# preview-data 国内官方预览 schema（v1.0.0）
+# 历史参考：国内官方预览 schema v1.0.0
 
-> 隔离目录：`preview-tools/`（采集器+测试）、`preview-data/official/`（国内官方）、`preview-data/status.json`。
-> 不触碰 `data/`、正式 `*.py`、既有 `live.yml`/`live_daemon.sh`、正式 html。
+> 本页保存早期预览结构，仅供识别旧快照。下文的字段、目录约束、数据来源和运行命令均是当时的约定，不定义现行页面、采集权限或调度，不用于指导正式数据更新。
+> 查现行消费者和生成入口，见 [后台维护手册](../BACKEND.md)；查正式任务，见 [自动化运行手册](../AUTOMATION.md)。当前盘后速览的 ETF 申赎与期指会员持仓分别读取独立数据，不能用此旧 schema 判断深市是否有带日期份额、是否估算金额，或把会员数据视作未被正式页面消费。
+
+当时的隔离目录为 `preview-tools/`、`preview-data/official/` 和 `preview-data/status.json`。
 
 ## 文件
 | 文件 | 内容 |
