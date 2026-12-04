@@ -54,12 +54,11 @@ function icCard(r,phase){
  const aTable=`<table class="lv"><tbody>${grid.map((x,i)=>`<tr${i===g&&known(r.a)&&r.a===x.lots?' class="on"':''}><td><span>${x.label}</span></td><td><span>${x.lots} 手</span></td></tr>`).join('')}</tbody></table>`;
  const aNow=validSpot&&known(r.a)?`中证500 ${n(p.index500,3)} → ${r.a} 手`:missing('中证500或A手数');
  const inTrend=validSpot&&validMA,below=inTrend&&p.index500<p.ma250*.99;
- const bNow=inTrend&&known(r.b)?`${p.index500>p.ma250*1.01?'高于上轨':below?'低于下轨':'两轨之间，沿用'} → ${r.b} 手`:missing('中证500、MA250或B手数');
- const bDetail=validMA?`MA250 ${n(p.ma250,2)}<br>上轨 ${n(p.ma250*1.01,2)} · 下轨 ${n(p.ma250*.99,2)}`:'';
- const bNext=tb&&known(r.b)?`下次收盘指数 ${r.b?'<':'>'} ${n(r.b?tb.lower:tb.upper,2)} → ${r.b?0:2} 手`:missing('趋势触发价或B手数');
+ const bNow=validMA?`MA250 ${n(p.ma250,2)} · 上轨 ${n(p.ma250*1.01,2)} · 下轨 ${n(p.ma250*.99,2)}`:missing('MA250');
+ const bDetail=validMA&&(!validSpot||!known(r.b))?missing('中证500或B手数'):'';
  const cKnown=known(r.c)&&known(ci.rate)&&ci.date&&ci.code,cInitial=r.c===0&&Object.keys(ci).length===0;
- const cNow=cKnown?`判定贴水 ${pct(ci.rate)} → ${legAmount(r.c)} 手`:cInitial?'尚无换月判定，初始状态 → 0 手':missing('换月贴水判定');
- const cDetail=cKnown?`${r.c<0?'底仓扣除项 · ':''}判定日期 ${esc(ci.date)} · ${esc(ci.code)}`:'';
+ const cNow=cKnown?`${esc(ci.date)}判定${esc(ci.code)}贴水 ${pct(ci.rate)} → ${legAmount(r.c)} 手`:cInitial?'尚无换月判定，初始状态 → 0 手':missing('换月贴水判定');
+ const cDetail=cKnown&&r.c<0?'底仓扣除项':'';
  const base=known(r.a)&&known(r.b)&&known(r.c)?Math.max(0,Math.min(10,r.a+r.b+r.c)):null,limit=base==null?null:Math.min(4,10-base);
  let dReason=!inTrend?'':base===0?'底仓为0':below?'低于下轨':r.d>0?'盈利达标':'盈利未达下一档';
  const dNow=inTrend&&base!=null&&known(r.d)&&known(r.d_pnl)?`${dReason} → ${r.d} 手`:missing('D判定所需数据');
@@ -74,19 +73,19 @@ function icCard(r,phase){
  const aHit=validSpot&&known(r.a)&&r.a===grid[g].lots,bHit=inTrend&&known(r.b),dHit=inTrend&&base!=null&&known(r.d)&&known(r.d_pnl);
  const bRule=bHit?(p.index500>p.ma250*1.01?0:below?1:2):-1,cRule=cKnown?(ci.rate>=.1?0:ci.rate<.03?1:2):-1;
  const cHit=cKnown&&r.c===[2,-2,0][cRule],dReset=dHit&&(base===0||below)&&r.d===0,dGain=dHit&&!below&&base>0&&r.d>0;
- const bRules=[rule('指数 &gt; 上轨 → 2 手',bRule===0),rule('指数 &lt; 下轨 → 0 手',bRule===1),rule('两轨之间（含边界）沿用',bRule===2),'上轨 / 下轨 = MA250 × 1.01 / 0.99'].join('<br>');
- const cRules='到期换月时，按新近月年化贴水判定<br>'+[rule('≥10% → 2 手（计入底仓）',cHit&&cRule===0),rule('&lt;3% → 2 手（扣除底仓）',cHit&&cRule===1),rule('其余 → 0 手',cHit&&cRule===2)].join('；')+'<br>保持至下次到期换月';
+ const bRules=[rule('指数 &gt; 上轨（MA250 × 1.01） → 2 手',bRule===0),rule('指数 &lt; 下轨（MA250 × 0.99） → 0 手',bRule===1)].join('<br>');
+ const cRules='仅在到期换月时，按新近月年化贴水判定<br>'+[rule('≥10% → 2 手（计入底仓）',cHit&&cRule===0),rule('&lt;3% → 2 手（扣除底仓）',cHit&&cRule===1),rule('其余 → 0 手',cHit&&cRule===2)].join('；');
  const dRules=rule('重置后累计期货净盈利的50%覆盖一手12%估算保证金 → 每档 1 手，最多4手',dGain)+'<br>'+rule('底仓为0或指数跌破下轨 → 0 手',dReset);
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div></header><div class="leg-row icmo-legs">
  ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow,'',aHit)+b('变化条件','',nextA(r)))}
- ${leg('B 趋势',legAmount(r.b),b('规则','',bRules)+b('当前判定',bNow,bDetail,bHit)+b('变化条件','',bNext))}
+ ${leg('B 趋势',legAmount(r.b),b('规则','',bRules)+b('当前判定',bNow,bDetail,bHit))}
  ${leg('C 换月贴水',legAmount(r.c),b('规则','',cRules)+b('当前判定',cNow,cDetail,cHit)+b('变化条件','',nextC(p)))}
  ${leg('D 盈利再投',legAmount(r.d),b('规则','',dRules)+b('当前判定',dNow,dDetail,dHit)+b('变化条件','',dNext))}</div></section>`;
 }
 function nextC(p){
  const f=Object.keys(p.futures||{}).sort(),near=p.futures?.[f[0]],nxt=f[1];
  if(!near?.expiry||!nxt)return missing('到期日或新近月合约');
- return `${esc(near.expiry)} 到期换月 → 按新近月贴水重判<br>新近月 ${esc(nxt)}`;
+ return `${esc(near.expiry)} 到期换月 → 按新近月${esc(nxt)}的贴水重判`;
 }
 function basis(p,code){const q=p.futures?.[code];return q&&q.days>0&&q.close>0?(p.index500-q.close)/p.index500*365/q.days:null;}
 function freshPut(p){

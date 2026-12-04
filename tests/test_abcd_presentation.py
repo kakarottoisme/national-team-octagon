@@ -18,26 +18,28 @@ const hits=r=>articles(r).map(x=>(x.match(/class="rule-hit"/g)||[]).length);
 const judgments=r=>mainArticles(r).map(x=>/class="v judgment-hit"/.test(x));
 let rows=parts(base);assert.equal(rows.length,4);
 assert.deepEqual(hits(base),[0,1,1,1]);assert.deepEqual(judgments(base),[true,true,true,true]);
-assert.ok(articles(base)[0].includes('class="on"'));assert.ok(articles(base)[1].includes('<span class="rule-hit">指数 &lt; 下轨 → 0 手</span>'));
+assert.ok(articles(base)[0].includes('class="on"'));assert.ok(articles(base)[1].includes('<span class="rule-hit">指数 &lt; 下轨（MA250 × 0.99） → 0 手</span>'));
 assert.ok(articles(base)[2].includes('<span class="rule-hit">≥10% → 2 手（计入底仓）</span>'));
 assert.ok(articles(base)[3].includes('<span class="rule-hit">底仓为0或指数跌破下轨 → 0 手</span>'));
-for(const [spot,b,phrase] of [[8000,2,'指数 &gt; 上轨 → 2 手'],[7772.78,0,'两轨之间（含边界）沿用'],[7772.78,2,'两轨之间（含边界）沿用']]){let x=structuredClone(base);x.snapshot.index500=spot;x.b=b;assert.ok(articles(x)[1].includes('<span class="rule-hit">'+phrase+'</span>'));assert.equal(hits(x)[1],1);}
+let above=structuredClone(base);above.snapshot.index500=8000;above.b=2;assert.ok(articles(above)[1].includes('<span class="rule-hit">指数 &gt; 上轨（MA250 × 1.01） → 2 手</span>'));assert.equal(hits(above)[1],1);
+for(const [spot,b] of [[7772.78,0],[7772.78,2],[base.snapshot.ma250*1.01,0],[base.snapshot.ma250*.99,2]]){let x=structuredClone(base);x.snapshot.index500=spot;x.b=b;assert.equal(hits(x)[1],0);assert.ok(judgments(x)[1]);assert.ok(parts(x)[1].includes('B 趋势 '+b+' 手'));}
 for(const [c,rate,phrase] of [[2,.1,'≥10% → 2 手（计入底仓）'],[-2,.029,'&lt;3% → 2 手（扣除底仓）'],[0,.03,'其余 → 0 手']]){let x=structuredClone(base);x.c=c;x.cinfo.rate=rate;assert.ok(articles(x)[2].includes('<span class="rule-hit">'+phrase+'</span>'));assert.equal(hits(x)[2],1);}
 let noData=structuredClone(base);noData.snapshot.index500=null;noData.snapshot.ma250=null;noData.a=null;noData.b=null;noData.c=null;noData.d=null;noData.d_pnl=null;noData.cinfo={};assert.deepEqual(hits(noData),[0,0,0,0]);assert.deepEqual(judgments(noData),[false,false,false,false]);
 let initC=structuredClone(base);initC.c=0;initC.cinfo={};assert.equal(hits(initC)[2],0);assert.equal(judgments(initC)[2],false);
 let conflict=structuredClone(base);conflict.c=-2;assert.equal(hits(conflict)[2],0);
 let gain=structuredClone(base);gain.snapshot.index500=8000;gain.d=2;gain.d_pnl=1000000;assert.equal(hits(gain)[3],1);assert.ok(articles(gain)[3].includes('<span class="rule-hit">重置后累计期货净盈利'));
 const css=(html.match(/<style>[\s\S]*?<\/style>/g)||[]).join('');assert.ok(css.includes('--icmo-match-color:#3f6baf'));assert.ok(css.includes('.rule-hit'));assert.ok(css.includes('.judgment-hit'));
-for(const row of rows){assert.ok(row.includes('规则'));assert.ok(row.includes('当前判定'));assert.ok(row.includes('变化条件'));assert.ok(!row.includes('现状'));assert.ok(!row.includes('下次变化'));}
+for(const [i,row] of rows.entries()){assert.ok(row.includes('规则'));assert.ok(row.includes('当前判定'));assert.equal(row.includes('变化条件'),i!==1);assert.ok(!row.includes('现状'));assert.ok(!row.includes('下次变化'));}
 assert.ok(rows[0].includes('中证500 6,496.361 → 2 手'));assert.ok(rows[0].includes('指数 ≤ 6,000 → 4 手'));assert.ok(!rows[0].includes('/ IC'));assert.ok(!rows[0].includes('A4'));
-assert.ok(rows[1].includes('低于下轨 → 0 手'));assert.ok(rows[1].includes('指数 >'));assert.ok(!rows[1].includes('B2'));
-assert.ok(rows[2].includes('判定贴水 22.6% → 2 手'));assert.ok(rows[2].includes('判定日期 2026-11-20'));assert.ok(rows[2].includes('到期换月'));assert.ok(!rows[2].includes('加2'));
+assert.ok(rows[1].includes('MA250 7,772.78 · 上轨 7,850.51 · 下轨 7,695.05'));assert.ok(!rows[1].includes('低于下轨'));assert.ok(!rows[1].includes('两轨之间'));assert.ok(!rows[1].includes('B2'));
+assert.ok(rows[2].includes('仅在到期换月时，按新近月年化贴水判定'));assert.ok(rows[2].includes('2026-11-20判定IC2612贴水 22.6% → 2 手'));assert.ok(rows[2].includes('2026-12-18 到期换月 → 按新近月IC2701的贴水重判'));assert.ok(!rows[2].includes('保持至下次'));assert.ok(!rows[2].includes('加2'));
 assert.ok(rows[3].includes('低于下轨 → 0 手'));assert.ok(rows[3].includes('且'));assert.ok(!rows[3].includes('先满足'));
 for(const [spot,a] of [[5000,10],[5000.1,8],[5250,8],[5500,6],[6000,4],[6000.1,2],[9000,2]]){let r=structuredClone(base);r.a=a;r.snapshot.index500=spot;let arow=parts(r)[0];assert.ok(arow.includes('→ '+a+' 手'));}
-for(const b of [0,2]){let r=structuredClone(base);r.b=b;r.snapshot.index500=r.snapshot.ma250;let brow=parts(r)[1];assert.ok(brow.includes('两轨之间，沿用 → '+b+' 手'));}
 let initial=structuredClone(base);initial.c=0;initial.cinfo={};assert.ok(parts(initial)[2].includes('尚无换月判定，初始状态 → 0 手'));
-let negative=structuredClone(base);negative.c=-2;negative.cinfo.rate=.02;assert.ok(parts(negative)[2].includes('判定贴水 2.0% → 2 手'));assert.ok(parts(negative)[2].includes('底仓扣除项'));
-let zero=structuredClone(base);zero.c=0;zero.cinfo.rate=.05;assert.ok(parts(zero)[2].includes('判定贴水 5.0% → 0 手'));
+let negative=structuredClone(base);negative.c=-2;negative.cinfo.rate=.02;assert.ok(parts(negative)[2].includes('2026-11-20判定IC2612贴水 2.0% → 2 手'));assert.ok(parts(negative)[2].includes('底仓扣除项'));
+let zero=structuredClone(base);zero.c=0;zero.cinfo.rate=.05;assert.ok(parts(zero)[2].includes('2026-11-20判定IC2612贴水 5.0% → 0 手'));
+let rolled=structuredClone(base);delete rolled.snapshot.futures.IC2612;rolled.cinfo={date:'2026-12-18',code:'IC2701',rate:.12};assert.ok(parts(rolled)[2].includes('2026-12-18判定IC2701贴水 12.0% → 2 手'));assert.ok(parts(rolled)[2].includes('2027-01-15 到期换月 → 按新近月IC2703的贴水重判'));
+rolled.snapshot.futures={};assert.ok(parts(rolled)[2].includes('数据缺失：到期日或新近月合约'));
 let missing=structuredClone(base);missing.snapshot.index500=null;missing.snapshot.ma250=null;missing.a=null;missing.b=null;missing.c=null;missing.d=null;missing.d_pnl=null;missing.d_need=null;missing.cinfo={};rows=parts(missing);for(const row of rows){assert.ok(row.includes('待确认'));assert.ok(row.includes('数据缺失'));assert.ok(!row.includes('NaN'));assert.ok(!row.includes('undefined'));assert.ok(!row.includes('已达上限'));}
 let missingNeed=structuredClone(base);missingNeed.snapshot.index500=8000;missingNeed.d_need=null;assert.ok(parts(missingNeed)[3].includes('数据缺失：下一档盈利门槛'));
 let capped=structuredClone(base);capped.snapshot.index500=8000;capped.d=4;capped.d_need=null;assert.ok(parts(capped)[3].includes('已达本腿上限 4 手'));
