@@ -92,7 +92,7 @@ HIST_TURNOVER.codes.code.members=['code'];HIST_TURNOVER.codes.code.days[0][1]=nu
         self.assertIn("historicalSameTime(code,m)", source)
         self.assertIn("total_amt_yi:h['各组成交额']?.[e[0]]", source)
         self.assertNotIn("view<'2026-12-02'", source)
-        self.assertIn('height:var(--national-card-height,318px)', source)
+        self.assertIn('height:var(--national-card-height,286px)', source)
         self.assertIn("'index.html':'history-card-unified-20261203'", (ROOT/'dashboard.html').read_text())
         for body in re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',source,re.S):
             if body.strip():
