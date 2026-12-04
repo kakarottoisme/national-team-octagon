@@ -14,7 +14,7 @@ class BrandTheme(unittest.TestCase):
   self.assertIn('ECharts tooltip injects inline 900',theme)
   self.assertNotIn('background:var(--brand-highlight)',theme)
   self.assertNotIn('inset 0 -2px var(--brand-emphasis)',theme)
-  self.assertIn('重点统一恢复之前蓝#3f6baf',(ROOT/'docs/DESIGN.md').read_text())
+  self.assertIn('| 重点文字 | `#3f6baf` |',(ROOT/'docs/DESIGN.md').read_text())
  def test_all_pages_versioned_and_local_body_bold_removed(self):
   for page in PAGES:
    src=(ROOT/page).read_text()
@@ -30,7 +30,7 @@ class BrandTheme(unittest.TestCase):
  def test_active_spec_does_not_restore_blue_bold(self):
   doc=(ROOT/'docs/DESIGN.md').read_text();entry=(ROOT/'AGENTS.md').read_text()
   self.assertIn('design-system-v3',doc);self.assertIn('design-system-v3',entry)
-  for phrase in ('只有真正标题600','正文/表头/控件/目标数字/规则参数/建议/估值/tooltip统一400','旧第9/11节蓝粗记录仅为历史证据','Logo外黑区域实际透明'):
+  for phrase in ('只有标题用 600','正文、数值、表头、规则参数、合约、建议及悬浮读数均为 400','400 字重、透明底','Logo 外侧透明'):
    self.assertIn(phrase,doc)
   self.assertNotIn('有效命中与判定蓝粗',doc)
 if __name__=='__main__':unittest.main()

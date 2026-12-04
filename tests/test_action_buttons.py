@@ -62,7 +62,9 @@ class ActionButtonsTests(unittest.TestCase):
             pattern = r'<script\b[^>]*>(.*?)</script>'
             self.assertEqual(re.findall(pattern, old, re.S), re.findall(pattern, current, re.S), page)
         doc = (ROOT / 'docs/DESIGN.md').read_text()
-        self.assertIn('普通操作面性按钮（用户确认', doc)
+        self.assertIn('| 普通操作面性按钮 |', doc)
+        for color in ('#e9eef5', '#dce5f0', '#cbd8e7', '#f2f4f7', '#788392'):
+            self.assertIn(color, doc)
         self.assertIn('日期下拉、chip/分段、历史Tab、分页、关闭按钮', doc)
 
 

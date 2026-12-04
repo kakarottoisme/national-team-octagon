@@ -54,7 +54,7 @@ class TopNavigationTests(unittest.TestCase):
         self.assertIn('.view-tab[aria-current="page"]{background:transparent;color:var(--brand-emphasis);border-bottom-color:var(--brand-emphasis)', css)
         self.assertIn('margin-bottom:-12px', css)
         self.assertIn('.view-tabs{margin-bottom:-8px}', css)
-        self.assertIn('B版底线导航', (ROOT / 'docs/DESIGN.md').read_text())
+        self.assertIn('底部 3px 蓝线', (ROOT / 'docs/DESIGN.md').read_text())
         self.assertIn('outline-offset:-3px', css)
         self.assertIn("const label=i?'刷新':'口径说明'", script)
         self.assertIn('.shell-guide,#rb){width:44px;min-width:44px', css)
@@ -86,9 +86,10 @@ assert.equal(links[2],original[1]);assert(links[2].selected);assert.equal(links.
         self.assertIn("const names=['index.html','futures-preview.html','margin.html','risk-preview.html','market-cycle.html']",entry)
         self.assertIn('盘面观察 → 期指持仓 → 盘后速览 → 全球风险 → 市场顶底',(ROOT/'docs/DESIGN.md').read_text())
 
-    def test_user_authorization_documented(self):
+    def test_single_row_navigation_documented(self):
         doc = (ROOT / 'docs/DESIGN.md').read_text()
-        self.assertIn('单行顶部导航（覆盖旧双行页眉几何）', doc)
+        self.assertIn('单行页眉与主导航', doc)
+        self.assertIn('不另设重复标题或第二行导航', doc)
         self.assertIn('Logo → 五Tab → 口径说明/刷新', doc)
         self.assertIn('tests/test_top_navigation.py', doc)
 
