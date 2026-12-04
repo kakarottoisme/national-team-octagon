@@ -104,12 +104,10 @@ h2{margin:0;font-size:15px;font-weight:400;color:var(--ink)}
 .c{background:var(--card);border:1px solid var(--line);border-radius:10px;position:relative;min-width:0;display:flex;flex-direction:column}
 .t{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:2px 8px;padding:10px 12px 6px}
 .t .nm{font-size:14px;font-weight:400;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.t .cd{grid-column:1;font-size:11px;color:var(--faint);white-space:nowrap}
+.t .cd{grid-column:1;white-space:normal}
 .t .pc{grid-row:1/3;grid-column:2;align-self:center;font-size:12px;font-weight:400;color:var(--ink-2);background:var(--chip);border-radius:5px;padding:2px 7px;white-space:nowrap}
 .t .es{grid-column:1/3;margin-top:4px;display:flex;align-items:baseline;gap:5px}
-.t .es .k{font-size:11px;color:var(--muted)}
-.t .es .v{font-size:17px;line-height:1.2;font-weight:400;color:var(--ink)}
-.t .es .u{font-size:11px;color:var(--muted)}
+.ui-page[data-ui-view="funds"] #g>.c>.t :is(.es,.cd){font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);font-weight:400;color:var(--muted)}
 .t .m1{grid-column:1/3;margin-top:2px;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch{height:200px;margin:0 4px 2px}
 .c.sum .ch{height:246px}
@@ -205,9 +203,8 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .ui-page[data-ui-view="funds"] .overview-group>.kpis .vl{height:auto;min-height:32px}
 .ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t{box-sizing:border-box;grid-template-rows:22px auto;min-height:0;gap:2px 8px}
 .ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t .pc{grid-row:1}
-.ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t .es{margin-top:0;flex-wrap:wrap;gap:0 5px;line-height:22px}
+.ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t .es{margin-top:0;flex-wrap:wrap;gap:0 5px}
 .ui-page[data-ui-view="funds"] #g .etf-amount,.ui-page[data-ui-view="funds"] #g .etf-share{white-space:nowrap}
-.ui-page[data-ui-view="funds"] #g .etf-share{font-size:13px;color:var(--muted)}
 .funds-loading .loading-bar{display:inline-block;vertical-align:middle;border-radius:4px;background:#edf0f4;color:transparent!important;min-width:64px;height:14px}
 .funds-loading .kpi .vl{position:relative;color:transparent}
 .funds-loading .kpi .vl:after{content:"";display:block;position:absolute;left:0;top:6px;width:96px;height:22px;border-radius:5px;background:#edf0f4}

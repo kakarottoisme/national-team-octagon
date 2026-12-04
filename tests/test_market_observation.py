@@ -62,6 +62,12 @@ assert.equal(row(head('沪深300',0,0,0,{ratio:0},null)),'大额0.00亿 · 占�
 assert.equal(row(head('沪深300',null,null,null,null,{x:1.09},5,12.34)),'成交额12.34亿 · 5分钟存档');
 '''
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
+ def test_eight_chart_subtitles_share_the_same_typography(self):
+  s=(ROOT/'index.html').read_text()
+  css=s.split('</head>',1)[0]
+  self.assertRegex(css,r'#g>\.c>\.t :is\(\.es,\.cd\)\{font-size:var\(--type-sec-meta\);line-height:var\(--type-sec-meta-lh\);font-weight:400;')
+  self.assertNotRegex(css,r'\.es\s+\.[kvu]\b[^\{]*\{[^}]*font-(?:size|weight)')
+  self.assertNotRegex(css,r'\.etf-share\b[^\{]*\{[^}]*font-(?:size|weight)')
  def test_eighth_card_controls_height_and_end_labels_stay_inside(self):
   s=(ROOT/'index.html').read_text()
   self.assertIn('#g>.c>.ch{height:162px}',s)
