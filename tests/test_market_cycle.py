@@ -83,7 +83,33 @@ opened=null;openFactorDetails('invalid');assert.equal(opened,null);
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertIn("b.onclick=()=>openFactorDetails(b.dataset.factorSide)",text)
         self.assertIn("querySelectorAll('a[href],button,summary')",text)
-        self.assertIn("'market-cycle.html':'cn-index-observation-20261204'",(ROOT/'dashboard.html').read_text())
+        self.assertIn("'market-cycle.html':'cycle-index-brief-20261204'",(ROOT/'dashboard.html').read_text())
+
+    def test_index_brief_explains_different_evidence_and_missing_states(self):
+        text=(ROOT/'market-cycle.html').read_text()
+        self.assertIn('<details id="cycleArchive">',text)
+        self.assertIn('旧评分历史不用于验证上面的分指数信号',text)
+        start=text.index('const watchGuide=')
+        end=text.index('let savedCnArchiveOpen',start)
+        js=r'''
+const assert=require('node:assert/strict');
+const pct=x=>x==null?'—':x+'%',num=x=>String(x);
+'''+text[start:end]+r'''
+const data={as_of:'2026-12-03',rsi:55.1,ret5:4.1,shared_ic_basis:17.5,min_bias20:{20:-6.4,60:-12.9},rule:{position:true,repair:true,confirmation:true}};
+assert.match(watchReading('sh000300',data).why,/IC 贴水 17.5%/);
+assert.match(watchReading('sh000300',data).meaning,/约1个月/);
+assert.match(watchReading('sh000905',data).meaning,/约3个月/);
+assert.match(watchReading('sz399006',data).title,/只有价格信号/);
+assert.match(watchReading('sz399006',data).why,/60日线 12.9%/);
+assert.match(watchReading('sh000688',data).title,/暂无可靠判断/);
+assert.match(watchReading('sh000300',{}).title,/行情缺失/);
+for(const [field,value,label] of [['position',false,'未达到'],['repair',false,'还没看到回升'],['confirmation',null,'贴水缺数据'],['confirmation',false,'贴水未达标']]){
+ const r=watchReading('sh000300',{...data,rule:{...data.rule,[field]:value}});
+ assert.ok(r.title.includes(label));assert.ok(!r.active);
+}
+'''
+        result=subprocess.run(['node','-'],input=js,text=True,capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr)
 
     def test_independent_output_workflow(self):
         y=(ROOT/'.github/workflows/market-cycle.yml').read_text()
