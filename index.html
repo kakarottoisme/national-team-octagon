@@ -242,6 +242,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .ui-page[data-ui-view="funds"] .market-average{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:22px;white-space:nowrap;color:var(--ink)}
 .ui-page[data-ui-view="funds"] .market-average::before{content:"";width:14px;border-top:1px dashed #667990}
 .ui-page[data-ui-view="funds"] .market-average[hidden]{display:none}
+.ui-page[data-ui-view="funds"] .market-average-value{color:var(--brand-emphasis);font-variant-numeric:tabular-nums}
 .ui-page[data-ui-view="funds"] .market-card-head p{font-size:13px;line-height:20px;margin:4px 0 0}
 .ui-page[data-ui-view="funds"] .market-ch{height:320px;min-width:0;margin:0 4px 8px}.ui-page[data-ui-view="funds"] .market-empty[hidden]{display:none}@media(max-width:699px){.ui-page[data-ui-view="funds"] .market-ch{height:280px}}
 .ui-page[data-ui-view="funds"] .market-empty{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:160px;padding:24px 16px;color:var(--ink);font-size:14px;line-height:22px;text-align:center}
@@ -290,7 +291,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
   <div class="market-ch" id="marketIntradayChart"></div><div class="market-empty" id="marketIntradayEmpty" role="status" hidden>分时数据暂不可用</div>
  </section>
  <section class="c" aria-labelledby="marketDailyTitle">
-  <div class="market-card-head market-daily-head"><h3 id="marketDailyTitle">近30日成交额</h3><span class="market-average" id="marketDailyAverage" hidden></span></div>
+  <div class="market-card-head market-daily-head"><h3 id="marketDailyTitle">近30日成交额</h3><span class="market-average" id="marketDailyAverage" hidden><span>30日均额</span> <span class="market-average-value" id="marketDailyAverageValue"></span></span></div>
   <div class="market-ch" id="marketDailyChart"></div><div class="market-empty" id="marketDailyEmpty" role="status" hidden>日度数据暂不可用</div>
  </section>
 </div>
@@ -651,12 +652,12 @@ function drawMarket(date){
  const de=document.getElementById('marketDailyEmpty');de.hidden=!!dates.length;document.getElementById('marketDailyChart').hidden=!dates.length;
  const amounts=dates.map(x=>MARKET.daily[x].amount_yi);
  const avg=amounts.length===30&&amounts.every(v=>Number.isFinite(v)&&v>=0)?amounts.reduce((a,b)=>a+b,0)/amounts.length:null;
- const averageLabel=document.getElementById('marketDailyAverage');
+ const formatDailyAmount=v=>pointNumber(v,2,' 亿'),averageLabel=document.getElementById('marketDailyAverage');
  averageLabel.hidden=avg==null;
- averageLabel.textContent=avg==null?'':'30日均额 '+avg.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' 亿';
+ document.getElementById('marketDailyAverageValue').textContent=avg==null?'':formatDailyAmount(avg);
  if(dates.length&&marketCharts[1]){
   const markLine=avg==null?undefined:{symbol:'none',silent:true,lineStyle:{type:'dashed',width:1,color:'#667990'},label:{show:false},data:[{yAxis:avg}]};
-  marketCharts[1].setOption({animation:false,tooltip:compactHover(marketCharts[1],dates,[{name:'全A成交额',data:amounts,format:v=>pointNumber(v,2,' 亿')}]),grid:{left:64,right:20,top:16,bottom:32},xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true,formatter:v=>v.slice(5)},axisTick:{show:false}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:'全A成交额',type:'bar',data:amounts,barMaxWidth:18,itemStyle:{color:'#446b99'},markLine}]},true)
+  marketCharts[1].setOption({animation:false,tooltip:compactHover(marketCharts[1],dates,[{name:'全A成交额',data:amounts,format:formatDailyAmount}]),grid:{left:64,right:20,top:16,bottom:32},xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true,formatter:v=>v.slice(5)},axisTick:{show:false}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:'全A成交额',type:'bar',data:amounts,barMaxWidth:18,itemStyle:{color:'#446b99'},markLine}]},true)
  }
 }
 let refreshQueued=false;
