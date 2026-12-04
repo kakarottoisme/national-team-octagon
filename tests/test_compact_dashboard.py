@@ -13,6 +13,13 @@ class Scripts(HTMLParser):
  def handle_endtag(self,t):
   if t=='script' and self.current is not None:self.scripts.append(''.join(self.current));self.current=None
 class CompactDashboard(unittest.TestCase):
+ def test_current_holdings_cells_use_content_height_and_keep_details(self):
+  html=(ROOT/'futures-preview.html').read_text()
+  self.assertIn('.simulation-kpis{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto',html)
+  self.assertIn('.simulation-kpis .kpi{min-height:0;padding:8px 16px}',html)
+  self.assertIn('white-space:normal;overflow-wrap:anywhere;text-overflow:clip',html)
+  self.assertIn('.simulation-batches h4{margin-bottom:4px}',html)
+  self.assertIn("'futures-preview.html':'futures-holdings-density-20261204'",(ROOT/'dashboard.html').read_text())
  def test_all_inline_scripts_parse_and_panel_is_synced(self):
   for name in PAGES:
    parser=Scripts();parser.feed((ROOT/name).read_text())
