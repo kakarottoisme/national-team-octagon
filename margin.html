@@ -9,150 +9,140 @@ window.pageNotice=text=>{let el=document.getElementById('pageNotice');if(!el){el
 window.addEventListener('error',event=>{if(event.target?.tagName==='SCRIPT')window.pageNotice?.('图表组件加载失败。已有文字数据仍可查看，请联网后刷新。')},true);
 window.syncPressed=()=>document.querySelectorAll('button[data-p],button[data-w],button[data-m],button.gchip').forEach(x=>x.setAttribute('aria-pressed',String(x.classList.contains('on'))));
 </script>
+<link rel="stylesheet" href="dashboard-base.css?v=cleanup-20261202">
+<link rel="stylesheet" href="dashboard-shell.css?v=tonal-actions-20261203">
 <style>
-:root{
- --page:#f5f6f8;--card:#fff;--line:#e6e8ec;--line-2:#f0f1f4;
- --ink:#1f2733;--ink-2:#4a5260;--muted:#868e9a;--faint:#b0b6bf;
- --accent:#3d6a9e;--accent-bg:#edf2f8;--chip:#f2f4f7;
- --font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+/* 盘后速览：复用共享页眉、控件、指标与弹窗；仅在此定义业务区布局。 */
+*,*::before,*::after{box-sizing:border-box}
+body{font-variant-numeric:tabular-nums}
+.post-close{min-width:0}
+.post-close-jump{display:flex;flex-wrap:wrap;gap:4px 16px;padding:0 0 8px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.post-close-jump a{display:inline-flex;align-items:center;min-height:36px;color:var(--brand-emphasis);font-size:var(--type-body);text-decoration:none}
+.post-close-jump a:hover{text-decoration:underline}
+.post-close .post-module{display:grid;gap:12px;min-width:0;scroll-margin-top:80px}
+.post-close .post-module+.post-module{margin-top:var(--space-section);padding-top:var(--space-section);border-top:1px solid var(--line)}
+.post-close .post-module>.sec{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'title' 'meta';grid-template-rows:auto auto;margin:0}
+.post-close .post-module>.sec>h2{height:auto}
+.post-close .kpis:empty{display:none}
+.post-close .kpis>.kpi{min-height:0;padding:8px 16px}
+.post-close .kpi .vl{margin:0}
+.post-close .kpi .ft:empty{display:none}
+.post-close #marginKpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.post-close .post-card{min-width:0;margin:0;padding:0}
+.post-close .post-card-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 16px 0}
+.post-close .post-card-head>div{flex:1 1 160px;min-width:0}
+.post-close h3{margin:0;font-size:var(--type-sec-title);line-height:var(--type-sec-title-lh)}
+.post-close .post-meta{margin:4px 0 0;color:var(--muted);font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);overflow-wrap:anywhere}
+.post-close .post-meta:empty,.post-close .scroll-hint[hidden],.ui-page .data-notice[hidden]{display:none}
+.post-close .post-controls{display:flex;min-width:0;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px}
+.post-close .post-module>.post-controls{padding:0}
+.post-close .filter-group,.post-close .post-select{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.post-close .filter-caption{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);white-space:nowrap}
+.post-close .post-select select{min-width:0;max-width:100%;height:var(--type-ctrl-h);min-height:var(--type-ctrl-h);padding:0 var(--type-ctrl-px);font-size:var(--type-ctrl-size);line-height:var(--type-ctrl-lh)}
+.post-close #etfSelect{max-width:100%;width: min(245px,100%)}
+.post-close .post-grid{display:grid;gap:16px;align-items:start;min-width:0;grid-template-columns:minmax(0,1fr)}
+.post-close .post-chart{min-width:0;margin:8px 8px 4px}
+.post-close .post-etf-chart{height:260px}
+.post-close #ch{height:380px}
+.post-close #memberLine{height:270px}
+.post-close #memberBar{height:248px}
+.post-close .margin-readout{padding:0 16px}
+.post-close #memberDetail .post-card-head{padding-bottom:8px}
+.post-close .tbx{max-height:248px;border-top:1px solid var(--line-2)}
+.post-close .tbx:focus-visible{outline-offset:-3px}
+.post-close table{width:100%;min-width:550px;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.post-close th,.post-close td{padding:5px 10px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--line-2)}
+.post-close th:nth-child(-n+2),.post-close td:nth-child(-n+2){text-align:left}
+.post-close th{position:sticky;top:0;z-index:1;background:var(--card)}
+.post-close td[colspan]{text-align:center;white-space:normal}
+.post-close .scroll-hint{display:block;padding:4px 16px;margin:0;font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh)}
+@media(min-width:950px){
+ .post-close .post-flow-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .post-close .post-flow-grid .post-card{display:flex;flex-direction:column}
+ .post-close .post-flow-grid .post-chart{margin-top:auto}
+ .post-close .post-selected-grid{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 }
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--page);color:var(--ink-2);font:14px/1.55 var(--font);font-variant-numeric:tabular-nums}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-:focus-visible{outline:2px solid #9fb6d3;outline-offset:2px}
-.wrap{max-width:1600px;margin:0 auto;padding:0 14px}
-.top{background:var(--card);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding-top:12px;padding-bottom:12px}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
-.mark{width:28px;height:28px;border-radius:7px;background:var(--accent-bg);display:grid;place-items:center;flex:none}
-h1{margin:0;font-size:17px;font-weight:400;color:var(--ink);line-height:1.3}
-.crumb{font-size:12px;color:var(--muted)}
-.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-button{font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid #d9dde3;border-radius:6px;height:34px;padding:0 12px;cursor:pointer}
-button:hover{border-color:#b3bcc8}button:disabled{color:var(--muted);cursor:default}
-.tab{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:6px;font-size:14px;color:var(--ink-2)}
-.tab:hover{background:var(--chip);text-decoration:none}
-.sec{margin:16px 0 10px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
-h2{margin:0;font-size:15px;font-weight:400;color:var(--ink)}
-#st{display:block;color:var(--muted)}
-details.note{position:relative;flex:0 0 auto;margin-left:auto;font-size:12px;color:var(--muted)}
-details.note summary{cursor:pointer;list-style:none;display:block;white-space:nowrap;border-radius:4px}
-details.note summary::-webkit-details-marker{display:none}
-details.note summary span{color:var(--accent)}
-details.note p{position:absolute;right:0;top:100%;z-index:20;width:min(520px,calc(100vw - 48px));max-height:60vh;overflow:auto;margin:8px 0 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(31,39,51,.10);line-height:1.75;color:var(--ink-2)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:28px;padding:10px 6px 0}
-#ch{height:calc(100vh - 210px);min-height:440px}
-.foot{padding:9px 10px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line-2)}
-.share-status{position:fixed;right:20px;bottom:20px;z-index:60;max-width:min(420px,calc(100vw - 40px));padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);box-shadow:0 4px 18px rgba(31,39,51,.10);font-size:14px}
-.share-status:empty{display:none}
-.share-fallback{position:fixed;right:20px;bottom:110px;z-index:60;max-width:calc(100vw - 40px);padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:14px}
-.share-fallback[hidden]{display:none}
-@media(min-width:700px){.wrap{padding:0 24px}.panel{padding:12px 12px 0}}
-/* 数据视图切换与操作分层；圆润页签只承担导航，不混在刷新按钮中。 */
-.top .nav-row{padding-top:0;padding-bottom:12px}
-.view-tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;border:1px solid #e7ebf0;border-radius:18px;background:#f4f6f9}
-.view-tab{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 19px;border-radius:14px;color:#7b8492;font-size:14px;font-weight:400;white-space:nowrap;text-decoration:none}
-.view-tab:hover{background:#e9edf4;color:#4c678e;text-decoration:none}
-.view-tab[aria-current="page"]{background:#fff;color:#3f6baf;box-shadow:0 1px 4px rgba(39,63,101,.09);font-weight:400}
-.view-tab svg{width:16px;height:16px;flex:none}
-.mark{width:38px;height:38px;border-radius:0;background:transparent;display:block;flex:none}
-.mark svg{display:block;width:38px;height:38px}
-button,select{border-radius:14px;height:38px;padding:0 16px;border-color:#e0e5ed;box-shadow:0 1px 2px rgba(31,39,51,.025)}
-button:hover,select:hover{background:#f8faff;border-color:#bccce1}
-#shareBtn{background:#edf3fc;border-color:#dfE9f7;color:#416698;font-weight:400}
-#shareBtn:hover{background:#e5eefb;border-color:#c8daf2}
-#shareBtn:disabled{color:#8b9caf;opacity:.8}
-.ctl label{gap:8px}
-.share-fallback{border-radius:14px}
 @media(max-width:699px){
- .brand{gap:8px}h1{font-size:16px}
- .top .nav-row{padding-top:0;padding-bottom:10px}
- .view-tabs{display:flex;width:100%;max-width:360px}
- .view-tab{flex:1;min-height:40px;padding:0 12px}
- .ctl{gap:8px}select{min-width:120px}
+ .post-close .kpis>.kpi{padding-inline:12px}
+ .post-close #marginKpis{grid-template-columns:minmax(0,1fr)}
+ .post-close .post-etf-chart,.post-close #memberLine{height:240px}
+ .post-close #ch{height:350px}
+ .post-close #memberBar{height:230px}
+ .post-close .post-card-head{padding-inline:12px}
+ .post-close .post-card-head>.post-select{flex:1 1 100%}
+ .post-close .post-controls,.post-close .margin-readout{padding-inline:12px}
 }
-
-</style><link rel="stylesheet" href="dashboard-base.css?v=cleanup-20261202"><style>
-.ui-page[data-ui-view="margin"] #ch{height:600px;min-height:500px}.ui-page[data-ui-view="margin"] .panel{padding:12px 4px 0}
-.ui-page .tbx>table{min-width:900px}.ui-page .chart-help{padding:0 12px}.ui-page .data-notice[hidden]{display:none}
-/* Original four-tab density, no onboarding layer. */
-.ui-page main.wrap{padding-bottom:24px}
-.ui-page .kpi{min-height:100px;padding:12px 16px}
-.ui-page[data-ui-view="margin"] #flowKpis>.kpi{min-height:0}
-.ui-page .kpi .vl{font-size:25px;line-height:32px;margin:4px 0}
-.ui-page .kpi .ft{font-size:13px;line-height:20px;margin-top:4px}
-.ui-page .panel{margin-bottom:18px}.ui-page .foot,.ui-page .hold-note{font-size:13px;line-height:20px;padding:10px 16px}
-.ui-page .view-tabs{border-radius:12px}.ui-page .view-tab[aria-current="page"]{box-shadow:0 1px 3px rgba(39,63,101,.08)}
-.ui-page .model-h{padding:12px 16px}.ui-page .model-meta{font-size:13px;line-height:20px}
-.ui-page .leg-row .leg{padding:12px 14px;gap:6px}.ui-page .blk .k{font-size:13px;line-height:18px}.ui-page .blk .s{font-size:13px;line-height:20px}
-.ui-page .chart-help{font-size:13px;line-height:20px;margin:6px 0}.ui-page .scroll-hint{padding:4px 12px;font-size:13px}
-.ui-page .account-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ui-page .account-tools small{font-size:13px;color:var(--muted)}
-@media(min-width:700px){.ui-page .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ui-page .kpis:has(>.kpi:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:699px){.ui-page .kpi .ft,.ui-page .blk .s,.ui-page .foot{font-size:14px}}
-
-/* Migrated member-history layout only; shared typography and existing charts are unchanged. */
-.ui-page[data-ui-view="margin"] #memberHoldings .panel{padding:0}
-.ui-page[data-ui-view="margin"] #memberHoldings .ch{margin:8px 10px 4px;position:relative}
-.ui-page[data-ui-view="margin"] #memberHoldings .tbx>table{min-width:1000px;table-layout:fixed}
-.ui-page[data-ui-view="margin"] #memberHoldings th:last-child,.ui-page[data-ui-view="margin"] #memberHoldings td:last-child{white-space:normal;overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="dashboard-shell.css?v=tonal-actions-20261203"></head><body data-ui-version="3" class="ui-page" data-ui-view="margin">
+</style>
+</head><body data-ui-version="3" class="ui-page" data-ui-view="margin">
 <header class="top"><div class="wrap shell-head"><div class="brand"><span class="mark" aria-hidden="true"><img src="logo-mark.png?v=lk-1" width="38" height="38" alt="捞金自由看板"></span><div class="brand-copy"><h1>盘后速览</h1><div class="crumb" title="ETF 申赎 · 两融余额 · 期指上榜持仓">ETF 申赎 · 两融余额 · 期指上榜持仓</div></div></div><div class="ctl"><button type="button" onclick="openCombinedGuide()">口径说明</button>
   <button type="button" id="rb" onclick="refreshCombined()">刷新</button>
  </div></div><div class="wrap nav-row"><nav class="view-tabs" aria-label="数据视图导航"><a class="view-tab" href="index.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 14V9m5 5V5m5 9V8m4 6V3"/></svg><span>盘面观察</span></a><a class="view-tab" href="margin.html" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h10M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg><span>盘后速览</span></a><a class="view-tab" href="futures-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3h7l4 4v10H6z"/><path d="M13 3v4h4M9 11h5M9 14.5h5"/></svg><span>期指持仓</span></a><a class="view-tab" href="risk-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c-2.8 2.8-2.8 10.2 0 13 2.8-2.8 2.8-10.2 0-13Z"/></svg><span>全球风险</span></a></nav></div></header>
-<main class="wrap" id="dashboard">
-<!-- ===== 日度份额申赎：独立口径、独立截止日 ===== -->
-<div class="sec sec-first" id="shareFlows"><h2>ETF 份额与申赎</h2><span class="side" id="flowStatus" role="status">份额数据加载中…</span></div>
-<div class="kpis" id="flowKpis"></div>
-
-<div class="ctl-row funds-flow-controls"><div class="filter-group" role="group" aria-label="申赎观察区间"><button type="button" class="chip" data-flow-window="30" onclick="etfFlows.setSpan(30)">最近30天</button><button type="button" class="chip on" data-flow-window="90" onclick="etfFlows.setSpan(90)">最近90天</button><button type="button" class="chip" data-flow-window="1Y" onclick="etfFlows.setSpan('1Y')">最近1年</button><button type="button" class="chip" data-flow-window="3Y" onclick="etfFlows.setSpan('3Y')">最近3年</button><button type="button" class="chip" data-flow-window="ALL" onclick="etfFlows.setSpan('ALL')">全部</button></div></div>
-<div class="funds-flow-grid">
-<section class="panel"><div class="panel-head"><h2>合计申赎走势（亿元）</h2></div><p class="funds-chart-note">17 只宽基 ETF · 日度历史</p><div id="aggChart" class="ch funds-flow-chart"></div></section>
-<section class="panel"><div class="panel-head"><h2>单只 ETF 份额与指数走势</h2><label class="inline-select" for="etfSelect">ETF <select id="etfSelect" onchange="etfFlows.drawOne()"></select></label></div><p class="funds-chart-note" id="oneFlowNote">ETF 份额 · 指数日线</p><div id="oneChart" class="ch funds-flow-chart"></div></section>
-</div>
-
-
-<div class="sec" id="marginSection"><h2>两融余额与指数走势</h2><span class="side" id="st">加载中…</span></div>
- <div id="marginKpis" class="kpis"></div><div class="ctl-row"><div class="date-tools" aria-label="两融观察区间"><button data-range="30" onclick="setMarginRange(30)">最近30天</button><button data-range="90" class="on" onclick="setMarginRange(90)">最近90天</button><button data-range="1Y" onclick="setMarginRange('1Y')">最近1年</button><button data-range="3Y" onclick="setMarginRange('3Y')">最近3年</button><button data-range="ALL" onclick="setMarginRange('ALL')">全部</button></div><label for="marginIndex">对照指数</label><select id="marginIndex" onchange="drawMargin()"></select><label for="marginDate">日期 <select id="marginDate" onchange="selectMarginDay()"></select></label></div><div class="ctl-row" id="marginReadout"><span id="marginDayValues" class="side" role="status"></span></div><section class="panel"><div id="ch"></div></section>
-<section id="memberHoldings" aria-label="中信期货代客上榜持仓">
-<div class="sec"><h2>中信期货代客 · 上榜持仓</h2><span class="side" id="memberStatus">加载中…</span></div>
-<section class="panel filter-panel"><div class="ctl-row"><div class="filter-group"><label>品种</label>
- <button class="chip on" data-p="ALL" onclick="memberHoldings.setProduct('ALL')">全部</button>
- <button class="chip" data-p="IH" onclick="memberHoldings.setProduct('IH')">IH 上证50</button>
- <button class="chip" data-p="IF" onclick="memberHoldings.setProduct('IF')">IF 沪深300</button>
- <button class="chip" data-p="IC" onclick="memberHoldings.setProduct('IC')">IC 中证500</button>
- <button class="chip" data-p="IM" onclick="memberHoldings.setProduct('IM')">IM 中证1000</button></div><div class="filter-group"><label>窗口</label>
- <button class="chip" data-w="30" onclick="memberHoldings.setWindow(30)">最近30发布日</button>
- <button class="chip on" data-w="90" onclick="memberHoldings.setWindow(90)">最近90发布日</button>
- <button class="chip" data-w="ALL" onclick="memberHoldings.setWindow('ALL')">全部历史</button></div><div class="filter-group"><label>选中日</label>
- <select id="memberDate" aria-label="持仓观察日" onchange="memberHoldings.setDate(this.value)"></select></div><div class="filter-group"><label>指标</label>
- <button class="chip on" data-m="net" onclick="memberHoldings.setMetric('net')">净空</button>
- <button class="chip" data-m="obsl" onclick="memberHoldings.setMetric('obsl')">可观察多头</button>
- <button class="chip" data-m="obss" onclick="memberHoldings.setMetric('obss')">可观察空头</button></div></div>
-
+<main class="wrap post-close" id="dashboard">
+<nav class="post-close-jump" aria-label="盘后速览模块">
+ <a href="#shareFlows"><span>ETF 份额与申赎</span></a><a href="#marginSection"><span>两融余额</span></a><a href="#memberHoldings"><span>期指上榜持仓</span></a>
+</nav>
+<section id="shareFlows" class="post-module" aria-labelledby="shareFlowsTitle">
+ <div class="sec"><h2 id="shareFlowsTitle">ETF 份额与申赎</h2><span class="side" id="flowStatus" role="status">份额数据加载中…</span></div>
+ <div class="kpis" id="flowKpis"></div>
+ <div class="ctl-row post-controls"><div class="filter-group" role="group" aria-label="申赎观察区间"><button type="button" class="chip" data-flow-window="30" onclick="etfFlows.setSpan(30)">最近30天</button><button type="button" class="chip on" data-flow-window="90" onclick="etfFlows.setSpan(90)">最近90天</button><button type="button" class="chip" data-flow-window="1Y" onclick="etfFlows.setSpan('1Y')">最近1年</button><button type="button" class="chip" data-flow-window="3Y" onclick="etfFlows.setSpan('3Y')">最近3年</button><button type="button" class="chip" data-flow-window="ALL" onclick="etfFlows.setSpan('ALL')">全部</button></div></div>
+ <div class="post-grid post-flow-grid">
+  <section class="panel post-card" aria-labelledby="aggTitle">
+   <div class="post-card-head"><div><h3 id="aggTitle">合计申赎走势</h3><p class="post-meta">当日净流入（亿元） · 累计净流入（亿元）</p></div></div>
+   <div id="aggChart" class="ch post-chart post-etf-chart"></div>
+  </section>
+  <section class="panel post-card" aria-labelledby="oneTitle">
+   <div class="post-card-head"><div><h3 id="oneTitle">单只 ETF 份额与指数走势</h3><p class="post-meta" id="oneFlowNote">ETF 份额 · 指数日线</p></div>
+    <label class="post-select" for="etfSelect"><span>ETF</span><select id="etfSelect" onchange="etfFlows.drawOne()"></select></label></div>
+   <div id="oneChart" class="ch post-chart post-etf-chart"></div>
+  </section>
+ </div>
 </section>
-
-<div class="sec"><h2 id="memberKpiTitle">选中日持仓概览</h2><span class="side" id="memberKpiSide">—</span></div>
-<div class="kpis" id="memberKpis"></div>
-
-<div class="sec"><h2>持仓走势（手）</h2><span class="side" id="memberLineSide"></span></div>
-<section class="panel">
- <div class="ch" id="memberLine" style="height:340px"></div>
-
+<section id="marginSection" class="post-module" aria-labelledby="marginTitle">
+ <div class="sec"><h2 id="marginTitle">两融余额与指数走势</h2><span class="side" id="st">加载中…</span></div>
+ <div id="marginKpis" class="kpis"></div>
+ <section class="panel post-card" aria-label="两融余额及指数历史对照">
+  <div class="ctl-row post-controls"><div class="date-tools" role="group" aria-label="两融观察区间"><button type="button" data-range="30" onclick="setMarginRange(30)">最近30天</button><button type="button" data-range="90" class="on" onclick="setMarginRange(90)">最近90天</button><button type="button" data-range="1Y" onclick="setMarginRange('1Y')">最近1年</button><button type="button" data-range="3Y" onclick="setMarginRange('3Y')">最近3年</button><button type="button" data-range="ALL" onclick="setMarginRange('ALL')">全部</button></div>
+   <label class="post-select" for="marginIndex"><span>对照指数</span><select id="marginIndex" onchange="drawMargin()"></select></label>
+   <label class="post-select" for="marginDate"><span>日期</span><select id="marginDate" onchange="selectMarginDay()"></select></label>
+  </div>
+  <div class="post-meta margin-readout" id="marginReadout"><span id="marginDayValues" role="status"></span></div>
+  <div id="ch" class="ch post-chart"></div>
+ </section>
 </section>
-
-<div class="sec"><h2>选中日多/空对比（手）</h2><span class="side">中信期货代客 · 前20上榜合约汇总</span></div>
-<section class="panel">
- <div class="ch" id="memberBar" style="height:260px"></div>
-
+<section id="memberHoldings" class="post-module" aria-labelledby="memberTitle">
+ <div class="sec"><h2 id="memberTitle">中信期货代客 · 上榜持仓</h2><span class="side" id="memberStatus" role="status">加载中…</span></div>
+ <div class="ctl-row post-controls"><div class="filter-group" role="group" aria-label="品种"><span class="filter-caption" aria-hidden="true">品种</span>
+ <button type="button" class="chip on" data-p="ALL" onclick="memberHoldings.setProduct('ALL')">全部</button>
+ <button type="button" class="chip" data-p="IH" onclick="memberHoldings.setProduct('IH')">IH 上证50</button>
+ <button type="button" class="chip" data-p="IF" onclick="memberHoldings.setProduct('IF')">IF 沪深300</button>
+ <button type="button" class="chip" data-p="IC" onclick="memberHoldings.setProduct('IC')">IC 中证500</button>
+ <button type="button" class="chip" data-p="IM" onclick="memberHoldings.setProduct('IM')">IM 中证1000</button></div><div class="filter-group" role="group" aria-label="窗口"><span class="filter-caption" aria-hidden="true">窗口</span>
+ <button type="button" class="chip" data-w="30" onclick="memberHoldings.setWindow(30)">最近30发布日</button>
+ <button type="button" class="chip on" data-w="90" onclick="memberHoldings.setWindow(90)">最近90发布日</button>
+ <button type="button" class="chip" data-w="ALL" onclick="memberHoldings.setWindow('ALL')">全部历史</button></div><label class="post-select" for="memberDate"><span>持仓观察日</span>
+ <select id="memberDate" aria-label="持仓观察日" onchange="memberHoldings.setDate(this.value)"></select></label><div class="filter-group" role="group" aria-label="指标"><span class="filter-caption" aria-hidden="true">指标</span>
+ <button type="button" class="chip on" data-m="net" onclick="memberHoldings.setMetric('net')">净空</button>
+ <button type="button" class="chip" data-m="obsl" onclick="memberHoldings.setMetric('obsl')">可观察多头</button>
+ <button type="button" class="chip" data-m="obss" onclick="memberHoldings.setMetric('obss')">可观察空头</button></div></div>
+ <div><h3 id="memberKpiTitle">选中日持仓概览</h3><p class="post-meta" id="memberKpiSide"></p></div>
+ <div class="kpis" id="memberKpis"></div>
+ <section class="panel post-card" aria-labelledby="memberLineTitle">
+  <div class="post-card-head"><div><h3 id="memberLineTitle">持仓走势（手）</h3><p class="post-meta" id="memberLineSide"></p></div></div>
+  <div class="ch post-chart" id="memberLine"></div>
+ </section>
+ <div class="post-grid post-selected-grid">
+  <section class="panel post-card" aria-labelledby="memberBarTitle">
+   <div class="post-card-head"><div><h3 id="memberBarTitle">选中日多/空对比（手）</h3><p class="post-meta">前20上榜合约汇总</p></div></div>
+   <div class="ch post-chart" id="memberBar"></div>
+  </section>
+  <section class="panel post-card" id="memberDetail" aria-labelledby="memberTableTitle">
+   <div class="post-card-head"><div><h3 id="memberTableTitle">选中日上榜合约明细</h3><p class="post-meta">持仓与日变动（手） · 会员排名</p></div></div>
+   <div class="tbx" tabindex="0" role="region" aria-labelledby="memberTableTitle"><table><thead><tr><th scope="col">品种</th><th scope="col">合约</th><th scope="col">多头</th><th scope="col">空头</th><th scope="col">多头日变动</th><th scope="col">空头日变动</th><th scope="col">多头排名</th><th scope="col">空头排名</th></tr></thead>
+<tbody id="memberTable"><tr><td colspan="8">加载中…</td></tr>  </tbody></table></div>
+  </section>
+ </div>
 </section>
-
-<div class="sec"><h2 id="memberTableTitle">选中日上榜合约明细</h2><span class="side">多/空 · 日变动</span></div>
-<section class="panel"><div class="tbx"><table><colgroup><col style="width:10%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:10%"><col style="width:10%"></colgroup>
-<thead><tr><th>品种</th><th>合约</th><th>多头</th><th>空头</th><th>多日变动</th><th>空日变动</th><th>多排名</th><th>空排名</th></tr></thead>
-<tbody id="memberTable"><tr><td colspan="8" style="text-align:center;color:var(--faint)">等待数据包…</td></tr>  </tbody></table></div></section>
-</section>
-</main><div class="ui-mask" id="combinedGuide" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="combinedGuideTitle"><div class="ui-modal-head"><h3 id="combinedGuideTitle">盘后速览 · 口径说明</h3><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body"><p>上方为 ETF 份额与申赎估算，其后为沪深两融余额及指数走势，再下方为中信期货代客上榜持仓。三块使用各自披露日期、筛选和统计口径，不相加、不混算。它们反映不同维度，不把申赎流量与两融存量相加；截止日期分别标注，缺失不当成零。两块各用自己的披露日期与观察区间，不混算、不相加；申赎合计只计入当日份额和成交均价齐全的基金，覆盖比例与缺项不作为交易信号。</p><h4>ETF 份额与申赎</h4><p>这是全市场申购赎回估算，不能单独算成国家队买卖，也不是资金观察页里「分钟成交额大于 1 亿元」的代理。</p>
+</main><div class="ui-mask" id="combinedGuide" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="combinedGuideTitle"><div class="ui-modal-head"><h3 id="combinedGuideTitle">盘后速览 · 口径说明</h3><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body"><p>上方为 ETF 份额与申赎估算，其后为沪深两融余额及指数走势，再下方为中信期货代客上榜持仓。三块分别显示各自的披露日期与筛选区间；申赎流量与两融存量不相加，缺失不当成零。申赎合计只计入当日份额和成交均价齐全的基金，覆盖比例与缺项不作为交易信号。</p><h4>ETF 份额与申赎</h4><p>这是全市场申购赎回估算，不能单独算成国家队买卖，也不是盘面观察页里「分钟成交额大于 1 亿元」的代理。</p>
 <dl><dt>份额</dt><dd>上交所 query.sse.com.cn 的 TOT_VOL，请求日必须等于该行 STAT_DATE。单位万份。对不上日期的行丢掉。</dd>
 <dt>成交均价</dt><dd>东方财富日 K 的成交额除以成交量。成交量为 0 或缺失时，均价和净流入都是空，不拿收盘价代替。</dd>
 <dt>估算净流入</dt><dd>（当日份额 − 前一官方交易日份额）× 当日成交均价。窗口里任何一天缺份额或均价，这一窗口就是空，不跨缺口凑，也不把空当成 0。</dd>
@@ -215,8 +205,8 @@ function drawMargin(){
 async function refreshMargin(){
  if(marginBusy)return;marginBusy=true;
  try{const d=await readJSON('data/margin_balance.json?t='+Date.now());if(!d.margin||!Object.keys(d.margin).length||!d.index)throw new Error('数据结构无效');marginData=d;const select=document.getElementById('marginIndex'),old=select.value||new URLSearchParams(location.search).get('index');select.replaceChildren();Object.keys(d.index).forEach(k=>{const opt=document.createElement('option');opt.value=k;opt.textContent=k;select.append(opt)});select.value=Object.keys(d.index).includes(old)?old:(d.index['沪深300']?'沪深300':Object.keys(d.index)[0]);const q=new URLSearchParams(location.search).get('range');if(['ALL','1Y','3Y','1','30','90'].includes(q))marginRange=q==='1'?'1Y':(['ALL','1Y','3Y'].includes(q)?q:+q);
- setMarginRange(marginRange);window.dispatchEvent(new Event('etf-index-ready'));document.getElementById('st').textContent='余额截至 '+Object.keys(d.margin).sort().at(-1)+' · 更新 '+d.updated+' · 日度数据';pageNotice('')
- }catch(e){document.getElementById('st').textContent='刷新失败 · '+e.message+' · 保留上次可用数据';if(!marginData)document.getElementById('ch').textContent='暂未加载到数据，点击刷新重试';pageNotice('本次数据未更新成功，缺失不表示余额为零。')}
+ setMarginRange(marginRange);window.dispatchEvent(new Event('etf-index-ready'));document.getElementById('st').textContent='余额截至 '+Object.keys(d.margin).sort().at(-1)+' · 日度数据';pageNotice('')
+ }catch(e){document.getElementById('st').textContent=marginData?'本次未更新 · 保留上次可用数据':'两融数据暂不可用';if(!marginData)document.getElementById('ch').textContent='暂未加载到数据，点击刷新重试';pageNotice('本次数据未更新成功，缺失不表示余额为零。')}
  finally{marginBusy=false}
 }
 addEventListener('resize',()=>marginChart&&marginChart.resize());
@@ -267,7 +257,16 @@ window.uiPanel=(()=>{
 const main=document.querySelector('main');main.id=main.id||'mainContent';main.tabIndex=-1;
 const skip=document.createElement('a');skip.href='#'+main.id;skip.className='skip-link';skip.textContent='跳到主要内容';document.body.prepend(skip);
 const status=document.getElementById('st');if(status){status.setAttribute('role','status');status.setAttribute('aria-live','polite')}
-function update(){syncPressed();document.querySelectorAll('.tbx').forEach(el=>{el.tabIndex=0;el.setAttribute('role','region');el.setAttribute('aria-label','数据明细，可横向滚动');if(!el.previousElementSibling?.classList.contains('scroll-hint')){const hint=document.createElement('div');hint.className='scroll-hint';hint.textContent='左右滑动查看全部列';el.before(hint)}});document.querySelectorAll('.ch').forEach(el=>{el.setAttribute('role','img');el.setAttribute('aria-label','数据走势图；精确值请使用日期选择与明细')})}
+function update(){
+ syncPressed();
+ document.querySelectorAll('.tbx').forEach(el=>{
+  let hint=el.previousElementSibling;
+  if(!hint?.classList.contains('scroll-hint')){hint=document.createElement('p');hint.className='scroll-hint';hint.textContent='左右滑动查看全部列';el.before(hint)}
+  hint.hidden=el.scrollWidth<=el.clientWidth+1;
+ });
+ document.querySelectorAll('.ch').forEach(el=>{el.setAttribute('role','img');el.setAttribute('aria-label','数据走势图；精确值请使用日期选择与明细')});
+}
+addEventListener('resize',update);
 window.dashboardObserveContent(main,update);
 if(!window.echarts)pageNotice('图表组件未加载，图形暂不可用；文字和表格仍可阅读。请联网刷新。');
 })();</script><script>
@@ -309,7 +308,7 @@ function px(v){const n=uiNumber(v);return n==null?'—':n.toLocaleString('zh-CN'
 function setSpan(n){span=n;document.querySelectorAll('[data-flow-window]').forEach(b=>{const on=String(b.dataset.flowWindow)===String(n);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});syncPressed();if(pack){drawAgg();drawOne()}}
 function windowSlice(){return observationWindow(pack.dates||[],span)}
 function axis(){return{type:'category',axisLabel:{color:'#1f2733',fontSize:12,hideOverlap:true},axisTick:{show:false},axisLine:{lineStyle:{color:'#e1e4e9'}}}}
-function drawAgg(){const el=document.getElementById('aggChart');if(!window.echarts){el.textContent='图表组件未加载，概览数值仍可查看';return}const slice=windowSlice();const inflow=(pack.aggregate&&pack.aggregate.inflow_yi||[]).slice(slice.offset).map(uiNumber);const cum=(pack.aggregate&&pack.aggregate.cumulative_yi||[]).slice(slice.offset).map(uiNumber);if(!aggChart)aggChart=echarts.init(el,null,{renderer:'svg'});const y=name=>({type:'value',name:'',scale:true,axisLabel:{fontSize:12,color:'#1f2733'},nameTextStyle:{fontSize:13,color:'#1f2733'},splitLine:{lineStyle:{color:'#eef1f4'}}});aggChart.setOption({backgroundColor:'transparent',animation:false,color:['#3d6a9e','#6b8aae'],tooltip:{trigger:'axis',confine:true,valueFormatter:v=>v==null?'未算出':Number(v).toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元'},legend:{type:'scroll',top:4,left:12,right:12,textStyle:{color:'#1f2733',fontSize:13}},grid:{left:12,right:16,top:48,bottom:24,containLabel:true},xAxis:Object.assign(axis(),{data:slice.dates}),yAxis:[y('当日（亿元）'),Object.assign(y('累计（亿元）'),{splitLine:{show:false}})],series:[{name:'当日净流入',type:'bar',yAxisIndex:0,data:inflow,itemStyle:{color:'#3d6a9e'}},{name:'累计',type:'line',yAxisIndex:1,data:cum,connectNulls:false,showSymbol:slice.dates.length===1,lineStyle:{width:2,color:'#6b8aae'}}]},true)}
+function drawAgg(){const el=document.getElementById('aggChart');if(!window.echarts){el.textContent='图表组件未加载，概览数值仍可查看';return}const slice=windowSlice();const inflow=(pack.aggregate&&pack.aggregate.inflow_yi||[]).slice(slice.offset).map(uiNumber);const cum=(pack.aggregate&&pack.aggregate.cumulative_yi||[]).slice(slice.offset).map(uiNumber);if(!aggChart)aggChart=echarts.init(el,null,{renderer:'svg'});const y=name=>({type:'value',name:'',scale:true,axisLabel:{fontSize:12,color:'#1f2733'},nameTextStyle:{fontSize:13,color:'#1f2733'},splitLine:{lineStyle:{color:'#eef1f4'}}});aggChart.setOption({backgroundColor:'transparent',animation:false,color:['#3d6a9e','#6b8aae'],tooltip:{trigger:'axis',confine:true,valueFormatter:v=>v==null?'未算出':Number(v).toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元'},legend:{type:'scroll',top:4,left:12,right:12,textStyle:{color:'#1f2733',fontSize:12}},grid:{left:12,right:16,top:48,bottom:24,containLabel:true},xAxis:Object.assign(axis(),{data:slice.dates}),yAxis:[y('当日（亿元）'),Object.assign(y('累计（亿元）'),{splitLine:{show:false}})],series:[{name:'当日净流入',type:'bar',yAxisIndex:0,data:inflow,itemStyle:{color:'#3d6a9e'}},{name:'累计',type:'line',yAxisIndex:1,data:cum,connectNulls:false,showSymbol:slice.dates.length===1,lineStyle:{width:2,color:'#6b8aae'}}]},true)}
 function drawOne(){
  if(!pack)return;const el=document.getElementById('oneChart'),code=document.getElementById('etfSelect').value,etf=(pack.etfs||[]).find(x=>x.code===code);
  if(!window.echarts){el.textContent='图表组件未加载';return}if(!etf)return;
@@ -459,7 +458,7 @@ function render(){
  renderLine(products,dates,selInWindow);
  renderBar(products);
  renderTable(products);host.querySelectorAll('.chip[data-p]').forEach(x=>x.classList.toggle('on',x.dataset.p===selProduct));host.querySelectorAll('.chip[data-w]').forEach(x=>x.classList.toggle('on',String(x.dataset.w)===String(selWindow)));host.querySelectorAll('.chip[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m===selMetric));syncPressed();const url=new URL(location.href);Object.entries({member_product:selProduct,member_window:selWindow,member_metric:selMetric,member_date:selDate}).forEach(([k,v])=>url.searchParams.set(k,v));history.replaceState(null,'',url);
- $('memberStatus').textContent='上榜持仓日期 '+allDates[0]+' ~ '+allDates[allDates.length-1]+' · 选中 '+selDate;
+ $('memberStatus').textContent='最新披露 '+allDates.at(-1);
  $('memberLineSide').textContent=({net:'可观测净空（空 − 多）',obsl:'可观察多头',obss:'可观察空头'})[selMetric]+' · '+dates[0]+' 至 '+dates[dates.length-1];
 }
 
@@ -492,8 +491,8 @@ function renderLine(products,dates,selInWindow){
  }).filter(pt=>pt.coord[0]>=0&&pt.coord[1]!=null);
  chartLine.setOption({
   backgroundColor:'transparent',animation:false,
-  legend:{type:'scroll',top:0,left:12,right:12,icon:'roundRect',itemWidth:10,itemHeight:6,textStyle:{fontSize:14,color:'#1f2733'},data:products},
-  grid:{top:48,left:12,right:20,bottom:40,containLabel:true},
+  legend:{type:'scroll',top:0,left:12,right:12,icon:'roundRect',itemWidth:10,itemHeight:6,textStyle:{fontSize:12,color:'#1f2733'},data:products},
+  grid:{top:32,left:12,right:20,bottom:24,containLabel:true},
   xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true},axisLine:{lineStyle:{color:'#e1e4e9'}},axisTick:{show:false}},
   yAxis:{type:'value',scale:true,name:'',nameTextStyle:{color:'#1f2733',fontSize:10},axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:'#f0f1f4'}}},
   tooltip:{trigger:'axis',confine:true,backgroundColor:'#fff',borderColor:'#e6e8ec',borderWidth:1,padding:[6,10],textStyle:{color:'#1f2733',fontSize:12},extraCssText:'box-shadow:0 6px 18px rgba(31,39,51,.08);border-radius:6px;',axisPointer:{type:'line',lineStyle:{color:'#c3cad3',width:1}}},
@@ -504,7 +503,6 @@ function renderLine(products,dates,selInWindow){
    markPoint:selInWindow&&getVal(getRec(p,selDate))!=null?{data:[{coord:[selDate,getVal(getRec(p,selDate))]}],silent:true,symbolSize:8,label:{show:false}}:null,triggerLineEvent:true,emphasis:{focus:'series'}
   }))
  },true);
- const lineSide=$('memberLineSide');if(lineSide)lineSide.textContent={net:'净空',obsl:'可观察多头',obss:'可观察空头'}[selMetric]||'';
  $('memberLineFoot').textContent={
   net:'可观测净空=空−多（仅上榜可观测；未上榜为 null 不补 0 不连线）。',
   obsl:'可观察多头=当日前20上榜合约多头汇总（非全市场）。',
@@ -519,8 +517,8 @@ function renderBar(products){
  if(!chartBar)chartBar=echarts.init(el);
  chartBar.setOption({
   backgroundColor:'transparent',animation:false,
-  legend:{type:'scroll',top:0,left:12,right:12,icon:'roundRect',itemWidth:10,itemHeight:6,textStyle:{fontSize:14,color:'#1f2733'},data:['多头','空头']},
-  grid:{top:48,left:12,right:20,bottom:28,containLabel:true},
+  legend:{type:'scroll',top:0,left:12,right:12,icon:'roundRect',itemWidth:10,itemHeight:6,textStyle:{fontSize:12,color:'#1f2733'},data:['多头','空头']},
+  grid:{top:32,left:12,right:20,bottom:22,containLabel:true},
   xAxis:{type:'category',data:products,axisLabel:{fontSize:11,color:'#1f2733'},axisLine:{lineStyle:{color:'#e1e4e9'}},axisTick:{show:false}},
   yAxis:{type:'value',scale:true,name:'',nameTextStyle:{color:'#1f2733',fontSize:10},axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:'#f0f1f4'}}},
   tooltip:{trigger:'axis',confine:true,axisPointer:{type:'shadow'},backgroundColor:'#fff',borderColor:'#e6e8ec',padding:[6,10],textStyle:{color:'#1f2733',fontSize:12},extraCssText:'box-shadow:0 6px 18px rgba(31,39,51,.08);border-radius:6px;'},
@@ -543,7 +541,7 @@ function renderTable(products){
     +'<td>'+(c.long_rank||'—')+'</td><td>'+(c.short_rank||'—')+'</td></tr>');
   });
  });
- $('memberTable').innerHTML=rows.length?rows.join(''):'<tr><td colspan="8" style="text-align:center;color:var(--faint)">该日无上榜合约明细（或 coverage 非 complete_observed）。</td></tr>';
+ $('memberTable').innerHTML=rows.length?rows.join(''):'<tr><td colspan="8" style="text-align:center;color:var(--faint)">该日无可展示的上榜合约明细</td></tr>';
  $('memberTableTitle').textContent='选中日 '+selDate+' 上榜合约明细';
 }
 

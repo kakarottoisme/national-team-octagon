@@ -25,9 +25,18 @@ class PostCloseTests(unittest.TestCase):
         self.assertIn('<h1>盘后速览</h1>', m)
         self.assertLess(m.index('id="shareFlows"'), m.index('id="marginSection"'))
         self.assertLess(m.index('id="marginSection"'), m.index('id="memberHoldings"'))
-        for title in ['中信期货代客 · 上榜持仓','选中日持仓概览','持仓走势（手）','选中日多/空对比（手）']:
-            self.assertEqual(len(re.findall(r'<h2[^>]*>'+re.escape(title)+'</h2>',m)),1)
-            self.assertNotRegex(f,r'<h2[^>]*>'+re.escape(title)+'</h2>')
+        for level, title in [(2,'中信期货代客 · 上榜持仓'),(3,'选中日持仓概览'),(3,'持仓走势（手）'),(3,'选中日多/空对比（手）')]:
+            self.assertEqual(len(re.findall(fr'<h{level}[^>]*>'+re.escape(title)+fr'</h{level}>',m)),1)
+            self.assertNotRegex(f,r'<h[23][^>]*>'+re.escape(title)+r'</h[23]>')
+        for section,contents in [('shareFlows',('flowKpis','aggChart','oneChart')),('marginSection',('marginKpis','marginIndex','marginDate','marginDayValues','ch')),('memberHoldings',('memberDate','memberKpis','memberLine','memberBar','memberTable'))]:
+            self.assertIn(f'href="#{section}"',m)
+            block=m.split(f'<section id="{section}"',1)[1]
+            for next_section in ('marginSection','memberHoldings'):
+                block=block.split(f'<section id="{next_section}"',1)[0]
+            for control in contents:
+                self.assertIn(f'id="{control}"',block.split('</main>',1)[0])
+        self.assertIn("'margin.html':'post-close-layout-20261204'",(ROOT/'dashboard.html').read_text())
+
         self.assertIn('id="memberTableTitle"',m)
         self.assertNotIn('preview-data/official/futures/',f)
         self.assertNotIn('function refreshHistory(',f)
@@ -39,6 +48,16 @@ class PostCloseTests(unittest.TestCase):
             self.assertIn('<span>盘后速览</span>',text)
             parser=Ids();parser.feed(text)
             self.assertEqual(len(parser.ids),len(set(parser.ids)),page)
+
+    def test_only_named_layout_uses_dense_scrollable_details(self):
+        source=(ROOT/'margin.html').read_text()
+        self.assertIn('.post-close .tbx{max-height:248px;',source)
+        self.assertIn('.post-close th,.post-close td{padding:5px 10px;',source)
+        self.assertIn('.post-close th{position:sticky;top:0;',source)
+        self.assertIn('hint.hidden=el.scrollWidth<=el.clientWidth+1',source)
+        self.assertIn('tabindex="0" role="region" aria-labelledby="memberTableTitle"',source)
+        self.assertEqual(source.count('<th scope="col">'),8)
+        self.assertNotIn('<colgroup>',source)
 
     def test_refresh_and_state_are_isolated(self):
         m=(ROOT/'margin.html').read_text()
