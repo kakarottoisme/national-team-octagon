@@ -42,7 +42,8 @@ const charts=Array(8);charts[7]={setOption:o=>{calls++;option=o},off:()=>{},on:(
 '''+code+r'''
 let original=JSON.stringify(H);drawSum();assert.equal(option.xAxis[1].data.length,30);
 assert.deepEqual(option.xAxis[1].data,[...ARCHIVED].sort().slice(-30));assert.equal(option.series[0].data[0],16);
-assert.equal(option.legend,undefined);assert.equal(option.grid[0].top,8);
+assert.equal(option.legend.show,false);assert.equal(option.grid[0].top,8);
+assert(title.innerHTML.includes('>成交额（亿元） · 上证指数（点）</span>'));assert(!title.innerHTML.includes('最近30个交易日'));
 assert.equal(option.series[0].stack,'r');assert.equal(option.series[1].name,'上证指数');
 assert(!option.xAxis[1].data.includes('2026-12-03'));drawSum();assert.equal(calls,1);
 click({dataIndex:0});assert.equal(selected,option.xAxis[1].data[0]);assert.equal(JSON.stringify(H),original);console.log('ok');
@@ -51,11 +52,14 @@ click({dataIndex:0});assert.equal(selected,option.xAxis[1].data[0]);assert.equal
  def test_etf_headers_drop_member_line_without_losing_readouts(self):
   s=(ROOT/'index.html').read_text()
   code=s.split('function head(',1)[1].split('/* ===== Shared ETF percentage axis:',1)[0]
-  js="const assert=require('assert');function head("+code+r'''
-const result=head('沪深300',1.8,-.53,0,{ratio:10.9,lastT:'15:00',n:242},null);
-assert(result.includes('沪深300'));assert(result.includes('1.80'));assert(result.includes('-0.53%'));assert(result.includes('10.9%'));
-assert(!result.includes('class="cd"'));assert(!result.includes('只合计'));
-const empty=head('沪深300',null,null,null,null,null);assert(empty.includes('—'));assert(!empty.includes('class="cd"'));
+  js="const assert=require('assert'),uiNumber=v=>v==null?null:+v;function head("+code+r'''
+const result=head('沪深300',5.79,-.53,15,{ratio:15,lastT:'15:00',n:242},{x:1.09});
+const row=html=>html.match(/<div class="es" title="[^"]*">(.*?)<\/div>/)[1].replace(/<[^>]*>/g,'');
+assert(result.includes('沪深300'));assert(result.includes('-0.53%'));
+assert.equal(row(result),'大额5.79亿 · 占比 15%');assert(!result.includes('同时点'));assert(!result.includes('class="m1"'));
+assert.equal(row(head('沪深300',null,null,null,null,null)),'大额—亿 · 占比 —');
+assert.equal(row(head('沪深300',0,0,0,{ratio:0},null)),'大额0.00亿 · 占比 0%');
+assert.equal(row(head('沪深300',null,null,null,null,{x:1.09},5,12.34)),'成交额12.34亿 · 5分钟存档');
 '''
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_eighth_card_controls_height_and_end_labels_stay_inside(self):

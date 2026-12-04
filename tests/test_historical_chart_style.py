@@ -45,23 +45,23 @@ for(const file of fs.readdirSync('data/minutes').filter(f=>f.endsWith('.json')))
   assert.deepEqual(rendered.series[1].data.map(x=>x.value),original.a);
   assert.equal(rendered.xAxis[0].data.length,original.t.length);
   assert.equal(rendered.series.length,2);assert.equal(rendered.tooltip.fields[1].name,'主ETF价格');
-  assert(title.includes('class="nm"'));assert(title.includes('class="pc"'));assert(title.includes('class="es"'));assert(title.includes('class="m1"'));
-  assert(title.includes('同时点'));assert(!title.includes('只合计'));assert(!title.includes('class="cd"'));
+  assert(title.includes('class="nm"'));assert(title.includes('class="pc"'));assert(title.includes('class="es"'));assert(!title.includes('class="m1"'));
+  assert(!title.includes('同时点'));assert(!title.includes('只合计'));assert(!title.includes('class="cd"'));
   const tm=historicalSameTime(code,m),rows=HIST_TURNOVER.codes[code].days;
   const prior=rows.filter(r=>r[0]<date).slice(-20),current=rows.find(r=>r[0]===date)?.[1];
-  if(prior.length===20&&current!=null){assert(tm);assert(Math.abs(tm.x-current/(prior.reduce((s,r)=>s+r[1],0)/20))<1e-12);assert(title.includes(tm.x.toFixed(2)+'×'))}
+  if(prior.length===20&&current!=null){assert(tm);assert(Math.abs(tm.x-current/(prior.reduce((s,r)=>s+r[1],0)/20))<1e-12);assert(!title.includes(tm.x.toFixed(2)+'×'))}
   if(interval===5){
    five++;assert.equal(result,null);assert(title.includes('>成交额<'));assert(title.includes(h['各组成交额'][name].toFixed(2)));
-   assert(title.includes('5分钟存档'));assert(!title.includes('>大额<'));assert(!title.includes('大额分钟占比'));
+   assert(title.includes('5分钟存档'));assert(!title.includes('>大额<'));assert(!title.includes('· 占比 '));
    assert(rendered.series[1].data.every(x=>x.itemStyle.color===V.barLo));assert.deepEqual(rendered.series[1].markLine.data,[]);
-  }else{one++;assert.equal(result,h[name]);assert(title.includes('>大额<'));assert(title.includes(h[name].toFixed(2)));assert(title.includes('大额分钟占比'))}
+  }else{one++;assert.equal(result,h[name]);assert(title.includes('>大额<'));assert(title.includes(h[name].toFixed(2)));assert(title.includes('· 占比 '))}
   draws++;
  }
  assert.equal(JSON.stringify(doc),before);
 }
 assert.equal(valid,index.count);assert(valid>0&&one>0&&five>0);
 view='live';const m=JSON.parse(fs.readFileSync('data/live.json')).etfs[E[0][1]];
-const sameTime=()=>({x:1.23});drawEtf(0,m,0);assert(elements.t0.innerHTML.includes('>大额<'));assert(elements.t0.innerHTML.includes('0.00'));assert(elements.t0.innerHTML.includes('1.23×'));
+const sameTime=()=>({x:1.23});drawEtf(0,m,0);assert(elements.t0.innerHTML.includes('>大额<'));assert(elements.t0.innerHTML.includes('0.00'));assert(!elements.t0.innerHTML.includes('1.23×'));
 console.log(JSON.stringify({files,valid,draws,five,one,live:1}));
 '''
         report = json.loads(node(script))
@@ -75,7 +75,7 @@ console.log(JSON.stringify({files,valid,draws,five,one,live:1}));
 const assert=require('assert'),uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
 const E=[['ETF','code',['code']]];let HIST_TURNOVER={codes:{code:{members:['code'],days:[]}}};
 ''' + funcs + r'''
-const empty=head('ETF',null,null,null,null,null,5,null);assert(empty.includes('>—<'));assert(empty.includes('同时点'));assert(!empty.includes('0.00'));
+const empty=head('ETF',null,null,null,null,null,5,null);assert(empty.includes('>—<'));assert(empty.includes('5分钟存档'));assert(!empty.includes('同时点'));assert(!empty.includes('0.00'));
 const zero=head('ETF',0,0,0,{ratio:0},null,1);assert(zero.includes('0.00'));assert(zero.includes('0%'));
 const packet={date:'2026-11-30',t:['1500']};assert.equal(historicalSameTime('code',packet),null);
 for(let i=1;i<=20;i++)HIST_TURNOVER.codes.code.days.push(['2026-11-'+String(i).padStart(2,'0'),10]);
@@ -88,7 +88,7 @@ HIST_TURNOVER.codes.code.members=['code'];HIST_TURNOVER.codes.code.days[0][1]=nu
 
     def test_shared_geometry_and_no_date_cutoff(self):
         source = (ROOT / 'index.html').read_text()
-        self.assertIn('grid-template-rows:22px auto minmax(22px,auto)', source)
+        self.assertIn('grid-template-rows:22px auto;min-height:0', source)
         self.assertIn("historicalSameTime(code,m)", source)
         self.assertIn("total_amt_yi:h['各组成交额']?.[e[0]]", source)
         self.assertNotIn("view<'2026-12-02'", source)

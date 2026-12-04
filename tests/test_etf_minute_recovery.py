@@ -101,7 +101,7 @@ for(const date of index.dates){
   assert.equal(m.t.length,recovering?241:242);assert(!recovering||!m.t.includes('1300'));
   assert.deepEqual(option.series[1].data.map(x=>x.value),m.a);
   for(let k=0;k<m.a.length;k++){assert.equal(option.series[1].data[k].itemStyle.color,m.a[k]>1?V.barHi:V.barLo);if(m.a[k]>1)blue++}
-  assert(elements['t'+i].innerHTML.includes('大额分钟占比'));assert(!elements['t'+i].innerHTML.includes('5分钟存档'));
+  assert(elements['t'+i].innerHTML.includes('· 占比 '));assert(!elements['t'+i].innerHTML.includes('5分钟存档'));
   assert.deepEqual(option.series[0].data,etfPercentSeries(m));assert.equal(JSON.stringify(m),before);draws++;
  }
  const without=JSON.parse(JSON.stringify(p));if(recovering){delete without.session_contract;assert(!completeMinuteArchive(without,date))}
