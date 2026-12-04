@@ -129,4 +129,44 @@ class PreviewTiming(unittest.TestCase):
             self.assertFalse(c.ready(real, 'preview', DAY))
         self.assertEqual(hashlib.sha256(path.read_bytes()).digest(), hashlib.sha256(before).digest())
 
+class PreviewWriterFallback(unittest.TestCase):
+    def decide(self, p, hour, minute, next_day=False):
+        now = dt.datetime(2026, 12, 4 if next_day else 3, hour, minute, tzinfo=c.TZ)
+        before = copy.deepcopy(p)
+        try:
+            return c.preview_writer_action(p, dt.date.fromisoformat(DAY), now)
+        finally:
+            self.assertEqual(p, before)
+
+    def test_missing_preview_allows_fallback_only_in_collection_window(self):
+        for absent in (None, '2026-12-02'):
+            p = packet(); p['simulation']['preview_executed'] = absent
+            if absent:
+                p['preview']['snapshot']['date'] = absent
+            else:
+                p['preview'] = None
+            for minute in (43, 48, 59):
+                with self.subTest(absent=absent, minute=minute):
+                    self.assertEqual(self.decide(p, 14, minute), 'collect')
+            for hour, minute in ((14, 42), (15, 0)):
+                with self.subTest(hour=hour, minute=minute), self.assertRaisesRegex(ValueError, 'no collection'):
+                    self.decide(p, hour, minute)
+
+    def test_repeated_or_delayed_fallback_only_verifies_valid_saved_packet(self):
+        self.assertEqual(self.decide(packet(), 14, 48), 'verify_only')
+        self.assertEqual(self.decide(packet(), 15, 0), 'verify_only')
+
+    def test_invalid_same_day_or_partial_metadata_never_replays(self):
+        p = packet('14:39:00'); partial = copy.deepcopy(p)
+        partial['preview'] = None
+        marker_missing = packet(); marker_missing['simulation']['preview_executed'] = None
+        for candidate in (p, partial, marker_missing):
+            with self.assertRaisesRegex(ValueError, 'do not replay'):
+                self.decide(candidate, 14, 48)
+
+    def test_cross_date_after_runner_entry_never_replays(self):
+        with self.assertRaisesRegex(ValueError, 'crossed trading date'):
+            self.decide(packet(), 14, 48, next_day=True)
+
+
 if __name__ == '__main__': unittest.main()

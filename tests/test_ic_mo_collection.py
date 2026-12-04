@@ -159,6 +159,9 @@ class MOCollection(unittest.TestCase):
   with self.assertRaises(ValueError):u.workflow_mode('','unknown',late)
   workflow=(ROOT/'.github/workflows/ic-mo-signal.yml').read_text()
   self.assertIn("cron: '30 6 * * 1-5'",workflow)
+  for schedule in ('41 6 * * 1-5', '48 6 * * 1-5'):
+   self.assertEqual(u.workflow_mode('',schedule,late),'preview')
+   self.assertIn(f"cron: '{schedule}'",workflow)
   self.assertIn('github.event.schedule',workflow)
   self.assertNotIn('--request-build',workflow)
   self.assertIn('today preview not produced',workflow)

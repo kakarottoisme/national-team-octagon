@@ -99,6 +99,23 @@ def ready(packet, mode, day):
         return preview_timing_valid(snapshot, day)
     return sim.get('reviewed_date') == day and packet.get('latest') == day
 
+
+def preview_writer_action(packet, started_day, now):
+    """Gate all preview nodes through the same packet and collection window."""
+    now = now.astimezone(TZ)
+    if now.date() != started_day:
+        raise ValueError('preview runner crossed trading date; no collection')
+    day = started_day.isoformat()
+    if ready(packet, 'preview', day):
+        return 'verify_only'
+    previous = packet.get('preview') or {}
+    if packet['simulation'].get('preview_executed') == day or previous.get('snapshot', {}).get('date') == day:
+        raise ValueError('today preview already exists but is invalid; preserve it, do not replay')
+    if not PREVIEW_START <= now.time() < PREVIEW_END:
+        raise ValueError('preview window closed or not open; no qualifying packet, no collection')
+    return 'collect'
+
+
 def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
                check=served, trading=is_trading_day):
     now = now.astimezone(TZ)

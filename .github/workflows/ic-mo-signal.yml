@@ -2,7 +2,9 @@ name: Refresh IC MO current signal
 # Only the two replaced strategy modules; existing IC history and member workflow unchanged.
 on:
   schedule:
-    - cron: '30 6 * * 1-5' # prewarm; collect 14:40+ real references from 14:43 CST, advice around 14:45
+    - cron: '30 6 * * 1-5' # main prewarm; collect from 14:43 CST
+    - cron: '41 6 * * 1-5' # prewarm fallback when 14:30 did not run
+    - cron: '48 6 * * 1-5' # last fallback, same writer; no replay after 15:00 CST
     - cron: '31,35,40 1 * * 1-5' # only pending next-open corrections; no fresh signal orders
     # Official CSV Last-Modified samples: 16:00/16:18/16:48/16:24 CST.
     # Trial 16:30 CST official-close collection; keep bounded readiness fallbacks.
@@ -19,6 +21,8 @@ permissions:
   pages: write
 concurrency:
   group: refresh-ic-mo-signal
+  # Preserve waiting executions as well as the current writer.
+  queue: max
   cancel-in-progress: false
 jobs:
   refresh:
@@ -39,25 +43,36 @@ jobs:
           import datetime as dt,json,os,subprocess,time
           from pathlib import Path
           from ic_mo_update import TZ,PREVIEW_START,run,workflow_mode,is_trading_day
+          from ic_mo_coordinator import preview_writer_action, ready
+          from futures_pages_sync import served
           started=dt.datetime.now(TZ);clock=time.monotonic()
           mode=workflow_mode(os.getenv('REQUESTED_MODE'),os.getenv('TRIGGER_SCHEDULE'),started)
+          packet_path=Path('data/ic_mo_strategy.json')
           def log(stage,**kw):
               print(json.dumps({'stage':stage,'mode':mode,'at':dt.datetime.now(TZ).isoformat(timespec='seconds'),'elapsed_seconds':round(time.monotonic()-clock,3),**kw}),flush=True)
+          def output(publish):
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write(f'publish={str(publish).lower()}\n')
           log('runner_entered',schedule=os.getenv('TRIGGER_SCHEDULE'))
-          if mode=='preview' and is_trading_day(started.date()):
+          if mode=='preview':
+              if not is_trading_day(started.date()):
+                  log('preview_skipped_nontrading');output(False);raise SystemExit(0)
+              if started.time()<dt.time(14,30):
+                  raise ValueError('preview runner arrived before prewarm window; no replay')
               wait=max(0,(dt.datetime.combine(started.date(),PREVIEW_START,tzinfo=TZ)-started).total_seconds())
               if wait:
                   log('prewarm_wait',seconds=round(wait,3));time.sleep(wait)
                   subprocess.run(['git','fetch','origin','main'],check=True)
                   subprocess.run(['git','merge','--ff-only','origin/main'],check=True)
+              now=dt.datetime.now(TZ)
+              action=preview_writer_action(json.loads(packet_path.read_bytes()),started.date(),now)
+              log('preview_writer_action',action=action)
+              if action=='verify_only':
+                  if not served([str(packet_path)]):raise ValueError('existing preview not verified on Pages; no replay')
+                  log('publication_verified_existing');output(False);raise SystemExit(0)
           log('collection_started');result=run(Path.cwd(),mode);log('collection_finished',result=result)
-          if result['state']=='skip_window':
-              with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('publish=false\n')
-          else:
-              if mode=='preview':
-                  packet=json.loads(Path('data/ic_mo_strategy.json').read_bytes())
-                  if packet['simulation']['preview_executed']!=dt.datetime.now(TZ).date().isoformat():raise ValueError('today preview not produced; old bytes are not success')
-              with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('publish=true\n')
+          if mode=='preview' and (result['state']=='skip_window' or not ready(json.loads(packet_path.read_bytes()),mode,started.date().isoformat())):
+              raise ValueError('today preview not produced; old bytes are not success')
+          output(result['state']!='skip_window')
           PY
       - name: Publish only combination packet
         if: steps.collect.outputs.publish == 'true'

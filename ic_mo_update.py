@@ -23,6 +23,7 @@ PREVIEW_START=dt.time(14,43) # 14:40+ source quotes; advice around 14:45, no art
 PREVIEW_REFERENCE_START=dt.time(14,40)
 PREVIEW_END=dt.time(15,0)
 PREVIEW_SCHEDULE='30 6 * * 1-5'
+PREVIEW_FALLBACK_SCHEDULES={'41 6 * * 1-5','48 6 * * 1-5'}
 OPEN_SCHEDULE='31,35,40 1 * * 1-5'
 CLOSE_SCHEDULES={'30,40,50 8 * * 1-5','10 12,14 * * 1-5'}
 
@@ -30,7 +31,7 @@ def workflow_mode(requested,schedule,now):
  # The triggering node, never the delayed runner hour, owns scheduled intent.
  if requested in ('preview','close','open'):return requested
  if schedule:
-  if schedule==PREVIEW_SCHEDULE:return 'preview'
+  if schedule==PREVIEW_SCHEDULE or schedule in PREVIEW_FALLBACK_SCHEDULES:return 'preview'
   if schedule==OPEN_SCHEDULE:return 'open'
   if schedule in CLOSE_SCHEDULES:return 'close'
   raise ValueError('unknown combination schedule; no mode substitution')
