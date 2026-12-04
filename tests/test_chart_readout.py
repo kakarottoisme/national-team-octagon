@@ -8,12 +8,11 @@ class PointReadoutTests(unittest.TestCase):
     def test_compact_floating_display_not_bottom(self):
         source=(ROOT/'index.html').read_text()
         self.assertNotIn('point-readout',source)
-        self.assertIn('appendToBody:true,confine:false',source)
         self.assertIn("triggerOn:'mousemove|click'",source)
         fields=source[source.index('const tooltip=compactHover(charts[i]'):source.index('charts[i].setOption',source.index('const tooltip=compactHover(charts[i]'))]
         for name in ('MACD','DIF','DEA'): self.assertNotIn("name:'"+name+"'",fields)
         self.assertIn("indexPointField(i,m,t,n)",fields)
-        self.assertIn("name:'ETF价格'",fields)
+        self.assertIn("name:'主ETF价格'",fields)
 
     def test_formatter_single_time_missing_date_and_outside_position(self):
         source=(ROOT/'index.html').read_text()
@@ -54,6 +53,19 @@ pos=opt.position([30,100],[{dataIndex:0}],null,null,{contentSize:[180,140]});ass
 // Moving to a roomy card restores normal width and horizontal rows.
 pos=hoverPosition(plot,[20,100],{contentSize:[288,140]},dom);assert(!classes.has('chart-hover-narrow'));assert.equal(dom.getBoundingClientRect().width,288);
 plot.onkeydown({key:'Home',preventDefault(){}});assert.equal(actions.at(-1).dataIndex,0);plot.onkeydown({key:'ArrowRight',preventDefault(){}});assert.equal(actions.at(-1).dataIndex,1);
+assert.equal(opt.appendToBody,true);
+const window={visualViewport:{width:390,height:690,offsetTop:0}};
+for(const id of ['marketIntradayChart','marketDailyChart']){
+ const local={...plot,id,getBoundingClientRect(){return {left:21,top:540,width:348,height:247}}};
+ const market=compactHover({...chart,getDom:()=>local,convertToPixel:()=>250},['13:40'],fields);
+ assert.equal(market.appendToBody,false);
+ const sz={contentSize:[185,92]};
+ const [x,y]=market.position([264,135],[{dataIndex:0}],null,null,sz);
+ assert(x>=8&&x+185<=250-12);assert(y>=8&&y+92+540<=682);
+ local.getBoundingClientRect=()=>({left:21,top:-105,width:348,height:247});
+ const [x2,y2]=market.position([264,136],[{dataIndex:0}],null,null,sz);
+ assert.equal(x2,x);assert(y2-105>=8&&y2+92<=239);
+}
 """
         result=subprocess.run(['node','-e',fake+code+checks],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)

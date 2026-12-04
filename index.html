@@ -363,14 +363,27 @@ function hoverPosition(plot,point,size,dom){
  const y=clamp(py-height/2,inside?top:pad,(inside?bottom:vh-pad)-height);
  return [x-r.left,y-r.top];
 }
+// Anchor the market readout to the chart, not the document's scroll origin.
+function marketHoverPosition(plot,point,size,dom){
+ const r=plot.getBoundingClientRect(),v=window.visualViewport,pad=8,gap=12;
+ const top=Math.max(pad,(v?.offsetTop||0)+pad-r.top),bottom=Math.min(r.height-pad,(v?.offsetTop||0)+(v?.height||innerHeight)-pad-r.top);
+ let width=size.contentSize[0],height=size.contentSize[1];
+ if(dom){dom.classList.remove('chart-hover-narrow');dom.style.boxSizing='border-box';dom.style.whiteSpace='normal';dom.style.maxWidth=Math.max(1,r.width-2*pad)+'px';({width,height}=dom.getBoundingClientRect())}
+ const left=point[0]-gap-pad,right=r.width-pad-point[0]-gap;
+ const useRight=right>=width||(left<width&&right>=left),room=useRight?right:left;
+ if(dom&&room<width){dom.classList.add('chart-hover-narrow');dom.style.maxWidth=Math.max(1,room)+'px';({width,height}=dom.getBoundingClientRect())}
+ const clamp=(x,min,max)=>Math.max(min,Math.min(x,Math.max(min,max)));
+ const y=bottom-top>=height?clamp(point[1]-height/2,top,bottom-height):clamp(point[1]-height/2,pad,r.height-pad-height);
+ return [clamp(useRight?point[0]+gap:point[0]-gap-width,pad,r.width-pad-width),y];
+}
 function compactHover(chart,times,fields){
- const plot=chart.getDom();let selected=times.length-1;
+ const plot=chart.getDom(),marketLocal=plot.id==='marketIntradayChart'||plot.id==='marketDailyChart';let selected=times.length-1;
  plot.tabIndex=0;plot.dataset.compactHover='true';
  plot.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End','Escape'].includes(event.key))return;event.preventDefault();if(event.key==='Escape'){chart.dispatchAction({type:'hideTip'});return}selected=event.key==='Home'?0:event.key==='End'?times.length-1:Math.max(0,Math.min(times.length-1,selected+(event.key==='ArrowLeft'?-1:1)));chart.dispatchAction({type:'showTip',seriesIndex:0,dataIndex:selected})};
  plot.onblur=()=>chart.dispatchAction({type:'hideTip'});
- return {trigger:'axis',triggerOn:'mousemove|click',renderMode:'html',appendToBody:true,confine:false,enterable:false,transitionDuration:0,hideDelay:60,
+ return {trigger:'axis',triggerOn:'mousemove|click',renderMode:'html',appendToBody:!marketLocal,confine:false,enterable:false,transitionDuration:0,hideDelay:60,
   backgroundColor:'#fff',borderColor:'#e0e5ed',borderWidth:1,padding:[9,12],textStyle:{fontFamily:'PingFang SC,Microsoft YaHei,system-ui,sans-serif',fontSize:13,color:'#1f2733'},extraCssText:'z-index:70;pointer-events:none;border-radius:9px;box-shadow:0 5px 20px rgba(31,39,51,.12);max-width:calc(100vw - 16px);',axisPointer:{type:'line',snap:true,lineStyle:{color:'#aebbc9',width:1}},
-  position:(point,params,dom,rect,size)=>{const p=Array.isArray(params)?params[0]:params,index=pointIndex(p?.dataIndex,times),lineX=index==null?null:chart.convertToPixel({xAxisIndex:0},index);return hoverPosition(plot,[Number.isFinite(lineX)?lineX:point[0],point[1]],size,dom)},
+  position:(point,params,dom,rect,size)=>{const p=Array.isArray(params)?params[0]:params,index=pointIndex(p?.dataIndex,times),lineX=index==null?null:chart.convertToPixel({xAxisIndex:0},index);return (marketLocal?marketHoverPosition:hoverPosition)(plot,[Number.isFinite(lineX)?lineX:point[0],point[1]],size,dom)},
   formatter:params=>{const p=Array.isArray(params)?params[0]:params;const index=pointIndex(p?.dataIndex,times);if(index==null)return '';selected=index;return '<div class="chart-hover-head">'+uiEsc(times[index])+'</div>'+fields.map(f=>'<div class="chart-hover-row"><span>'+uiEsc(f.name)+'</span><b>'+uiEsc(f.format(f.data[index]))+'</b></div>').join('')}
  };
 }
