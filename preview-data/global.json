@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1-safe",
-  "generated_at": "2026-12-03T17:29:22+00:00",
+  "generated_at": "2026-12-04T16:48:20+00:00",
   "data_status": "safe_public_with_attribution",
   "policy_notes": [
     "US Treasury data is public domain; Cboe index CSVs are public CDN downloads with attribution.",
@@ -14,40 +14,40 @@
       "ok": true,
       "degraded": false,
       "error": null,
-      "as_of": "2026-12-02",
-      "last_attempt_at": "2026-12-03T17:29:22+00:00"
+      "as_of": "2026-12-03",
+      "last_attempt_at": "2026-12-04T16:48:20+00:00"
     },
     "cboe": {},
     "public_macro": {
       "fetch_status": {
         "ust_10y_nominal": {
           "state": "ok",
-          "as_of": "2026-12-02",
-          "n": 729
+          "as_of": "2026-12-03",
+          "n": 730
         },
         "ust_curve_nominal": {
           "state": "ok",
-          "as_of": "2026-12-02",
-          "n": 729
+          "as_of": "2026-12-03",
+          "n": 730
         },
         "ust_10y_real": {
           "state": "ok",
-          "as_of": "2026-12-02",
-          "n": 729
+          "as_of": "2026-12-03",
+          "n": 730
         },
         "ust_curve_real": {
           "state": "ok",
-          "as_of": "2026-12-02",
-          "n": 729
+          "as_of": "2026-12-03",
+          "n": 730
         },
         "bei_10y": {
           "state": "ok",
-          "as_of": "2026-12-02",
-          "n": 729
+          "as_of": "2026-12-03",
+          "n": 730
         },
         "sofr": {
           "state": "ok",
-          "as_of": "2026-12-02",
+          "as_of": "2026-12-03",
           "n": 271
         },
         "acm_tp_10y": {
@@ -154,20 +154,20 @@
       "status": "connected",
       "value": {
         "1 Mo": 4.29,
-        "3 Mo": 4.33,
+        "3 Mo": 4.34,
         "6 Mo": 4.52,
-        "1 Yr": 4.72,
+        "1 Yr": 4.71,
         "2 Yr": 4.86,
-        "3 Yr": 4.88,
-        "5 Yr": 4.91,
-        "7 Yr": 4.98,
-        "10 Yr": 5.07,
-        "20 Yr": 5.46,
+        "3 Yr": 4.89,
+        "5 Yr": 4.92,
+        "7 Yr": 4.99,
+        "10 Yr": 5.08,
+        "20 Yr": 5.47,
         "30 Yr": 5.42
       },
-      "as_of": "2026-12-02",
+      "as_of": "2026-12-03",
       "as_of_raw": null,
-      "collected_at": "2026-12-04T01:26:15+08:00",
+      "collected_at": "2026-12-05T00:45:18+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -11832,6 +11832,22 @@
             "20 Yr": 5.46,
             "30 Yr": 5.42
           }
+        },
+        {
+          "date": "2026-12-03",
+          "value": {
+            "1 Mo": 4.29,
+            "3 Mo": 4.34,
+            "6 Mo": 4.52,
+            "1 Yr": 4.71,
+            "2 Yr": 4.86,
+            "3 Yr": 4.89,
+            "5 Yr": 4.92,
+            "7 Yr": 4.99,
+            "10 Yr": 5.08,
+            "20 Yr": 5.47,
+            "30 Yr": 5.42
+          }
         }
       ],
       "change": null,
@@ -11857,15 +11873,15 @@
       "unit": "%",
       "status": "connected",
       "value": {
-        "5 YR": 2.72,
-        "7 YR": 2.81,
-        "10 YR": 2.91,
-        "20 YR": 3.14,
-        "30 YR": 3.28
+        "5 YR": 2.77,
+        "7 YR": 2.85,
+        "10 YR": 2.95,
+        "20 YR": 3.17,
+        "30 YR": 3.3
       },
-      "as_of": "2026-12-02",
+      "as_of": "2026-12-03",
       "as_of_raw": null,
-      "collected_at": "2026-12-04T01:26:15+08:00",
+      "collected_at": "2026-12-05T00:45:18+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -19156,6 +19172,16 @@
             "20 YR": 3.14,
             "30 YR": 3.28
           }
+        },
+        {
+          "date": "2026-12-03",
+          "value": {
+            "5 YR": 2.77,
+            "7 YR": 2.85,
+            "10 YR": 2.95,
+            "20 YR": 3.17,
+            "30 YR": 3.3
+          }
         }
       ],
       "change": null,
@@ -19801,10 +19827,10 @@
       "layer": "S_slow_variables",
       "unit": "%",
       "status": "connected",
-      "value": 2.91,
-      "as_of": "2026-12-02",
+      "value": 2.95,
+      "as_of": "2026-12-03",
       "as_of_raw": null,
-      "collected_at": "2026-12-04T01:26:15+08:00",
+      "collected_at": "2026-12-05T00:45:18+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -22721,6 +22747,10 @@
         {
           "date": "2026-12-02",
           "value": 2.91
+        },
+        {
+          "date": "2026-12-03",
+          "value": 2.95
         }
       ],
       "change": null,
@@ -22751,7 +22781,7 @@
       "value": 0.65,
       "as_of": "2026-12-02",
       "as_of_raw": null,
-      "collected_at": "2026-12-04T01:26:17+08:00",
+      "collected_at": "2026-12-05T00:45:19+08:00",
       "history": [
         {
           "date": "2021-09-17",
@@ -28002,15 +28032,11 @@
       "layer": "S_slow_variables",
       "unit": "%",
       "status": "connected",
-      "value": 3.99,
-      "as_of": "2026-12-02",
+      "value": 3.93,
+      "as_of": "2026-12-03",
       "as_of_raw": null,
-      "collected_at": "2026-12-04T01:26:16+08:00",
+      "collected_at": "2026-12-05T00:45:19+08:00",
       "history": [
-        {
-          "date": "2025-10-30",
-          "value": 4.04
-        },
         {
           "date": "2025-10-31",
           "value": 4.22
@@ -29090,13 +29116,17 @@
         {
           "date": "2026-12-02",
           "value": 3.99
+        },
+        {
+          "date": "2026-12-03",
+          "value": 3.93
         }
       ],
       "change": null,
       "change_pct": null,
       "stale": false,
       "last_attempt_at": null,
-      "source_url": "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2025-10-30&endDate=2026-12-04",
+      "source_url": "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2025-10-31&endDate=2026-12-05",
       "link_url": "https://www.newyorkfed.org/markets/reference-rates/sofr",
       "license": "https://resources.newyorkfed.org/privacy/termsofuse",
       "license_status": "official_source",
@@ -29186,10 +29216,10 @@
       "layer": "S_slow_variables",
       "unit": "percent",
       "status": "connected",
-      "value": 2.16,
-      "as_of": "2026-12-02",
+      "value": 2.13,
+      "as_of": "2026-12-03",
       "as_of_raw": null,
-      "collected_at": "2026-12-04T01:26:15+08:00",
+      "collected_at": "2026-12-05T00:45:18+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -32106,6 +32136,10 @@
         {
           "date": "2026-12-02",
           "value": 2.16
+        },
+        {
+          "date": "2026-12-03",
+          "value": 2.13
         }
       ],
       "change": null,
