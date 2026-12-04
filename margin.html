@@ -485,10 +485,6 @@ function renderLine(products,dates,selInWindow){
    if(d){selDate=d;render();}
   }
  });
- const markPts=products.map(p=>{
-  const v=getVal(getRec(p,selDate));
-  return {coord:[dates.indexOf(selDate),v],itemStyle:{color:CH[p]},symbol:'circle',symbolSize:7};
- }).filter(pt=>pt.coord[0]>=0&&pt.coord[1]!=null);
  chartLine.setOption({
   backgroundColor:'transparent',animation:false,
   legend:{type:'scroll',top:0,left:12,right:12,icon:'roundRect',itemWidth:10,itemHeight:6,textStyle:{fontSize:12,color:'#1f2733'},data:products},

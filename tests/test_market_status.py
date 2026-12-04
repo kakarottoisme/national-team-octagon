@@ -25,5 +25,5 @@ chartStatusSnapshot={view:'2026-11-17'};renderMarketStatus();assert(box.innerHTM
         self.assertNotIn('最早截止',source)
         self.assertNotIn('非节假日校验',source)
         self.assertIn("chartStatusSnapshot={view:'live',updated:LIVE.updated}",source)
-        self.assertIn('setInterval(()=>{if(!document.hidden)renderMarketStatus()},15000)',source)
+        self.assertIn('setInterval(()=>{if(!document.hidden&&window.dashboardVisible!==false)renderMarketStatus()},15000)',source)
 if __name__=='__main__':unittest.main()

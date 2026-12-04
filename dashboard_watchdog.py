@@ -228,14 +228,20 @@ def sync_checkout():
   raise RuntimeError('unpublished work retained; stop without replay')
  git('fetch','--quiet','origin','main');git('merge','--ff-only','origin/main')
 
-def inspect(mode,state,persist,check_only=False,followup=False):
- now=dt.datetime.now(TZ);results={};targets=due(mode,now);verify_only=(followup and mode=='daily')
+def inspection_plan(mode,state,now,followup):
+ targets=due(mode,now);verify_only=(followup and mode=='daily')
  if followup and not targets:
   verify_only=True
   prior=state.get('last_result_'+mode,{})
   targets={n:v['target'] for n,v in prior.items() if v.get('target')==now.date().isoformat() and n in MODULES}
   # Followups observe old closed targets, never start a live writer outside session.
   if not (560<=now.hour*60+now.minute<=695 or 775<=now.hour*60+now.minute<=905):targets.pop('live',None)
+ return targets,verify_only
+
+def inspect(mode,state,persist,check_only=False,followup=False,*,now=None,plan=None):
+ if now is None:now=dt.datetime.now(TZ)
+ targets,verify_only=inspection_plan(mode,state,now,followup) if plan is None else plan
+ results={}
  for name,target in targets.items():
   key=(now.strftime('%Y-%m-%d-%H')+'-'+str((now.minute//5)*5)+'-'+name) if mode=='intraday' else target+'-daily-'+name
   try:
@@ -257,6 +263,29 @@ def inspect(mode,state,persist,check_only=False,followup=False):
  state['checked_at']=now.isoformat();state['last_result']=results;state['last_result_'+mode]=results;persist(state)
  return results
 
+def run_inspection(mode,state,persist,check_only=False,followup=False):
+ # Caller holds the writer lock. No repository sync is needed for a no-op.
+ now=dt.datetime.now(TZ)
+ plan=inspection_plan(mode,state,now,followup)
+ if plan[0]:
+  sync_checkout()
+  now=dt.datetime.now(TZ)
+  plan=inspection_plan(mode,state,now,followup)
+ return inspect(mode,state,persist,check_only,followup,now=now,plan=plan)
+
+def next_followup(mode,now,results,followup=False):
+ # In particular, a calendar holiday must never start a five-minute loop.
+ minute=now.hour*60+now.minute
+ if mode=='intraday':
+  if not is_trading_day(now.date()):return None
+  if 500<=minute<510:return now.replace(hour=8,minute=30,second=0,microsecond=0)
+  if 560<=minute<695 or 775<=minute<905:return now.replace(second=0,microsecond=0)+dt.timedelta(minutes=5-now.minute%5)
+  if 940<=minute<1080:return now.replace(second=0,microsecond=0)+dt.timedelta(minutes=10-now.minute%10)
+  if not followup and any(v.get('problems') or v.get('error') for v in results.values()):return now+dt.timedelta(minutes=15)
+ elif not followup and any(v.get('problems') or v.get('error') for v in results.values()):
+  return now+dt.timedelta(minutes=20)
+ return None
+
 def main():
  p=argparse.ArgumentParser();p.add_argument('mode',choices=['intraday','daily']);p.add_argument('--state-dir',required=True);p.add_argument('--check-only',action='store_true');p.add_argument('--followup',action='store_true');a=p.parse_args()
  r=Path(a.state_dir);r.mkdir(parents=True,exist_ok=True);path=r/'dashboard-watchdog.json';now=dt.datetime.now(TZ)
@@ -264,15 +293,9 @@ def main():
  with (r/'lock').open('a') as lock:
   fcntl.flock(lock,fcntl.LOCK_EX);state=json.loads(path.read_text()) if path.exists() else {'attempts':{},'unresolved':{}}
   persist=lambda x:write_json_atomic(path,x,ensure_ascii=False,indent=2)
-  sync_checkout();results=inspect(a.mode,state,persist,a.check_only,a.followup)
+  results=run_inspection(a.mode,state,persist,a.check_only,a.followup)
   with (r/'watchdog-runs.jsonl').open('a') as f:f.write(json.dumps({'at':now.isoformat(),'mode':a.mode,'result':results},ensure_ascii=False)+'\n')
- # Followup is inside the same consolidated cron execution, not a new task.
- followup=None;minute=now.hour*60+now.minute
- if a.mode=='intraday':
-  if 500<=minute<510:followup=now.replace(hour=8,minute=30,second=0,microsecond=0)
-  elif 560<=minute<695 or 775<=minute<905:followup=now.replace(second=0,microsecond=0)+dt.timedelta(minutes=5-now.minute%5)
-  elif 940<=minute<1080:followup=now.replace(second=0,microsecond=0)+dt.timedelta(minutes=10-now.minute%10)
-  elif not a.followup and results:followup=now+dt.timedelta(minutes=15)
- elif not a.followup and any(v.get('problems') or v.get('error') for v in results.values()):followup=now+dt.timedelta(minutes=20)
+ # Preserve the scheduled nodes; a healthy late check needs no extra cloud wake-up.
+ followup=next_followup(a.mode,now,results,a.followup)
  print(json.dumps({'notify':False,'results':results,'state':'checked','followup_at':followup.isoformat() if followup else None},ensure_ascii=False))
 if __name__=='__main__':main()

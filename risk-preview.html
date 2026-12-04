@@ -99,7 +99,7 @@ h2{margin:0;font-size:15px;font-weight:400;color:var(--ink)}
 <div id="sparks" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
 <div class="grid" id="grid"></div>
 
-</main><div class="ui-mask" id="layerGuide" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="layerTitle"><div class="ui-modal-head"><div><h3 id="layerTitle">分组说明</h3></div><button type="button" class="ui-close" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body"><p id="layerText"></p></div></section></div><div class="ui-mask" id="riskGuide" hidden>
+</main><div class="ui-mask" id="riskGuide" hidden>
  <div class="ui-backdrop" onclick="uiPanel.close()"></div>
  <section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="riskGuideTitle">
   <div class="ui-modal-head"><div><h3 id="riskGuideTitle">全球风险 · 口径说明</h3></div><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div>
@@ -124,14 +124,12 @@ const CN={
  'S1_sahm':'Sahm 规则实时','S2_nfci':'芝加哥联储 NFCI','S3_real_10y':'10Y TIPS 实际利率','S4_term_premium':'ACM 10Y 期限溢价','S5_sofr_iorb':'SOFR-IORB 融资利差','S6_brent':'布伦特原油','S7_cape':'Shiller CAPE'
 };
 function cnName(m){return CN[m.id]||m.name}
-function isLicensed(m){return m.status==='connected'||m.status==='connected_stale'}
  ST_TXT={connected:'已直取',connected_stale:'已直取 · 陈旧',link_only:'跳源',restricted:'受限',pending:'待接入',missing:'缺数据',failed_no_cache:'读取失败'},
  ST_CLS={connected:'t-connected',connected_stale:'t-stale',link_only:'t-link',restricted:'t-restricted',pending:'t-pending',missing:'t-missing',failed_no_cache:'t-restricted'};
 let DATA=null,cur='全部',busy=false,curveChart=null,sparkCharts=[];
 function openDrawer(){uiPanel.open('mask')}
 function closeDrawer(){uiPanel.close()}
 function openRiskGuide(){let detail=document.getElementById('riskLayerDetails');if(!detail){detail=document.createElement('div');detail.id='riskLayerDetails';document.querySelector('#riskGuide .ui-modal-body').appendChild(detail)}detail.innerHTML=Object.entries(PANEL_Q).map(([key,text])=>'<h4>'+uiEsc(GL[key]||key)+'</h4><p>'+uiEsc(text)+'</p>').join('');uiPanel.open('riskGuide')}
-function openLayerGuide(title,text){$('layerTitle').textContent=title+' · 口径说明';$('layerText').textContent=text||'暂无额外说明';uiPanel.open('layerGuide')}
 function safeUrl(u){if(!u||typeof u!=='string')return null;try{const url=new URL(u);if(!/^https?:$/.test(url.protocol))return null;return url.toString()}catch(e){return null}}
 function esc(s){return uiEsc(s==null?'—':s)}
 function isLicensed(m){return m.status==='connected'||m.status==='connected_stale'}

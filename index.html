@@ -628,12 +628,12 @@ function marketSelection(date){
  return {day,row,daily,previous,prior,ratio};
 }
 function drawMarket(date){
- const {day,row,daily,ratio}=marketSelection(date),amount=uiNumber(row?.amount_yi)??uiNumber(daily?.amount_yi);
+ const {day,row,daily,previous,prior,ratio}=marketSelection(date),amount=uiNumber(row?.amount_yi)??uiNumber(daily?.amount_yi);
  document.getElementById('marketAmount').innerHTML=amount==null?'暂无数据':amount.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2})+'<small>亿</small>';
  const stamp=row?.t?.at(-1);document.getElementById('marketAmountInfo').textContent=day?'沪深京全A股 · '+day+(stamp?' '+stamp.slice(0,2)+':'+stamp.slice(2):' 收盘')+(marketLoadFailed?' · 本次未更新':''):'沪深京全A股';
  document.getElementById('marketRatio').innerHTML=ratio==null?'暂无基准':ratio.toFixed(2)+'<small>×</small>';
  document.getElementById('marketRatioInfo').textContent='近20日 · 同时点';
- const {day:chartDay,row:chartRow,previous:chartPrevious,prior:chartPrior}=marketSelection(date);
+ const chartDay=day,chartRow=row,chartPrevious=previous,chartPrior=prior;
  const dates=Object.keys(MARKET?.daily||{}).sort().slice(-30),key=JSON.stringify([chartDay,chartRow,chartPrevious,chartPrior,dates.map(x=>[x,MARKET.daily[x]])]);
  if(key===marketRenderKey)return;marketRenderKey=key;
  const todayTimes=chartRow?.five_t||[],times=[...new Set([...todayTimes,...(chartPrior?.five_t||[])])].sort(),labels=times.map(t=>t.slice(0,2)+':'+t.slice(2));
@@ -653,6 +653,14 @@ function drawMarket(date){
  }
 }
 let refreshQueued=false;
+// Compare only the live chart inputs; status and overview still refresh every time.
+let liveEtfRenderKey=null;
+function liveEtfKey(date,series,summary,indices){
+ return JSON.stringify([date,series.map((m,i)=>{
+  const source=indices?.[INDEX_CODES[i]];
+  return [m?.t,m?.p,m?.a,m?.pre,m?.date,m?.interval_minutes,m?.amt,m?.total_amt_yi,summary[E[i][0]],source?.date,source?.interval_minutes,source?.t,source?.p];
+ })]);
+}
 async function refresh(){
  if(busy){refreshQueued=true;return}
  busy=true;const marketRead=loadMarket(),directionRead=loadDirection(),requestView=view,rb=document.getElementById('rb'),st=document.getElementById('st'),bn=document.getElementById('banner');rb.disabled=true;rb.textContent='刷新中…';document.getElementById('dashboard').setAttribute('aria-busy','true');
@@ -663,9 +671,15 @@ async function refresh(){
    const ms=E.map(e=>LIVE.etfs?.[e[1]]),raw=String(LIVE.date||ms.find(x=>x?.date)?.date||'');
    if(!raw)throw new Error('行情缺少日期');
    TODAY=raw.includes('-')?raw:raw.slice(0,4)+'-'+raw.slice(4,6)+'-'+raw.slice(6);
-   const o={...LIVE.estimates};let count=0;
+   const o={...LIVE.estimates};
    if(!LIVE.estimates||uiNumber(o['合计'])==null||E.some(e=>uiNumber(o[e[0]])==null))throw new Error('权威成交额摘要缺失');
-   ms.forEach((m,i)=>{drawEtf(i,m,o[E[i][0]]);if(m?.p?.length)count++});
+   const count=ms.filter(m=>m?.p?.length).length;
+   const nextEtfKey=liveEtfKey(TODAY,ms,o,LIVE.index_minutes);
+   if(nextEtfKey!==liveEtfRenderKey){
+    liveEtfRenderKey=null;
+    ms.forEach((m,i)=>drawEtf(i,m,o[E[i][0]]));
+    liveEtfRenderKey=nextEtfKey;
+   }
    const ix=rows.findIndex(x=>x[0]===TODAY);if(ix>=0&&uiNumber(rows[ix][2])!=null){o['上证收盘']=+rows[ix][2];if(ix>0&&rows[ix-1][2]>0)o['上证涨跌幅']=+((rows[ix][2]/rows[ix-1][2]-1)*100).toFixed(2)}
    H[TODAY]={...H[TODAY],...o};fillSel();drawSum();table(TODAY);
    const localToday=bj().toISOString().slice(0,10);const stale=TODAY!==localToday;
@@ -677,6 +691,7 @@ async function refresh(){
    await Promise.all([loadHist(),loadHistoricalOverview(),m?Promise.resolve():j('./data/minutes/'+d+'.json').then(doc=>{if(!completeMinuteArchive(doc,d))throw Error('历史分时完整性校验失败');m=doc;minuteCache.set(d,doc)})]);
    const h=H[d]||{};fillSel();sel.value=d;
    if(view!==requestView)return;
+   liveEtfRenderKey=null;
    HIST_MINUTES=m;
    E.forEach((e,i)=>{const x=m?.etfs?.[e[1]];x?drawEtf(i,{...x,date:m.date||d,index_minutes:m.index_minutes,total_amt_yi:h['各组成交额']?.[e[0]]},h[e[0]]):noMin(i,h[e[0]])});
    bn.style.display=!m?'block':'none';bn.textContent=d+'：分时未存档';
@@ -691,7 +706,7 @@ sel.onchange=onSel;
 const initialDate=new URLSearchParams(location.search).get('date');if(initialDate&&/^\d{4}-\d{2}-\d{2}$/.test(initialDate))view=initialDate;
 (async()=>{await refresh();setInterval(()=>{if(document.hidden||window.dashboardVisible===false||busy)return;if(view==='live')refresh();else loadMarket().then(()=>drawMarket(view))},60000)})();
 // State can change at lunch/close without a new market snapshot.
-setInterval(()=>{if(!document.hidden)renderMarketStatus()},15000);
+setInterval(()=>{if(!document.hidden&&window.dashboardVisible!==false)renderMarketStatus()},15000);
 addEventListener('pageshow',()=>renderMarketStatus());document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderMarketStatus()});
 </script><script>
 /* ===== Unified dashboard dialogs and route continuity ===== */

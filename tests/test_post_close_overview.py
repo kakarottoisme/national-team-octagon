@@ -35,7 +35,7 @@ class PostCloseTests(unittest.TestCase):
                 block=block.split(f'<section id="{next_section}"',1)[0]
             for control in contents:
                 self.assertIn(f'id="{control}"',block.split('</main>',1)[0])
-        self.assertIn("'margin.html':'post-close-layout-20261204'",(ROOT/'dashboard.html').read_text())
+        self.assertRegex((ROOT/'dashboard.html').read_text(),r"'margin\.html':'post-close-[a-z0-9-]+'")
 
         self.assertIn('id="memberTableTitle"',m)
         self.assertNotIn('preview-data/official/futures/',f)

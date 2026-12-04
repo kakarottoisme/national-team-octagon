@@ -59,6 +59,25 @@ class WatchdogTests(unittest.TestCase):
  def test_market_read_is_part_of_same_live_watchdog(self):
   self.assertEqual(w.MODULES['live'],('live.yml',['data/live.json','data/market_turnover.json','data/market_direction.json']))
   self.assertIn('market',w.due('daily',self.now(0,40,28)))
+ def test_no_sync_or_assessment_when_no_targets(self):
+  state={'attempts':{},'unresolved':{}}
+  with patch.object(w,'due',return_value={}),patch.object(w,'sync_checkout') as sync,patch.object(w,'assess') as assess:
+   self.assertEqual(w.run_inspection('intraday',state,lambda _:None),{})
+   sync.assert_not_called();assess.assert_not_called()
+ def test_replans_after_sync_without_inspecting_expired_target(self):
+  state={'attempts':{},'unresolved':{}}
+  with patch.object(w,'due',side_effect=[{'live':'2026-11-27'},{}]),patch.object(w,'sync_checkout') as sync,patch.object(w,'assess') as assess:
+   self.assertEqual(w.run_inspection('intraday',state,lambda _:None),{})
+   sync.assert_called_once();assess.assert_not_called()
+ def test_followup_does_not_repeat_healthy_late_check_or_holiday(self):
+  healthy={'ic':{'problems':[]}}
+  pending={'ic':{'problems':['missing']}}
+  self.assertIsNone(w.next_followup('intraday',self.now(20,20),healthy))
+  self.assertEqual(w.next_followup('intraday',self.now(20,20),pending),self.now(20,35))
+  self.assertIsNone(w.next_followup('intraday',self.now(20,20),pending,True))
+  self.assertEqual(w.next_followup('intraday',self.now(9,20),healthy),self.now(9,25))
+  self.assertEqual(w.next_followup('intraday',self.now(15,40),healthy),self.now(15,50))
+  self.assertIsNone(w.next_followup('intraday',self.now(9,20,28),{}))
  def test_daily_skips_weekend_and_unknown_calendar(self):
   self.assertEqual(w.due('daily',dt.datetime(2026,11,30,0,40,tzinfo=w.TZ)),{})
   with patch.object(w,'is_trading_day',side_effect=ValueError('unknown')):
