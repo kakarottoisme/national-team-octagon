@@ -15,6 +15,7 @@ import urllib.request
 from zoneinfo import ZoneInfo
 from backend_io import write_json_atomic
 from market_factors import VERSION, FACTOR_DEFS, score_day, compact, evaluate
+from market_cycle_observation import from_market as observe_cn
 
 ROOT = Path(__file__).resolve().parent
 TZ = ZoneInfo('Asia/Shanghai')
@@ -151,7 +152,7 @@ def margin_context(path, day):
 def collect(output, now=None):
     now=now or dt.datetime.now(TZ)
     prior=json.loads(output.read_text()) if output.exists() else {}
-    tasks=[c for rows in MARKETS.values() for c,_ in rows]
+    tasks=[c for rows in MARKETS.values() for c,_ in rows]+['sh000001']
     series={};errors={}
     def get_one(c):
         try:return c,fetch(c,now),None
@@ -171,7 +172,17 @@ def collect(output, now=None):
             else:
                 markets[k]={'name':'A股' if k=='cn' else '美股','status':'missing','as_of':None,'error':str(e)}
     if markets['cn'].get('as_of'):
-        markets['cn']['margin']=margin_context(ROOT/'data/margin_balance.json',markets['cn']['as_of'])
+        cn = markets['cn']
+        cn['margin']=margin_context(ROOT/'data/margin_balance.json',cn['as_of'])
+        if cn['status']=='ok':
+            sse={r['date']:r['close'] for r in series.get('sh000001',{}).get('history',[])}
+            try:
+                cn['index_observation']=observe_cn(cn, ROOT, sse)
+            except (ValueError, KeyError, TypeError, IndexError) as e:
+                errors['cn_index_observation']=str(e)[:140]
+                old_watch=prior.get('markets',{}).get('cn',{}).get('index_observation')
+                if old_watch:
+                    cn['index_observation']=dict(old_watch, stale=True)
     observations={k:list(prior.get('observations',{}).get(k,[])) for k in MARKETS}
     for k,m in markets.items():
         if m['status']=='ok' and not any(r['date']==m['as_of'] and r.get('rule_version')==VERSION for r in observations[k]):

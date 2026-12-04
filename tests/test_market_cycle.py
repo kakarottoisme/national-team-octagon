@@ -83,7 +83,7 @@ opened=null;openFactorDetails('invalid');assert.equal(opened,null);
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertIn("b.onclick=()=>openFactorDetails(b.dataset.factorSide)",text)
         self.assertIn("querySelectorAll('a[href],button,summary')",text)
-        self.assertIn("'market-cycle.html':'history-side-toggle-20261203'",(ROOT/'dashboard.html').read_text())
+        self.assertIn("'market-cycle.html':'cn-index-observation-20261204'",(ROOT/'dashboard.html').read_text())
 
     def test_independent_output_workflow(self):
         y=(ROOT/'.github/workflows/market-cycle.yml').read_text()
