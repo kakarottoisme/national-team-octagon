@@ -282,7 +282,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 <div class="sec"><h2>大盘分时走势</h2><span class="side">沪深京全A股 · 成交额</span></div>
 <div class="market-chart-grid">
  <section class="c" aria-labelledby="marketIntradayTitle">
-  <div class="market-card-head"><h3 id="marketIntradayTitle">当日累计成交额</h3><p>今日 · 昨日同时刻对比</p></div>
+  <div class="market-card-head"><h3 id="marketIntradayTitle">今昨累计成交额对比</h3><p id="marketPriorMissing" hidden>前一交易日分时未存档</p></div>
   <div class="market-ch" id="marketIntradayChart"></div><div class="market-empty" id="marketIntradayEmpty" role="status" hidden>分时数据暂不可用</div>
  </section>
  <section class="c" aria-labelledby="marketDailyTitle">
@@ -642,7 +642,7 @@ function drawMarket(date){
  const todayTimes=chartRow?.five_t||[],times=[...new Set([...todayTimes,...(chartPrior?.five_t||[])])].sort(),labels=times.map(t=>t.slice(0,2)+':'+t.slice(2));
  const aligned=r=>times.map(t=>{const i=r?.five_t?.indexOf(t);return i>=0?uiNumber(r.five_cumulative_yi[i]):null}),current=aligned(chartRow),yesterday=aligned(chartPrior);
  const empty=document.getElementById('marketIntradayEmpty');empty.hidden=!!chartRow;document.getElementById('marketIntradayChart').hidden=!chartRow;
- document.querySelector('[aria-labelledby="marketIntradayTitle"] .market-card-head p').textContent=chartDay?chartDay+' · '+(chartPrior?chartPrevious+' 同时刻对比':'前一交易日分时未存档'):'暂无分时';
+ document.getElementById('marketPriorMissing').hidden=!chartRow||!!chartPrior;
  if(chartRow&&marketCharts[0])marketCharts[0].setOption({animation:false,tooltip:compactHover(marketCharts[0],labels,[{name:chartDay,data:current,format:v=>pointNumber(v,2,' 亿')},{name:chartPrevious||'前一交易日',data:yesterday,format:v=>pointNumber(v,2,' 亿')}]),legend:{top:2,left:12,textStyle:{fontSize:12,color:'#1f2733'}},grid:{left:64,right:20,top:42,bottom:32},xAxis:{type:'category',data:labels,boundaryGap:false,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true},axisLine:{lineStyle:{color:V.base}}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:chartDay,type:'line',data:current,showSymbol:false,connectNulls:false,itemStyle:{color:'#3f6baf'},lineStyle:{color:'#3f6baf',width:2}},{name:chartPrevious||'前一交易日',type:'line',data:yesterday,showSymbol:false,connectNulls:false,itemStyle:{color:'#9a855b'},lineStyle:{color:'#9a855b',width:1.5}}]},true);
  const de=document.getElementById('marketDailyEmpty');de.hidden=!!dates.length;document.getElementById('marketDailyChart').hidden=!dates.length;
  if(dates.length&&marketCharts[1]){const amounts=dates.map(x=>MARKET.daily[x].amount_yi);marketCharts[1].setOption({animation:false,tooltip:compactHover(marketCharts[1],dates,[{name:'全A成交额',data:amounts,format:v=>pointNumber(v,2,' 亿')}]),grid:{left:64,right:20,top:16,bottom:32},xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true,formatter:v=>v.slice(5)},axisTick:{show:false}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:'全A成交额',type:'bar',data:amounts,barMaxWidth:18,itemStyle:{color:'#446b99'}}]},true)}
