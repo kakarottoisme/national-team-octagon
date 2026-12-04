@@ -4,8 +4,8 @@
  "product": "IH",
  "source": "CFFEX",
  "range_start": "2015-04-16",
- "range_end": "2026-12-03",
- "collected_at": "2026-12-03T16:01:06+08:00",
+ "range_end": "2026-12-04",
+ "collected_at": "2026-12-04T20:22:03+08:00",
  "records": {
   "2015-04-16": {
    "trading_date": "2015-04-16",
@@ -137158,11 +137158,60 @@
    "observed_difference": 6457,
    "coverage_status": "complete_observed",
    "note": ""
+  },
+  "2026-12-04": {
+   "trading_date": "2026-12-04",
+   "source_url": "http://www.cffex.com.cn/sj/ccpm/202612/04/IH_1.csv",
+   "source_sha256": "aefacb80a35fd93b171771a2dbe9b8db166fd0a8a8c04c3f931635adaef5162f",
+   "source_status": "published",
+   "source_date_evidence": "2026-12-04",
+   "contracts": [
+    {
+     "contract": "IH2612",
+     "long": 9155,
+     "short": 10595,
+     "long_change": 1263,
+     "short_change": 782,
+     "long_rank": 2,
+     "short_rank": 2,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IH2703",
+     "long": 3444,
+     "short": 8071,
+     "long_change": 494,
+     "short_change": 585,
+     "long_rank": 2,
+     "short_rank": 2,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IH2706",
+     "long": 601,
+     "short": 2603,
+     "long_change": 139,
+     "short_change": 127,
+     "long_rank": 5,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    }
+   ],
+   "both_absent_contracts": [],
+   "long_observed": 13200,
+   "short_observed": 21269,
+   "net_short": 8069,
+   "observed_difference": 8069,
+   "coverage_status": "complete_observed",
+   "note": ""
   }
  },
  "coverage": {
-  "date_count": 4242,
-  "published": 2829,
+  "date_count": 4243,
+  "published": 2830,
   "missing": [
    "2015-04-18",
    "2015-04-19",
