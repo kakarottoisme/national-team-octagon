@@ -109,7 +109,7 @@ assert.equal(marketSelection(view).day,'2026-11-25');assert.equal(option.series[
   self.assertIn("else loadMarket().then(()=>drawMarket(view))",s)
   self.assertIn('<h3 id="marketIntradayTitle">今昨累计成交额对比</h3>',s)
   self.assertNotIn('同时刻对比',s[s.index('<section class="c" aria-labelledby="marketIntradayTitle"'):s.index('id="marketIntradayChart"')])
-  self.assertIn("'index.html':'national-summary-units-20261204'",(ROOT/'dashboard.html').read_text())
+  self.assertIn("'index.html':'national-eight-height-238-20261204'",(ROOT/'dashboard.html').read_text())
 
  def test_daily_average_uses_exactly_the_displayed_closed_bars(self):
   source=(ROOT/'index.html').read_text()

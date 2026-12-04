@@ -64,8 +64,8 @@ assert.equal(row(head('沪深300',null,null,null,null,{x:1.09},5,12.34)),'成交
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_eighth_card_controls_height_and_end_labels_stay_inside(self):
   s=(ROOT/'index.html').read_text()
-  self.assertIn('#g>.c>.ch{height:188px}',s)
-  self.assertIn('height:var(--national-card-height,286px)',s)
+  self.assertIn('#g>.c>.ch{height:162px}',s)
+  self.assertIn('height:var(--national-card-height,238px)',s)
   self.assertIn('new ResizeObserver(syncEtfCardHeight).observe',s)
   self.assertNotIn('min-height:122px',s);self.assertNotIn('min-height:144px',s)
   self.assertEqual(s.count("alignMinLabel:'left',alignMaxLabel:'right'"),2)
