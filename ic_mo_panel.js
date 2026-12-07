@@ -81,7 +81,7 @@ function icCard(r,phase){
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div></header><div class="leg-row icmo-legs">
  ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow,'',aHit))}
  ${leg('B 趋势',legAmount(r.b),b('规则','',bRules)+b('当前判定',bNow,bDetail,bHit))}
- ${leg('C 换月贴水',legAmount(r.c),b('规则','',cRules)+b('当前判定',`${cNow}<span class="c-next">；${nextC(p)}</span>`,cDetail,cHit))}
+ ${leg('C 换月贴水',legAmount(r.c),b('规则','',cRules)+b('当前判定',`${cNow}<br><span class="c-next">${nextC(p)}</span>`,cDetail,cHit))}
  ${leg('D 盈利再投',legAmount(r.d),b('规则','',dRules)+b('当前判定',dNow,dDetail,dHit))}</div></section>`;
 }
 function nextC(p){
