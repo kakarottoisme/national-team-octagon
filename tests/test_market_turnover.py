@@ -111,6 +111,36 @@ assert.equal(marketSelection(view).day,'2026-11-25');assert.equal(option.series[
   self.assertNotIn('同时刻对比',s[s.index('<section class="c" aria-labelledby="marketIntradayTitle"'):s.index('id="marketIntradayChart"')])
   self.assertRegex((ROOT/'dashboard.html').read_text(),r"'index\.html':'[a-z0-9-]+'",'index requires its own cache revision')
 
+ def test_intraday_total_uses_quote_time_excludes_lunch_and_never_substitutes_a_partial_close(self):
+  s=(ROOT/'index.html').read_text();code=s[s.index('function marketSelection('):s.index('let refreshQueued=')]
+  js=r'''const assert=require('assert');let view='live',marketRenderKey=null,marketLoadFailed=false;
+const uiNumber=v=>v==null?null:+v,elements={},document={getElementById:id=>elements[id]||(elements[id]={})},marketCharts=[null,null];
+const day='2026-12-07',prior='2026-12-04',row={t:['1130'],amount_yi:9600,complete:false};
+const MARKET={latest:day,minutes:{[day]:row},daily:{[prior]:{amount_yi:20400.903}}};
+'''+code+r'''
+assert.deepEqual(['0930','1000','1130','1230','1300','1330','1500','1599'].map(marketElapsedMinutes),[0,30,120,null,120,150,240,null]);
+assert.equal(marketTurnoverTotals({complete:false,t:['0930'],amount_yi:111}).estimated,null);
+assert.equal(marketTurnoverTotals({complete:false,t:['1330'],amount_yi:11250}).estimated,18000);
+assert.equal(marketTurnoverTotals({complete:false,t:['1500'],amount_yi:17000}).actual,null);
+assert.equal(marketTurnoverTotals(null,null,{complete:false,t:['1459'],amount_yi:17000}).priorTotal,null);
+assert.equal(marketTurnoverTotals(null,null,{complete:true,t:['1500'],amount_yi:17500}).priorTotal,17500);
+drawMarket(day,day);
+assert.equal(elements.marketPriorTotalLabel.textContent,'昨日总成交额');
+assert.equal(elements.marketPriorTotal.textContent,'20,400.90 亿');
+assert.equal(elements.marketTodayTotalLabel.textContent,'预计今日总成交额');
+assert.equal(elements.marketTodayTotal.textContent,'19,200.00 亿');
+assert.equal(elements.marketPriorMissing.hidden,false);
+drawMarket(day,'2026-12-08');assert.equal(elements.marketTodayTotal.textContent,'—');
+MARKET.daily[day]={amount_yi:19000};drawMarket(day,day);
+assert.equal(elements.marketTodayTotalLabel.textContent,'今日总成交额');
+assert.equal(elements.marketTodayTotal.textContent,'19,000.00 亿');
+view=day;drawMarket(day,day);
+assert.equal(elements.marketPriorTotalLabel.textContent,'上一交易日总成交额');
+assert.equal(elements.marketTodayTotalLabel.textContent,'当日总成交额');
+assert.equal(elements.marketTodayTotal.textContent,'19,000.00 亿');
+'''
+  r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
+
  def test_daily_average_uses_exactly_the_displayed_closed_bars(self):
   source=(ROOT/'index.html').read_text()
   code=source[source.index('function pointNumber('):source.index('function matchedIndexSource(')]+source[source.index('function marketSelection('):source.index('let refreshQueued=')]

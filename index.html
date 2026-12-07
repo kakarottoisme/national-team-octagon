@@ -235,6 +235,11 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .ui-page[data-ui-view="funds"] #g>.c.sum>.t{min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;grid-template-rows:none}
 .ui-page[data-ui-view="funds"] .market-card-head{padding:12px 16px 8px}
 .ui-page[data-ui-view="funds"] .market-card-head h3{font-size:14px;line-height:22px;margin:0}
+.ui-page[data-ui-view="funds"] .market-intraday-body{display:flex;flex-direction:column;height:283px;margin-bottom:8px}
+.ui-page[data-ui-view="funds"] .market-turnover-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding:0 16px 4px;font-size:13px;line-height:20px}
+.ui-page[data-ui-view="funds"] .market-turnover-value{display:block;font-variant-numeric:tabular-nums}
+.ui-page[data-ui-view="funds"] #marketIntradayChart{height:auto;flex:1;min-height:0;margin-bottom:0}
+@media(max-width:699px){.ui-page[data-ui-view="funds"] .market-intraday-body{height:247px}}
 .ui-page[data-ui-view="funds"] .market-daily-body{position:relative}
 .ui-page[data-ui-view="funds"] .market-daily-legend{position:absolute;z-index:1;top:2px;left:16px;right:16px;display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;pointer-events:none}
 .ui-page[data-ui-view="funds"] .market-bar-key,.ui-page[data-ui-view="funds"] .market-average{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:22px;white-space:nowrap;color:var(--ink)}
@@ -287,7 +292,13 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 <div class="market-chart-grid">
  <section class="c" aria-labelledby="marketIntradayTitle">
   <div class="market-card-head"><h3 id="marketIntradayTitle">今昨累计成交额对比</h3><p id="marketPriorMissing" hidden>前一交易日分时未存档</p></div>
-  <div class="market-ch" id="marketIntradayChart"></div><div class="market-empty" id="marketIntradayEmpty" role="status" hidden>分时数据暂不可用</div>
+  <div class="market-intraday-body">
+   <div class="market-turnover-summary">
+    <div><span id="marketPriorTotalLabel">昨日总成交额</span> <span class="market-turnover-value" id="marketPriorTotal">—</span></div>
+    <div><span id="marketTodayTotalLabel">预计今日总成交额</span> <span class="market-turnover-value" id="marketTodayTotal">—</span></div>
+   </div>
+   <div class="market-ch" id="marketIntradayChart"></div><div class="market-empty" id="marketIntradayEmpty" role="status" hidden>分时数据暂不可用</div>
+  </div>
  </section>
  <section class="c" aria-labelledby="marketDailyTitle">
   <div class="market-card-head"><h3 id="marketDailyTitle">近30日成交额</h3></div>
@@ -306,7 +317,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
    <button class="ui-close" type="button" id="guideClose" aria-label="关闭" onclick="closeGuide()">&#215;</button></div>
   <div class="ui-modal-body">
    <h4>国家队分时数据</h4><p>本页“国家队”是既有七组宽基ETF观察名单的简称，不代表已确认的国家队实际买卖。大额分钟成交额、主动净买入与同时点倍数仍沿用原七组口径；不与全A大盘数据混算。历史大额与蓝柱优先读取已恢复的真实1分钟存档及同源摘要；全部固定成分同日累计额与日K核对通过后才入库，旧5分钟版本留档，不拆分造分钟。尚未恢复的日期才按原存档粒度展示。历史主动净买入优先采用同日完整的七组成分内外盘方向。缺完整方向时，按22只成分同日15分钟价格变化和成交额估算；能核对的七只主ETF保留旧档方向，其余成分估算。估算不等于真实主动成交，也不代表国家队实际买卖。</p>
-   <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今日与前一交易日同刻对照，不随上方国家队历史选日回退；参考日以本数据源最新真实日期为准。日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动净买入是沪深京A股逐股内外盘比例乘该股累计成交额后求和的估算，非逐笔主动买卖金额；新浪hs_a完整股票清单，腾讯每股内外盘/成交额，同日与时点校验，不把不同股价的股数直接汇总。清单未验证为883957专属成分，金额与883957只做范围核对，不缩放估算。不完整刷新不覆盖已有完整估算，部分值不放大成全市场；历史从接入日起存档。更早日期另从同花顺公开历史日汇总取每股当日成交额、内盘和外盘，采用同一公式估算；逐股先算再求和，剔除当日尚未上市股票，严格核验字段日期/单位、重复代码及与全A金额的范围误差。旧退市股票池未完全核验，缺方向的股票不计入；历史估算不当作全量、不补零、不按金额覆盖比例放大；历史与腾讯实时方向分类可能不同，不能直接把源切换差异解释为资金变化。已有实时记录优先且不被回溯值覆盖。每股输入、覆盖、原始时间保留后台，同花顺全天预测仍未接入。</p>
+   <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今昨累计成交额对比以选定日期及其前一交易日为准；最新行情使用本数据源最新真实日期。昨日总成交额取前一交易日同源日额，日额缺失时用完整分时累计。预计今日总成交额 = 截至最新行情时点的累计成交额 ÷ 已交易时间占比。全天按 240 分钟（09:30–11:30、13:00–15:00），午休不计；例如 11:30 的进度为 50%。这是按当前成交速度线性外推，收盘后或选择历史日期只显示实际总额。日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动净买入是沪深京A股逐股内外盘比例乘该股累计成交额后求和的估算，非逐笔主动买卖金额；新浪hs_a完整股票清单，腾讯每股内外盘/成交额，同日与时点校验，不把不同股价的股数直接汇总。清单未验证为883957专属成分，金额与883957只做范围核对，不缩放估算。不完整刷新不覆盖已有完整估算，部分值不放大成全市场；历史从接入日起存档。更早日期另从同花顺公开历史日汇总取每股当日成交额、内盘和外盘，采用同一公式估算；逐股先算再求和，剔除当日尚未上市股票，严格核验字段日期/单位、重复代码及与全A金额的范围误差。旧退市股票池未完全核验，缺方向的股票不计入；历史估算不当作全量、不补零、不按金额覆盖比例放大；历史与腾讯实时方向分类可能不同，不能直接把源切换差异解释为资金变化。已有实时记录优先且不被回溯值覆盖。每股输入、覆盖、原始时间保留后台，同花顺全天预测仍未接入。</p>
    <div class="msteps">
     <div class="mstep"><i>1</i><b>大额分钟成交额</b> —— 各组单分钟成交额超过各自阈值的分钟，合计成交了多少。</div>
     <div class="mstep"><i>2</i><b>主动净买入（推算）</b> —— 方向：主动买更猛还是主动卖更猛，只是方向线索。买方主动接受卖方报价减去卖方主动接受买方报价，非资金净流入。</div>
@@ -641,17 +652,39 @@ function drawDirection(date){
  el.title=r?'覆盖 '+r.covered+'/'+r.expected+' 只 · '+(historic?'历史可取股票样本；未完全核验退市股票，缺项不补0、不放大 · ':'')+'逐股内外盘比例估算，不是逐笔主动成交金额':'';
 }
 function marketSelection(date){
- const d=MARKET,day=view==='live'?d?.latest:date,row=d?.minutes?.[day],daily=d?.daily?.[day],days=Object.keys(d?.daily||{}).sort(),previous=days.filter(x=>x<day).at(-1),prior=d?.minutes?.[previous];
+ const d=MARKET,day=view==='live'?d?.latest:date,row=d?.minutes?.[day],daily=d?.daily?.[day],days=Object.keys(d?.daily||{}).sort(),previous=[...new Set([...days,...Object.keys(d?.minutes||{})])].sort().filter(x=>x<day).at(-1),prior=d?.minutes?.[previous];
  const tick=row?.five_t?.at(-1),history=days.filter(x=>x<day).slice(-20),values=history.map(x=>{const r=d?.minutes?.[x],i=r?.five_t?.indexOf(tick);return r?.complete&&i>=0?uiNumber(r.five_cumulative_yi[i]):null});
  const last=uiNumber(row?.five_cumulative_yi?.at(-1)),ratio=values.length===20&&values.every(v=>v!=null&&v>0)&&last!=null?last/(values.reduce((a,b)=>a+b,0)/20):null;
  return {day,row,daily,previous,prior,ratio};
 }
-function drawMarket(date){
+function marketElapsedMinutes(tick){
+ if(!/^(?:[01]\d|2[0-3])[0-5]\d$/.test(tick))return null;
+ const minute=60*Number(tick.slice(0,2))+Number(tick.slice(2));
+ if(minute>=570&&minute<=690)return minute-570;
+ if(minute>690&&minute<780)return null;
+ return minute>=780&&minute<=900?120+minute-780:null;
+}
+function marketTurnoverTotals(row,daily,prior,priorDaily){
+ const valid=v=>{const n=uiNumber(v);return n!=null&&n>=0?n:null};
+ const closed=(minute,summary)=>valid(summary?.amount_yi)??(minute?.complete===true?valid(minute.amount_yi):null);
+ const priorTotal=closed(prior,priorDaily),actual=closed(row,daily);
+ const elapsed=marketElapsedMinutes(row?.t?.at(-1)),amount=valid(row?.amount_yi);
+ const estimated=actual==null&&row?.complete===false&&amount!=null&&elapsed>0&&elapsed<240?amount*240/elapsed:null;
+ return {priorTotal,actual,estimated};
+}
+function drawMarket(date,today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10)){
  const {day,row,daily,previous,prior,ratio}=marketSelection(date),amount=uiNumber(row?.amount_yi)??uiNumber(daily?.amount_yi);
  document.getElementById('marketAmount').innerHTML=amount==null?'暂无数据':amount.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2})+'<small>亿</small>';
  const stamp=row?.t?.at(-1);document.getElementById('marketAmountInfo').textContent=day?'沪深京全A股 · '+day+(stamp?' '+stamp.slice(0,2)+':'+stamp.slice(2):' 收盘')+(marketLoadFailed?' · 本次未更新':''):'沪深京全A股';
  document.getElementById('marketRatio').innerHTML=ratio==null?'暂无基准':ratio.toFixed(2)+'<small>×</small>';
  document.getElementById('marketRatioInfo').textContent='近20日 · 同时点';
+ const {priorTotal,actual,estimated}=marketTurnoverTotals(row,daily,prior,MARKET?.daily?.[previous]);
+ const isToday=view==='live'&&day===today;
+ const formatTotal=v=>v==null?'—':v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' 亿';
+ document.getElementById('marketPriorTotalLabel').textContent=isToday?'昨日总成交额':'上一交易日总成交额';
+ document.getElementById('marketPriorTotal').textContent=formatTotal(priorTotal);
+ document.getElementById('marketTodayTotalLabel').textContent=isToday&&actual==null?'预计今日总成交额':isToday?'今日总成交额':'当日总成交额';
+ document.getElementById('marketTodayTotal').textContent=formatTotal(actual??(isToday?estimated:null));
  const chartDay=day,chartRow=row,chartPrevious=previous,chartPrior=prior;
  const dates=Object.keys(MARKET?.daily||{}).sort().slice(-30),key=JSON.stringify([chartDay,chartRow,chartPrevious,chartPrior,dates.map(x=>[x,MARKET.daily[x]])]);
  if(key===marketRenderKey)return;marketRenderKey=key;

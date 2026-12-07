@@ -109,8 +109,8 @@ for(const [i,threshold] of [[1,3],[2,2]]){
 '''
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_turnover_legend_and_symbols_match_line_colors(self):
-  s=(ROOT/'index.html').read_text();code='function drawMarket('+s.split('function drawMarket(',1)[1].split('let refreshQueued=',1)[0]
-  js=r'''const assert=require('assert');let option,marketRenderKey=null,marketLoadFailed=false;
+  s=(ROOT/'index.html').read_text();code=s[s.index('function marketElapsedMinutes('):s.index('let refreshQueued=',1)]
+  js=r'''const assert=require('assert');let option,view='live',marketRenderKey=null,marketLoadFailed=false;
 const elements={},document={getElementById:id=>elements[id]||(elements[id]={}),querySelector:()=>({textContent:''})};
 const row={five_t:['0930','0935'],five_cumulative_yi:[100,200],amount_yi:200,t:['0930','0935']},prior={five_t:['0930','0935'],five_cumulative_yi:[120,240]};
 const MARKET={daily:{'2026-12-02':{amount_yi:240},'2026-12-03':{amount_yi:200}}},original=JSON.stringify(MARKET);
