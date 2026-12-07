@@ -18,14 +18,11 @@ function targetAt(r,spot){
 const known=v=>typeof v==='number'&&Number.isFinite(v);
 const legAmount=value=>known(value)?String(Math.abs(value)):'待确认';
 const missing=what=>'数据缺失：'+what+'；暂不判定';
-function nextA(r){
- if(!known(r.snapshot?.index500)||!known(r.a))return missing('中证500或A手数');
- const idx=aIndex(r.snapshot.index500),down=grid.slice(0,idx).reverse().find(g=>g.lots!==r.a),j=grid.findIndex((g,k)=>k>idx&&g.lots!==r.a);
- return [down?`指数 ≤ ${n(down.max)} → ${down.lots} 手`:'',j>=0?`指数 > ${n(grid[j-1].max)} → ${grid[j].lots} 手`:''].filter(Boolean).join('<br>')||'已在固定档位，无其他变化条件';
-}
-function nextB(r){
- const p=r.snapshot,h=(PACK.index_history||[]).filter(x=>x.date<=p.date),same=h.at(-1)?.date===p.date;const last= h.slice(-250);const base=last.reduce((s,x)=>s+x.close,0)-(same?last[0]?.close:0);const upper=same?1.01*base/(250-1.01):p.ma250*1.01;const lower=same?.99*base/(250-.99):p.ma250*.99;
- return {upper,lower};
+function dNextCloseLower(snapshot){
+ const history=(PACK.index_history||[]).filter(x=>x.date<=snapshot.date).slice(-249);
+ if(history.length!==249||history.at(-1)?.date!==snapshot.date||history.some(x=>!known(x.close)||x.close<=0))return null;
+ // The next close itself occupies the last slot of the next MA250.
+ return .99*history.reduce((sum,x)=>sum+x.close,0)/(250-.99);
 }
 function rollingPut(r,code){return !!code&&((r.rolling_exits||[]).includes(code)||(r.snapshot?.options?.[code]?.days??Infinity)<=10);}
 function canAddPut(r){
@@ -50,7 +47,7 @@ function moThreshold(r){
 }
 function icCard(r,phase){
  const p=r.snapshot,ci=r.cinfo||{},validSpot=known(p.index500),validMA=known(p.ma250)&&p.ma250>0,g=validSpot?aIndex(p.index500):-1;
- const tb=validSpot&&validMA?nextB(r):null,model=qty(r.ic_target),note=r.delta_kind==='implied-intraday'?'盘中预判':'收盘正式';
+ const model=qty(r.ic_target),note=r.delta_kind==='implied-intraday'?'盘中预判':'收盘正式';
  const aTable=`<table class="lv"><tbody>${grid.map((x,i)=>`<tr${i===g&&known(r.a)&&r.a===x.lots?' class="on"':''}><td><span>${x.label}</span></td><td><span>${x.lots} 手</span></td></tr>`).join('')}</tbody></table>`;
  const aNow=validSpot&&known(r.a)?`中证500 ${n(p.index500,3)} → ${r.a} 手`:missing('中证500或A手数');
  const inTrend=validSpot&&validMA,below=inTrend&&p.index500<p.ma250*.99;
@@ -63,24 +60,29 @@ function icCard(r,phase){
  let dReason=!inTrend?'':base===0?'底仓为0':below?'低于下轨':r.d>0?'盈利达标':'盈利未达下一档';
  const dNow=inTrend&&base!=null&&known(r.d)&&known(r.d_pnl)?`${dReason} → ${r.d} 手`:missing('D判定所需数据');
  const dDetail=known(r.d_pnl)?`累计期货净盈利 ${money(r.d_pnl)}`:'';
- let dNext;
- if(!inTrend||base==null||!known(r.d)||!known(r.d_pnl))dNext=missing('D触发条件');
- else if(r.cool)dNext='回撤冷却中；结束后按当时条件重算';
- else if(base===0)dNext='底仓恢复为正后，按盈利条件重算';
- else if(limit!=null&&r.d>=limit)dNext=`已达本腿上限 ${limit} 手；底仓为0或指数跌破下轨 → 0 手`;
- else if(!known(r.d_need))dNext=missing('下一档盈利门槛');
- else dNext=[below?`指数 ≥ ${n(tb.lower,2)} 且累计净盈利再增 ${money(r.d_need)} → ${r.d+1} 手`:`累计净盈利再增 ${money(r.d_need)} → ${r.d+1} 手`,!below&&r.d>0?'底仓为0或指数跌破下轨 → 0 手':''].filter(Boolean).join('<br>');
+ let dThreshold;
+ if(!inTrend||base==null||!known(r.d)||!known(r.d_pnl))dThreshold=missing('D触发条件');
+ else if(r.cool)dThreshold='回撤冷却中，结束后按当时条件重算';
+ else if(base===0)dThreshold='底仓恢复为正后，按盈利条件重算';
+ else if(r.d>=limit)dThreshold=`已达本腿上限 ${limit} 手`;
+ else if(!known(r.d_need)||r.d_need<0)dThreshold=missing('下一档盈利门槛');
+ else {
+  const lower=dNextCloseLower(p);
+  const spot=lower==null?'下次收盘不低于下轨':'下次收盘指数 ≥ '+n(lower,2)+' 点';
+  const profit=r.d_need===0?'累计期货净盈利已达下一档':`累计期货净盈利 ≥ ${money(r.d_pnl+r.d_need)}元`;
+  dThreshold=`下一档 ${r.d+1} 手：${spot} 且${profit}`;
+ }
  const aHit=validSpot&&known(r.a)&&r.a===grid[g].lots,bHit=inTrend&&known(r.b),dHit=inTrend&&base!=null&&known(r.d)&&known(r.d_pnl);
  const bRule=bHit?(p.index500>p.ma250*1.01?0:below?1:2):-1,cRule=cKnown?(ci.rate>=.1?0:ci.rate<.03?1:2):-1;
  const cHit=cKnown&&r.c===[2,-2,0][cRule],dReset=dHit&&(base===0||below)&&r.d===0,dGain=dHit&&!below&&base>0&&r.d>0;
  const bRules=[rule('指数 &gt; 上轨（MA250 × 1.01） → 2 手',bRule===0),rule('指数 &lt; 下轨（MA250 × 0.99） → 0 手',bRule===1)].join('<br>');
  const cRules='仅在到期换月时，按新近月年化贴水判定<br>'+[rule('≥10% → 2 手（计入底仓）',cHit&&cRule===0),rule('&lt;3% → 2 手（扣除底仓）',cHit&&cRule===1),rule('其余 → 0 手',cHit&&cRule===2)].join('；');
- const dRules=rule('重置后累计期货净盈利的50%覆盖一手12%估算保证金 → 每档 1 手，最多4手',dGain)+'<br>'+rule('底仓为0或指数跌破下轨 → 0 手',dReset);
+ const dRules=rule('重置后累计期货净盈利的50%覆盖一手12%估算保证金 → 每档 1 手，最多 4 手（'+dThreshold+'）',dGain)+'<br>'+rule('底仓为 0 或指数跌破下轨（MA250 × 0.99） → 0 手',dReset);
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div></header><div class="leg-row icmo-legs">
- ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow,'',aHit)+b('变化条件','',nextA(r)))}
+ ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow,'',aHit))}
  ${leg('B 趋势',legAmount(r.b),b('规则','',bRules)+b('当前判定',bNow,bDetail,bHit))}
  ${leg('C 换月贴水',legAmount(r.c),b('规则','',cRules)+b('当前判定',`${cNow}<span class="c-next">；${nextC(p)}</span>`,cDetail,cHit))}
- ${leg('D 盈利再投',legAmount(r.d),b('规则','',dRules)+b('当前判定',dNow,dDetail,dHit)+b('变化条件','',dNext))}</div></section>`;
+ ${leg('D 盈利再投',legAmount(r.d),b('规则','',dRules)+b('当前判定',dNow,dDetail,dHit))}</div></section>`;
 }
 function nextC(p){
  const f=Object.keys(p.futures||{}).sort(),near=p.futures?.[f[0]],nxt=f[1];
