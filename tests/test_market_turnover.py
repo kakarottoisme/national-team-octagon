@@ -111,33 +111,43 @@ assert.equal(marketSelection(view).day,'2026-11-25');assert.equal(option.series[
   self.assertNotIn('同时刻对比',s[s.index('<section class="c" aria-labelledby="marketIntradayTitle"'):s.index('id="marketIntradayChart"')])
   self.assertRegex((ROOT/'dashboard.html').read_text(),r"'index\.html':'[a-z0-9-]+'",'index requires its own cache revision')
 
- def test_intraday_total_uses_quote_time_excludes_lunch_and_never_substitutes_a_partial_close(self):
+ def test_intraday_total_uses_prior_twenty_complete_days_at_exact_quote_time(self):
   s=(ROOT/'index.html').read_text();code=s[s.index('function marketSelection('):s.index('let refreshQueued=')]
+  fixtures=json.dumps(m.TIMES)
   js=r'''const assert=require('assert');let view='live',marketRenderKey=null,marketLoadFailed=false;
 const uiNumber=v=>v==null?null:+v,elements={},document={getElementById:id=>elements[id]||(elements[id]={})},marketCharts=[null,null];
-const day='2026-12-07',prior='2026-12-04',row={t:['1130'],amount_yi:9600,complete:false};
-const MARKET={latest:day,minutes:{[day]:row},daily:{[prior]:{amount_yi:20400.903}}};
+const times='''+fixtures+r''',day='2026-12-07',prior='2026-12-04',row={t:['1356'],amount_yi:12000,complete:false};
+const history=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'));
+const archive=(share,{total=20000,complete=true}={})=>({t:times,complete,amount_yi:total,cumulative_yi:times.map(t=>t==='1356'?total*share:t==='1355'?total*.5:t==='1500'?total:total*.4)});
+const MARKET={latest:day,minutes:{[day]:row,'2026-09-30':archive(.2),'2026-12-02':archive(.9,{complete:false}),'2026-12-03':archive(.9,{total:123}), '2026-12-08':archive(.95)},daily:{[prior]:{amount_yi:20400.903},'2026-09-30':{amount_yi:20000},'2026-12-03':{amount_yi:20000},'2026-12-08':{amount_yi:20000}}};
+for(const [i,date] of history.entries()){MARKET.minutes[date]=archive(i<10?.7:.9);MARKET.daily[date]={amount_yi:20000};}
 '''+code+r'''
 assert.deepEqual(['0930','1000','1130','1230','1300','1330','1500','1599'].map(marketElapsedMinutes),[0,30,120,null,120,150,240,null]);
-assert.equal(marketTurnoverTotals({complete:false,t:['0930'],amount_yi:111}).estimated,null);
-assert.equal(marketTurnoverTotals({complete:false,t:['1330'],amount_yi:11250}).estimated,18000);
-assert.equal(marketTurnoverTotals({complete:false,t:['1500'],amount_yi:17000}).actual,null);
+const progress=t=>marketHistoricalProgress(day,t,MARKET.minutes,MARKET.daily);
+assert.equal(progress('1356'),.8);assert.equal(progress('1355'),.5);
+assert.equal(progress('0930'),null);assert.equal(progress('1230'),null);assert.equal(progress('1500'),null);
+assert.equal(marketTurnoverTotals({complete:false,t:['1500'],amount_yi:17000},null,null,null,day,MARKET).actual,null);
 assert.equal(marketTurnoverTotals(null,null,{complete:false,t:['1459'],amount_yi:17000}).priorTotal,null);
 assert.equal(marketTurnoverTotals(null,null,{complete:true,t:['1500'],amount_yi:17500}).priorTotal,17500);
-drawMarket(day,day);
+DRAW();
 assert.equal(elements.marketPriorTotalLabel.textContent,'昨日总成交额');
 assert.equal(elements.marketPriorTotal.textContent,'20,400.90 亿');
 assert.equal(elements.marketTodayTotalLabel.textContent,'预计今日总成交额');
-assert.equal(elements.marketTodayTotal.textContent,'19,200.00 亿');
+assert.equal(elements.marketTodayTotal.textContent,'15,000.00 亿');
 assert.equal(elements.marketPriorMissing.hidden,false);
+delete MARKET.minutes['2026-09-30'];
+const deleted=MARKET.minutes[history[0]];delete MARKET.minutes[history[0]];
+DRAW();assert.equal(elements.marketTodayTotal.textContent,'—');
+MARKET.minutes[history[0]]=deleted;
 drawMarket(day,'2026-12-08');assert.equal(elements.marketTodayTotal.textContent,'—');
-MARKET.daily[day]={amount_yi:19000};drawMarket(day,day);
+MARKET.daily[day]={amount_yi:19000};DRAW();
 assert.equal(elements.marketTodayTotalLabel.textContent,'今日总成交额');
 assert.equal(elements.marketTodayTotal.textContent,'19,000.00 亿');
-view=day;drawMarket(day,day);
+view=day;DRAW();
 assert.equal(elements.marketPriorTotalLabel.textContent,'上一交易日总成交额');
 assert.equal(elements.marketTodayTotalLabel.textContent,'当日总成交额');
 assert.equal(elements.marketTodayTotal.textContent,'19,000.00 亿');
+function DRAW(){drawMarket(day,day)}
 '''
   r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
 
