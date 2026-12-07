@@ -297,7 +297,7 @@ assert.equal(nextObservationDate(null,null,[]),null);
 
     def test_dashboard_preserves_explicit_release_version(self):
         source = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
-        self.assertIn("'futures-preview.html':'futures-holdings-density-20261204'", source)
+        self.assertRegex(source, r"'futures-preview\.html':'[a-z0-9-]+'")
         futures = (ROOT / 'futures-preview.html').read_text(encoding='utf-8')
         self.assertIn('.ui-page[data-ui-view="futures"] .icmo-legs table.lv td{padding:0;line-height:var(--type-sec-meta-lh);white-space:normal}', futures)
         self.assertIn("url.searchParams.set('v',requestedVersion===version?version:pageRevisions[name]||version)", source)

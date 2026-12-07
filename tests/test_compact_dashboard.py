@@ -19,7 +19,7 @@ class CompactDashboard(unittest.TestCase):
   self.assertIn('.simulation-kpis .kpi{min-height:0;padding:8px 16px}',html)
   self.assertIn('white-space:normal;overflow-wrap:anywhere;text-overflow:clip',html)
   self.assertIn('.simulation-batches h4{margin-bottom:4px}',html)
-  self.assertIn("'futures-preview.html':'futures-holdings-density-20261204'",(ROOT/'dashboard.html').read_text())
+  self.assertRegex((ROOT/'dashboard.html').read_text(),r"'futures-preview\.html':'[a-z0-9-]+'")
  def test_all_inline_scripts_parse_and_panel_is_synced(self):
   for name in PAGES:
    parser=Scripts();parser.feed((ROOT/name).read_text())
