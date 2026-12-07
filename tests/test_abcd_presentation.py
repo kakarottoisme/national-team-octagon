@@ -29,16 +29,16 @@ let initC=structuredClone(base);initC.c=0;initC.cinfo={};assert.equal(hits(initC
 let conflict=structuredClone(base);conflict.c=-2;assert.equal(hits(conflict)[2],0);
 let gain=structuredClone(base);gain.snapshot.index500=8000;gain.d=2;gain.d_pnl=1000000;assert.equal(hits(gain)[3],1);assert.ok(articles(gain)[3].includes('<span class="rule-hit">重置后累计期货净盈利'));
 const css=(html.match(/<style>[\s\S]*?<\/style>/g)||[]).join('');assert.ok(css.includes('--icmo-match-color:#3f6baf'));assert.ok(css.includes('.rule-hit'));assert.ok(css.includes('.judgment-hit'));
-for(const [i,row] of rows.entries()){assert.ok(row.includes('规则'));assert.ok(row.includes('当前判定'));assert.equal(row.includes('变化条件'),i!==1);assert.ok(!row.includes('现状'));assert.ok(!row.includes('下次变化'));}
+for(const [i,row] of rows.entries()){assert.ok(row.includes('规则'));assert.ok(row.includes('当前判定'));assert.equal(row.includes('变化条件'),i===0||i===3);assert.ok(!row.includes('现状'));assert.ok(!row.includes('下次变化'));}
 assert.ok(rows[0].includes('中证500 6,496.361 → 2 手'));assert.ok(rows[0].includes('指数 ≤ 6,000 → 4 手'));assert.ok(!rows[0].includes('/ IC'));assert.ok(!rows[0].includes('A4'));
 assert.ok(rows[1].includes('MA250 7,772.78 · 上轨 7,850.51 · 下轨 7,695.05'));assert.ok(!rows[1].includes('低于下轨'));assert.ok(!rows[1].includes('两轨之间'));assert.ok(!rows[1].includes('B2'));
-assert.ok(rows[2].includes('仅在到期换月时，按新近月年化贴水判定'));assert.ok(rows[2].includes('2026-11-20判定IC2612贴水 22.6% → 2 手'));assert.ok(rows[2].includes('2026-12-18 到期换月 → 按新近月IC2701的贴水重判'));assert.ok(!rows[2].includes('保持至下次'));assert.ok(!rows[2].includes('加2'));
+assert.ok(rows[2].includes('仅在到期换月时，按新近月年化贴水判定'));assert.ok(rows[2].includes('2026-11-20判定IC2612贴水 22.6% → 2 手'));assert.ok(articles(base)[2].includes('<div class="k">当前判定</div><div class="v judgment-hit">2026-11-20判定IC2612贴水 22.6% → 2 手<span class="c-next">；下次2026-12-18按新近月IC2701的贴水重判</span></div>'));assert.ok(!rows[2].includes('保持至下次'));assert.ok(!rows[2].includes('加2'));
 assert.ok(rows[3].includes('低于下轨 → 0 手'));assert.ok(rows[3].includes('且'));assert.ok(!rows[3].includes('先满足'));
 for(const [spot,a] of [[5000,10],[5000.1,8],[5250,8],[5500,6],[6000,4],[6000.1,2],[9000,2]]){let r=structuredClone(base);r.a=a;r.snapshot.index500=spot;let arow=parts(r)[0];assert.ok(arow.includes('→ '+a+' 手'));}
 let initial=structuredClone(base);initial.c=0;initial.cinfo={};assert.ok(parts(initial)[2].includes('尚无换月判定，初始状态 → 0 手'));
 let negative=structuredClone(base);negative.c=-2;negative.cinfo.rate=.02;assert.ok(parts(negative)[2].includes('2026-11-20判定IC2612贴水 2.0% → 2 手'));assert.ok(parts(negative)[2].includes('底仓扣除项'));
 let zero=structuredClone(base);zero.c=0;zero.cinfo.rate=.05;assert.ok(parts(zero)[2].includes('2026-11-20判定IC2612贴水 5.0% → 0 手'));
-let rolled=structuredClone(base);delete rolled.snapshot.futures.IC2612;rolled.cinfo={date:'2026-12-18',code:'IC2701',rate:.12};assert.ok(parts(rolled)[2].includes('2026-12-18判定IC2701贴水 12.0% → 2 手'));assert.ok(parts(rolled)[2].includes('2027-01-15 到期换月 → 按新近月IC2703的贴水重判'));
+let rolled=structuredClone(base);delete rolled.snapshot.futures.IC2612;rolled.cinfo={date:'2026-12-18',code:'IC2701',rate:.12};assert.ok(parts(rolled)[2].includes('2026-12-18判定IC2701贴水 12.0% → 2 手'));assert.ok(parts(rolled)[2].includes('下次2027-01-15按新近月IC2703的贴水重判'));
 rolled.snapshot.futures={};assert.ok(parts(rolled)[2].includes('数据缺失：到期日或新近月合约'));
 let missing=structuredClone(base);missing.snapshot.index500=null;missing.snapshot.ma250=null;missing.a=null;missing.b=null;missing.c=null;missing.d=null;missing.d_pnl=null;missing.d_need=null;missing.cinfo={};rows=parts(missing);for(const row of rows){assert.ok(row.includes('待确认'));assert.ok(row.includes('数据缺失'));assert.ok(!row.includes('NaN'));assert.ok(!row.includes('undefined'));assert.ok(!row.includes('已达上限'));}
 let missingNeed=structuredClone(base);missingNeed.snapshot.index500=8000;missingNeed.d_need=null;assert.ok(parts(missingNeed)[3].includes('数据缺失：下一档盈利门槛'));

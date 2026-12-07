@@ -79,13 +79,13 @@ function icCard(r,phase){
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div></header><div class="leg-row icmo-legs">
  ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow,'',aHit)+b('变化条件','',nextA(r)))}
  ${leg('B 趋势',legAmount(r.b),b('规则','',bRules)+b('当前判定',bNow,bDetail,bHit))}
- ${leg('C 换月贴水',legAmount(r.c),b('规则','',cRules)+b('当前判定',cNow,cDetail,cHit)+b('变化条件','',nextC(p)))}
+ ${leg('C 换月贴水',legAmount(r.c),b('规则','',cRules)+b('当前判定',`${cNow}<span class="c-next">；${nextC(p)}</span>`,cDetail,cHit))}
  ${leg('D 盈利再投',legAmount(r.d),b('规则','',dRules)+b('当前判定',dNow,dDetail,dHit)+b('变化条件','',dNext))}</div></section>`;
 }
 function nextC(p){
  const f=Object.keys(p.futures||{}).sort(),near=p.futures?.[f[0]],nxt=f[1];
- if(!near?.expiry||!nxt)return missing('到期日或新近月合约');
- return `${esc(near.expiry)} 到期换月 → 按新近月${esc(nxt)}的贴水重判`;
+ if(!near?.expiry||!nxt)return '下次重判待确认（数据缺失：到期日或新近月合约）';
+ return `下次${esc(near.expiry)}按新近月${esc(nxt)}的贴水重判`;
 }
 function basis(p,code){const q=p.futures?.[code];return q&&q.days>0&&q.close>0?(p.index500-q.close)/p.index500*365/q.days:null;}
 function freshPut(p){
