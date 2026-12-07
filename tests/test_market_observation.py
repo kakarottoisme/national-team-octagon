@@ -81,13 +81,13 @@ assert.equal(row(head('沪深300',null,null,null,null,{x:1.09},5,12.34)),'成交
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_etf_chart_has_only_price_and_amount_with_time_axis(self):
   s=(ROOT/'index.html').read_text()
-  code=s[s.index('function drawEtf('):s.index('function noMin(')]
+  code=s[s.index('function largeMinuteThreshold('):s.index('function coverageRatio(')]+s[s.index('function drawEtf('):s.index('function noMin(')]
   js=r'''const assert=require('assert');let option,view='live';
-const E=[['沪深300','code']],V={barHi:'blue',barLo:'grey'},elements={};
+const E=[['沪深300','code'],['创业板','cy'],['科创50','kc']],V={barHi:'blue',barLo:'grey'},elements={};
 const document={getElementById:id=>elements[id]||(elements[id]={style:{}})};
 const uiNumber=v=>v==null?null:+v,etfPercentSeries=()=>[0,1,2],etfPctAxis=()=>({min:-1,max:3}),adaptiveValueAxis=()=>({max:3});
 const coverageRatio=()=>({}),sameTime=()=>null,historicalSameTime=()=>null,head=()=>'',indexPointField=()=>({}),pointNumber=String;
-const compactHover=(chart,times,fields)=>({times,fields}),charts=[{setOption:o=>option=o}];
+const compactHover=(chart,times,fields)=>({times,fields}),charts=E.map(()=>({setOption:o=>option=o}));
 '''+code+r'''
 for(const interval_minutes of [1,5]){
  view=interval_minutes===1?'live':'history';
@@ -98,6 +98,13 @@ for(const interval_minutes of [1,5]){
  assert.deepEqual(option.series[1].data.map(x=>x.value),[.5,1,2]);
  assert.deepEqual(option.series[1].data.map(x=>x.itemStyle.color),interval_minutes===1?['grey','grey','blue']:['grey','grey','grey']);
  assert.deepEqual(option.tooltip.times,['09:30','09:31','09:32']);
+}
+for(const [i,threshold] of [[1,3],[2,2]]){
+ for(const interval_minutes of [1,5]){
+  drawEtf(i,{t:['0930','0931','0932'],p:[1,1.01,1.02],a:[threshold-.0001,threshold,threshold+.0001],interval_minutes},threshold);
+  assert.deepEqual(option.series[1].data.map(x=>x.itemStyle.color),interval_minutes===1?['grey','grey','blue']:['grey','grey','grey']);
+  assert.deepEqual(option.series[1].markLine.data,interval_minutes===1?[{yAxis:threshold}]:[]);
+ }
 }
 '''
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)

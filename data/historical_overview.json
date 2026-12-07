@@ -3009,18 +3009,19 @@
    "group_version": "etf-groups-v1",
    "large_minutes": {
     "groups_yi": {
-     "上证50": 2.39,
-     "中证1000": 24.8,
-     "中证500": 11.43,
+     "上证50": 2.41,
+     "中证1000": 24.02,
+     "中证500": 11.79,
      "中证A500": 6.97,
-     "创业板": 229.23,
-     "沪深300": 81.27,
-     "科创50": 134.66
+     "创业板": 69.66,
+     "沪深300": 79.86,
+     "科创50": 75.24
     },
-    "input_manifest_sha256": "9b1a7aa274ce35270254237ce76787c77dd9249cc478d8e05103a417ca9bcc44",
     "interval_minutes": 1,
-    "source": "新浪逐只ETF 1分钟成交额；每只每5分钟金额与同源5分钟成交额差不超过1元，七组另与现有5分钟存档勾稽",
-    "total_yi": 490.75
+    "minutes_sha256": "afd4f5a1a9d6cd0138fa4330c814653c7e8f7efa9e682d9d8bbd35f1b8101a74",
+    "source": "同日完整一分钟ETF存档",
+    "threshold_version": "etf-large-3-2-1",
+    "total_yi": 269.95
    },
    "net_buy_estimate": {
     "estimated_members_yi": {
@@ -3060,17 +3061,18 @@
    "large_minutes": {
     "groups_yi": {
      "上证50": 0,
-     "中证1000": 56.19,
-     "中证500": 2.63,
-     "中证A500": 4.48,
-     "创业板": 74.44,
-     "沪深300": 39.73,
-     "科创50": 90.4
+     "中证1000": 55.7,
+     "中证500": 2.5,
+     "中证A500": 4.47,
+     "创业板": 7.18,
+     "沪深300": 39.38,
+     "科创50": 50.41
     },
-    "input_manifest_sha256": "9b1a7aa274ce35270254237ce76787c77dd9249cc478d8e05103a417ca9bcc44",
     "interval_minutes": 1,
-    "source": "新浪逐只ETF 1分钟成交额；每只每5分钟金额与同源5分钟成交额差不超过1元，七组另与现有5分钟存档勾稽",
-    "total_yi": 267.87
+    "minutes_sha256": "7c3b2aa88dfd1657b8d1ee1f8236955ef7cd9f0bcb2acfc2a9c124acd599d09f",
+    "source": "同日完整一分钟ETF存档",
+    "threshold_version": "etf-large-3-2-1",
+    "total_yi": 159.64
    },
    "net_buy_estimate": {
     "estimated_members_yi": {

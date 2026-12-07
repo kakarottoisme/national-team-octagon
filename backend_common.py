@@ -13,13 +13,14 @@ ETF_GROUPS = (
 )
 # Compatibility alias: primary leg of each group, as before.
 ETF_UNIVERSE = tuple((name, codes[0]) for name, codes in ETF_GROUPS)
+LARGE_MINUTE_EXCEPTIONS = {"创业板": 3, "科创50": 2}
 
 
 def parse_minutes(raw: dict, code: str) -> dict:
     """Keep legacy precision and fallback: cumulative yuan -> per-minute 亿元.
 
     Empty minutes are valid; malformed numeric rows raise as before. Do not turn
-    missing records into zero or change the strict >1亿元 threshold here.
+    missing records into zero; thresholding happens after group aggregation.
     """
     data = raw["data"]
     previous_amount = 0
@@ -39,14 +40,21 @@ def parse_minutes(raw: dict, code: str) -> dict:
             "pre": previous_close, "amt": round(previous_amount / 1e8, 4)}
 
 
-def estimated_large_minutes(amounts: list[float]) -> float:
+def estimated_large_minutes(amounts: list[float], threshold: float = 1) -> float:
     """Legacy threshold proxy; not an institution or fund-flow identification."""
-    return round(sum(value for value in amounts if value > 1), 2)
+    return round(sum(value for value in amounts if value > threshold), 2)
 
 
-def large_minute_summary(etfs: dict) -> dict:
-    """Single authoritative summary: strict >1, each group round 2 then total round 2."""
-    values = {name: estimated_large_minutes(etfs[code]['a']) for name, code in ETF_UNIVERSE}
+def large_minute_summary(etfs: dict, *, legacy_uniform=False) -> dict:
+    """Per-group strict thresholds; round each group before adding the total.
+
+    The legacy switch is only for validating immutable pre-change observations.
+    """
+    if any(etfs[code].get("interval_minutes", 1) != 1 for _, code in ETF_UNIVERSE):
+        raise ValueError("Large trades require original one-minute data")
+    thresholds = {} if legacy_uniform else LARGE_MINUTE_EXCEPTIONS
+    values = {name: estimated_large_minutes(etfs[code]['a'], thresholds.get(name, 1))
+              for name, code in ETF_UNIVERSE}
     values['合计'] = round(sum(values.values()), 2)
     return values
 

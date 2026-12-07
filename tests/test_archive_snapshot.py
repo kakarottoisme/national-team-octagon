@@ -26,8 +26,8 @@ class RestoreSnapshot(unittest.TestCase):
         summary,minutes=r.build(source,'2026-11-20',{'source_url':'https://example.com/preserved'})
         self.assertEqual(source,before)
         self.assertEqual(minutes['etfs'],before['etfs'])
-        self.assertTrue(all(summary[name]==1.0 for name,_ in ETF_UNIVERSE))
-        self.assertEqual(summary,source['estimates'])
+        self.assertTrue(all(summary[name] == (0 if name in ('创业板','科创50') else 1.0) for name,_ in ETF_UNIVERSE))
+        self.assertEqual(summary['合计'], 5.0)
         self.assertEqual(len(minutes['index_minutes']),7)
         self.assertTrue(all(not x['interpolated'] for x in minutes['index_minutes'].values()))
 

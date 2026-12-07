@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 import subprocess
 
-from backend_common import ETF_UNIVERSE, estimated_large_minutes, large_minute_summary
+from backend_common import ETF_UNIVERSE, large_minute_summary
 from backend_io import write_json_atomic
 from backfill_index_minutes import canonical_date, expected_times, merge_indices
 from index_quotes import INDEX_UNIVERSE
@@ -38,9 +38,8 @@ def build(snapshot, date, provenance):
     if stamp.date().isoformat()!=date or stamp.time()<dt.time(15):raise ValueError('Snapshot is not after close on the target day')
     codes={c for _,c in ETF_UNIVERSE}
     if set(snapshot.get('etfs',{}))!=codes:raise ValueError('Incomplete ETF universe')
-    summary={}
     required=set(expected_times(1))
-    for name,code in ETF_UNIVERSE:
+    for _,code in ETF_UNIVERSE:
         row=snapshot['etfs'][code]
         if canonical_date(row.get('date',''))!=date:raise ValueError('Mixed ETF dates')
         ticks,prices,amounts=row['t'],row['p'],row['a']
@@ -50,7 +49,6 @@ def build(snapshot, date, provenance):
         for p in prices:positive(p)
         for a in amounts:
             if isinstance(a,bool) or not isinstance(a,(int,float)) or not math.isfinite(a) or a<0:raise ValueError('Invalid minute amount; no clamping or omission')
-        summary[name]=estimated_large_minutes(amounts)
     summary = large_minute_summary(snapshot['etfs'])
     if snapshot.get('group_version')=='etf-groups-v1':
         summary['总成交额']=round(sum(r['amt'] for r in snapshot['etfs'].values()),4)
@@ -61,7 +59,9 @@ def build(snapshot, date, provenance):
     close,previous=float(kline[i][2]),float(kline[i-1][2]);positive(close);positive(previous)
     summary['上证收盘']=close;summary['上证涨跌幅']=round((close/previous-1)*100,2)
     # Preserve the original observation; never replace missing estimates with zeros.
-    if snapshot.get('estimates')!=summary:raise ValueError('Recomputed summary differs from preserved live estimates')
+    original=snapshot.get('estimates')
+    legacy={**summary, **large_minute_summary(snapshot['etfs'], legacy_uniform=True)}
+    if original!=summary and original!=legacy:raise ValueError('Recomputed summary differs from preserved live estimates')
     minutes={'date':date,'etfs':copy.deepcopy(snapshot['etfs']),'archive_provenance':copy.deepcopy(provenance),'archive_observed_at':snapshot['updated']}
     if snapshot.get('group_version')=='etf-groups-v1':minutes.update(group_version='etf-groups-v1',members=copy.deepcopy(snapshot.get('members',{})))
     indices={}

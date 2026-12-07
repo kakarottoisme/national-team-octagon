@@ -5,7 +5,7 @@ import json
 import urllib.request
 from pathlib import Path
 
-from backend_common import ETF_UNIVERSE, estimated_large_minutes, iso_market_date, parse_minutes, large_minute_summary
+from backend_common import ETF_UNIVERSE, iso_market_date, parse_minutes, large_minute_summary
 from backend_io import write_json_atomic
 
 ROOT = Path(__file__).resolve().parent
@@ -98,10 +98,9 @@ def validate_complete(summary, minutes, date):
                 for m in range(start,end+1)]
     if set(minutes.get('etfs', {})) != {code for _,code in E}:
         raise ValueError('七ETF存档不完整')
-    calculated = {}
     if date>='2026-12-02' and minutes.get('group_version')!='etf-groups-v1':
         raise ValueError('ETF分组版本未更新，不能将旧单标的归档冒充合计')
-    for name, code in E:
+    for _, code in E:
         row = minutes['etfs'][code]
         if (not set(required).issubset(row.get('t', [])) or
                 row['t'] != sorted(set(row['t'])) or
@@ -115,7 +114,6 @@ def validate_complete(summary, minutes, date):
         for value in row['a']:
             if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or value < 0:
                 raise ValueError(code+' 分钟成交额无效')
-        calculated[name] = estimated_large_minutes(row['a'])
     calculated = large_minute_summary(minutes['etfs'])
     if any(summary.get(key) != value for key,value in calculated.items()):
         raise ValueError('ETF分钟重算摘要不一致')

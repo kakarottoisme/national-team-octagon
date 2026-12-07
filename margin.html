@@ -142,7 +142,7 @@ body{font-variant-numeric:tabular-nums}
   </section>
  </div>
 </section>
-</main><div class="ui-mask" id="combinedGuide" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="combinedGuideTitle"><div class="ui-modal-head"><h3 id="combinedGuideTitle">盘后速览 · 口径说明</h3><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body"><p>上方为 ETF 份额与申赎估算，其后为沪深两融余额及指数走势，再下方为中信期货代客上榜持仓。三块分别显示各自的披露日期与筛选区间；申赎流量与两融存量不相加，缺失不当成零。申赎合计只计入当日份额和成交均价齐全的基金，覆盖比例与缺项不作为交易信号。</p><h4>ETF 份额与申赎</h4><p>这是全市场申购赎回估算，不能单独算成国家队买卖，也不是盘面观察页里「分钟成交额大于 1 亿元」的代理。</p>
+</main><div class="ui-mask" id="combinedGuide" hidden><div class="ui-backdrop" onclick="uiPanel.close()"></div><section class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="combinedGuideTitle"><div class="ui-modal-head"><h3 id="combinedGuideTitle">盘后速览 · 口径说明</h3><button class="ui-close" type="button" aria-label="关闭" onclick="uiPanel.close()">&#215;</button></div><div class="ui-modal-body"><p>上方为 ETF 份额与申赎估算，其后为沪深两融余额及指数走势，再下方为中信期货代客上榜持仓。三块分别显示各自的披露日期与筛选区间；申赎流量与两融存量不相加，缺失不当成零。申赎合计只计入当日份额和成交均价齐全的基金，覆盖比例与缺项不作为交易信号。</p><h4>ETF 份额与申赎</h4><p>这是全市场申购赎回估算，不能单独算成国家队买卖，也不是盘面观察页里「大额分钟成交额」的代理。</p>
 <dl><dt>份额</dt><dd>上交所 query.sse.com.cn 的 TOT_VOL，请求日必须等于该行 STAT_DATE。单位万份。对不上日期的行丢掉。</dd>
 <dt>成交均价</dt><dd>东方财富日 K 的成交额除以成交量。成交量为 0 或缺失时，均价和净流入都是空，不拿收盘价代替。</dd>
 <dt>估算净流入</dt><dd>（当日份额 − 前一官方交易日份额）× 当日成交均价。窗口里任何一天缺份额或均价，这一窗口就是空，不跨缺口凑，也不把空当成 0。</dd>
