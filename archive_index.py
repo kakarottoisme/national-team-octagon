@@ -1,14 +1,16 @@
 """Local, source-free index of verified ETF minute archives for the dashboard.
 
-Do not compute new financial values. Store hashes and original summaries, not
-estimated dates; the UI reads this small file instead of downloading every day.
+Store hashes, original summaries and a derived abnormal-turnover field.
+The UI reads this index instead of downloading every archived minute file.
 """
 from pathlib import Path
 import argparse
 import hashlib
 import json
 import math
+from collections import deque
 from backend_common import ETF_GROUPS
+from etf_abnormal import VERSION as ABNORMAL_VERSION, LOOKBACK, minute_amounts, summarize
 from backend_io import write_json_atomic
 
 VERSION = 'archive-index-1'
@@ -50,6 +52,7 @@ def build(directory, replacements=None):
     paths = {p.stem:p for p in (directory/'minutes').glob('*.json')}
     candidates = sorted(set(paths)|set(replacements))
     records = {}
+    previous = deque(maxlen=LOOKBACK)
     for date in candidates:
         if date not in history or not finite(history[date].get('上证收盘'), True):
             continue
@@ -61,10 +64,13 @@ def build(directory, replacements=None):
             packet = json.loads(raw)
         if not complete(packet, date):
             continue
+        current = minute_amounts(packet, date)
         records[date] = {'summary':history[date], 'minutes_sha256':hashlib.sha256(raw).hexdigest(),
-                         'interval_minutes':next(iter(packet['etfs'].values())).get('interval_minutes',1)}
+                         'interval_minutes':next(iter(packet['etfs'].values())).get('interval_minutes',1),
+                         'abnormal_turnover':summarize(current, previous)}
+        previous.append(current)
     dates = sorted(records)
-    return {'schema':VERSION, 'group_version':'etf-groups-v1', 'count':len(dates),
+    return {'schema':VERSION, 'group_version':'etf-groups-v1', 'abnormal_version':ABNORMAL_VERSION, 'count':len(dates),
             'first':dates[0] if dates else None, 'last':dates[-1] if dates else None,
             'dates':dates, 'records':records}
 

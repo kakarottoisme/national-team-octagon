@@ -180,6 +180,7 @@ class DashboardContract(unittest.TestCase):
         source=self.sources['index.html']
         self.assertIn('<h2>国家队分时走势</h2>',source)
         self.assertNotIn('<h2>今日分时走势</h2>',source)
+        self.assertIn('多日异常成交额',source)
         code=source.split('let sumRenderKey=null;',1)[1].split('/* 概览指标：',1)[0]
         stub=r'''
 const assert=require('assert'),title={innerHTML:''},document={getElementById:()=>title};
@@ -187,16 +188,17 @@ let view='live',TODAY='2026-12-02',sel={value:'live'},calls=0,option,click;
 const E=[['测试ETF','code']],COL=['#334155'],V={axis:'#aaa',grid:'#eee',sse:'#345'};
 const uiNumber=v=>v==null?null:+v,compactHover=()=>({}),pointNumber=String,onSel=()=>{};
 const charts=Array(8);charts[7]={setOption:o=>{calls++;option=o},off:()=>{},on:(_,f)=>click=f};
-const H={'2025-11-14':{'各组成交额':{'测试ETF':999},'总成交额':999},'2026-12-01':{'各组成交额':{'测试ETF':10},'总成交额':10,'上证收盘':3600},'2026-12-02':{'各组成交额':{'测试ETF':20},'总成交额':20,'上证收盘':3700},'2026-12-03':{'各组成交额':{'测试ETF':30},'总成交额':30,'上证收盘':3800}};
+const row=(amount,close)=>({abnormal_turnover:{total_yi:amount,groups_yi:{'测试ETF':amount}},'总成交额':amount*2,'上证收盘':close});
+const H={'2025-11-14':row(999,3500),'2026-12-01':row(10,3600),'2026-12-02':row(20,3700),'2026-12-03':row(30,3800)};
 const ARCHIVED=new Set(['2026-12-01','2026-12-02']);
 let sumRenderKey=null;
 '''
         checks=r'''
-const original=JSON.stringify(H);drawSum();assert.equal(calls,1);assert(title.innerHTML.includes('多日资金走势图'));assert(!title.innerHTML.includes('class="es"'));assert(!title.innerHTML.includes('2026-12-02'));assert.deepEqual(option.series[0].data,[10,20]);
+const original=JSON.stringify(H);drawSum();assert.equal(calls,1);assert(!title.innerHTML.includes('class="es"'));assert(!title.innerHTML.includes('2026-12-02'));assert.deepEqual(option.series[0].data,[10,20]);
 view='2026-12-01';sel.value=view;drawSum();assert.equal(calls,1);assert.deepEqual(option.xAxis[1].data,[...ARCHIVED].sort());assert.equal(JSON.stringify(H),original);
 assert.equal(option.xAxis[0].data.length,ARCHIVED.size);assert.deepEqual(option.series[1].data,[3600,3700]);
-H['2025-11-14']['各组成交额']['测试ETF']=1000;drawSum();assert.equal(calls,1);
-H['2026-12-02']['各组成交额']['测试ETF']=25;drawSum();assert.equal(calls,2);assert.deepEqual(option.series[0].data,[10,25]);
+H['2025-11-14'].abnormal_turnover.groups_yi['测试ETF']=1000;drawSum();assert.equal(calls,1);
+H['2026-12-02'].abnormal_turnover.groups_yi['测试ETF']=25;drawSum();assert.equal(calls,2);assert.deepEqual(option.series[0].data,[10,25]);
 ARCHIVED.add('2026-12-03');drawSum();assert.equal(calls,3);assert.deepEqual(option.xAxis[1].data,[...ARCHIVED].sort());assert.deepEqual(option.series[0].data,[10,25,30]);
 '''
         result=subprocess.run(['node','-'],input=stub+code+checks,text=True,capture_output=True)
@@ -242,7 +244,7 @@ async function j(url){const path=url.replace(/^\.\//,'').split('?')[0];return JS
         self.assertIn("5分钟存档",funds)
         self.assertIn("5分钟数据",funds)
         self.assertNotIn(" 只合计",funds)
-        self.assertIn("成交额（亿元） · 上证指数（点）",funds)
+        self.assertIn("22 只 ETF（亿元） · 上证指数（点）",funds)
         for name in ['futures-preview.html','ic_mo_panel.js']:
             src=(ROOT/name).read_text()
             if name=='futures-preview.html':src+=(ROOT/'ic_mo_panel.js').read_text()

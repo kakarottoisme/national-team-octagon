@@ -33,17 +33,17 @@ class Observation(unittest.TestCase):
   js=r'''const assert=require('assert');let option,calls=0,click,selected;
 const title={innerHTML:''},document={getElementById:()=>title};
 const E=[['ETF','code']],COL=['#345'],V={axis:'#1f2733',grid:'#eee',sse:'#345'};
-const uiNumber=v=>v==null?null:+v,compactHover=()=>({}),pointNumber=String;
+const uiNumber=v=>v==null?null:+v,compactHover=(_,dates,fields)=>({dates,fields}),pointNumber=String;
 const sel={value:'live'},TODAY='2026-12-03',onSel=()=>selected=sel.value;
 const H={},ARCHIVED=new Set(),archiveStatus={phase:'ready'};
-for(let i=1;i<=45;i++){let d=new Date(Date.UTC(2026,9,i)).toISOString().slice(0,10);H[d]={'总成交额':i,'各组成交额':{'ETF':i},'上证收盘':3000+i};ARCHIVED.add(d)}
+for(let i=1;i<=45;i++){let d=new Date(Date.UTC(2026,9,i)).toISOString().slice(0,10);H[d]={'总成交额':i*10,'各组成交额':{'ETF':i*10},'上证收盘':3000+i,abnormal_turnover:i===17?null:{total_yi:i,groups_yi:{ETF:i}}};ARCHIVED.add(d)}
 H['2026-12-03']={'总成交额':999,'各组成交额':{'ETF':999}};
 const charts=Array(8);charts[7]={setOption:o=>{calls++;option=o},off:()=>{},on:(_,f)=>click=f};let sumRenderKey=null;
 '''+code+r'''
 let original=JSON.stringify(H);drawSum();assert.equal(option.xAxis[1].data.length,30);
 assert.deepEqual(option.xAxis[1].data,[...ARCHIVED].sort().slice(-30));assert.equal(option.series[0].data[0],16);
 assert.equal(option.legend.show,false);assert.equal(option.grid[0].top,8);
-assert(title.innerHTML.includes('>成交额（亿元） · 上证指数（点）</span>'));assert(!title.innerHTML.includes('最近30个交易日'));
+assert.equal(option.tooltip.fields[0].name,'异常成交额');assert.equal(option.tooltip.fields[0].data[0],16);assert.equal(option.series[0].data[1],null);
 assert.equal(option.series[0].stack,'r');assert.equal(option.series[1].name,'上证指数');
 assert(!option.xAxis[1].data.includes('2026-12-03'));drawSum();assert.equal(calls,1);
 click({dataIndex:0});assert.equal(selected,option.xAxis[1].data[0]);assert.equal(JSON.stringify(H),original);console.log('ok');
