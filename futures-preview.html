@@ -108,7 +108,7 @@ select{max-width:100%}
 .ui-page .current-signal{--icmo-match-color:#3f6baf}
 .icmo-legs{--icmo-match-color:#3f6baf}
 .lv tr.on td{color:var(--icmo-match-color,#3f6baf);font-weight:400}
-.ui-page .icmo-legs .blk .v.judgment-hit,.ui-page .icmo-put-body .blk .v.judgment-hit,.ui-page .icmo-legs .blk .s .rule-hit{color:var(--icmo-match-color);font-weight:400}
+.ui-page .icmo-legs .blk .s .rule-hit,.ui-page .icmo-put-body .blk .s .rule-hit{color:var(--icmo-match-color);font-weight:400}
 .rail{position:relative;height:28px;margin-top:6px}
 .rail .line{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:2px;background:#e6e8ec}
 .rail .mk{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:10px;line-height:12px;color:var(--muted);white-space:nowrap}
@@ -149,8 +149,7 @@ select{max-width:100%}
 .ui-page .icmo-legs table{min-width:0}
 .ui-page .icmo-legs .leg-top b{font-size:var(--type-kpi);line-height:var(--type-kpi-lh)}
 .ui-page .icmo-legs .blk .k,.ui-page .icmo-legs .blk .s,.ui-page .icmo-legs .blk .v{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh)}
-.ui-page .icmo-legs .blk .v{font-weight:400}
-.ui-page .icmo-legs .blk .v .c-next{color:var(--ink)}
+.ui-page .icmo-legs .blk .v{font-weight:400;color:var(--ink)}
 .ui-page .icmo-model .model-total b{font-size:var(--type-kpi);line-height:var(--type-kpi-lh)}
 .ui-page .icmo-model .model-formula{font-size:var(--type-body);line-height:var(--type-body-lh)}
 .ui-page .icmo-status,.ui-page .icmo-diff{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);color:var(--muted)}
@@ -166,6 +165,7 @@ select{max-width:100%}
 .ui-page .icmo-put-body{padding:12px 14px;display:grid;gap:6px}
 .ui-page .icmo-put-body .blk .k,.ui-page .icmo-put-body .blk .s,.ui-page .icmo-put-body .blk .v{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh)}
 .ui-page .icmo-put-body .blk .v{font-weight:400}
+.ui-page .icmo-put-body :is(.strategy-rules,.strategy-judgment) .v{color:var(--ink)}
 .ui-page .icmo-strategies .model-h{row-gap:4px}
 .ui-page .icmo-strategies + .icmo-diff{margin:12px 0 0}
 .ui-page .icmo-strategy-help{display:grid;gap:16px;padding-top:12px}
@@ -313,7 +313,7 @@ window.uiPanel=(()=>{
 (()=>{const key='dashboard-view:'+location.pathname.split('/').at(-1);const allowed=['date','product','window','metric','signal','group','range','index'];const save=()=>{const q=new URLSearchParams(location.search),out=new URLSearchParams();allowed.forEach(k=>{if(q.has(k))out.set(k,q.get(k))});try{sessionStorage.setItem(key,out.toString())}catch(e){}};addEventListener('pagehide',save);document.querySelectorAll('.view-tab').forEach(a=>a.addEventListener('click',()=>{save();const u=new URL(a.href);try{const saved=new URLSearchParams(sessionStorage.getItem('dashboard-view:'+u.pathname.split('/').at(-1))||'');allowed.forEach(k=>{if(saved.has(k))u.searchParams.set(k,saved.get(k))})}catch(e){}a.href=u.href}));})();
 /* ===== End unified dashboard UI behavior ===== */
 </script>
-<script src="ic_mo_panel.js?v=futures-bd-current-rail-20261207"></script><script>/* Responsive table affordance, keyboard path and readable canvas labels. */
+<script src="ic_mo_panel.js?v=futures-rule-highlight-20261207"></script><script>/* Responsive table affordance, keyboard path and readable canvas labels. */
 (()=>{
 const main=document.querySelector('main');main.id=main.id||'mainContent';main.tabIndex=-1;
 const skip=document.createElement('a');skip.href='#'+main.id;skip.className='skip-link';skip.textContent='跳到主要内容';document.body.prepend(skip);

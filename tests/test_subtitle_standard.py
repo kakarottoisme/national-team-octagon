@@ -21,7 +21,7 @@ class SubtitleStandard(unittest.TestCase):
  def test_required_design_read_and_tokens(self):
   doc=(ROOT/'docs/DESIGN.md').read_text();entry=(ROOT/'AGENTS.md').read_text()
   self.assertIn('任何看板改动前',entry);self.assertIn('先完整阅读',entry);self.assertIn('docs/DESIGN.md',entry)
-  for text in ['统一使用居中圆点“·”','真实数据日期','规则 → 当前判定 → 变化条件','默认最新','施工说明','验收清单','产品与信息架构','内容与数据状态']:
+  for text in ['统一使用居中圆点“·”','真实数据日期','「规则」与「当前判定」，不单列变化条件','默认最新','施工说明','验收清单','产品与信息架构','内容与数据状态']:
    self.assertIn(text,doc)
   css=(ROOT/'dashboard-shell.css').read_text();self.assertIn('--type-sec-meta:13px',css);self.assertIn('--type-sec-meta-lh:20px',css)
 if __name__=='__main__':unittest.main()

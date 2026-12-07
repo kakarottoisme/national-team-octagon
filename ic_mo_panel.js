@@ -5,7 +5,8 @@ const host=document.getElementById('icDynamic'), stamp=document.getElementById('
 const esc=window.uiEsc,n=(v,d=0)=>v==null||!Number.isFinite(+v)?'—':(+v).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const money=v=>v==null?'—':n(v/10000,2)+' 万';const pct=v=>v==null?'—':n(v*100,1)+'%';const qty=p=>Object.values(p||{}).reduce((a,b)=>a+b,0);
 const local=()=>{const p=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'medium',hour12:false}).format(new Date());return {date:p.slice(0,10),time:p.slice(11,19)}};
-const b=(title,value='',note='',hit=false)=>`<div class="blk"><div class="k">${title}</div>${value?`<div class="v${hit?' judgment-hit':''}">${value}</div>`:''}${note?`<div class="s">${note}</div>`:''}</div>`;
+const b=(title,value='',note='',scope='')=>`<div class="blk${scope?' '+scope:''}"><div class="k">${title}</div>${value?`<div class="v">${value}</div>`:''}${note?`<div class="s">${note}</div>`:''}</div>`;
+const judgment=(value,detail='')=>b('当前判定',[value,detail].filter(Boolean).join('<br>'),'','strategy-judgment');
 const rule=(text,hit)=>`<span${hit?' class="rule-hit"':''}>${text}</span>`;
 const leg=(name,value,body)=>`<article class="leg"><div class="leg-top"><span>${name}</span><div><b>${value}</b>${value==='待确认'?'':'<small>手</small>'}</div></div>${body}</article>`;
 const formula=r=>`A${legAmount(r.a)} · B${legAmount(r.b)} · C${legAmount(r.c)} · D${legAmount(r.d)}${known(r.c)&&r.c<0?' · C为底仓扣除项':''}`;
@@ -64,17 +65,17 @@ function icCard(r,phase){
   const profit=r.d_need===0?'累计期货净盈利已达下一档':`累计期货净盈利 ≥ ${money(r.d_pnl+r.d_need)}元`;
   dThreshold=`下一档 ${r.d+1} 手：下次收盘不低于届时下轨，且${profit}`;
  }
- const aHit=validSpot&&known(r.a)&&r.a===grid[g].lots,bHit=inTrend&&known(r.b),dHit=inTrend&&base!=null&&known(r.d)&&known(r.d_pnl);
+ const bHit=inTrend&&known(r.b),dHit=inTrend&&base!=null&&known(r.d)&&known(r.d_pnl);
  const bRule=bHit?(p.index500>p.ma250*1.01?0:below?1:2):-1,cRule=cKnown?(ci.rate>=.1?0:ci.rate<.03?1:2):-1;
  const cHit=cKnown&&r.c===[2,-2,0][cRule],dReset=dHit&&(base===0||below)&&r.d===0,dGain=dHit&&!below&&base>0&&r.d>0;
  const bRules=[rule('指数 &gt; 上轨（MA250 × 1.01） → 2 手',bRule===0),rule('指数 &lt; 下轨（MA250 × 0.99） → 0 手',bRule===1)].join('<br>');
  const cRules='仅在到期换月时，按新近月年化贴水判定<br>'+[rule('≥10% → 2 手（计入底仓）',cHit&&cRule===0),rule('&lt;3% → 2 手（扣除底仓）',cHit&&cRule===1),rule('其余 → 0 手',cHit&&cRule===2)].join('；');
  const dRules=rule('重置后累计期货净盈利的50%覆盖一手12%估算保证金 → 每档 1 手，最多 4 手（'+dThreshold+'）',dGain)+'<br>'+rule('底仓为 0 或指数跌破下轨（MA250 × 0.99） → 0 手',dReset);
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div></header><div class="leg-row icmo-legs">
- ${leg('A 网格',legAmount(r.a),b('规则',aTable)+b('当前判定',aNow,'',aHit))}
- ${leg('B 趋势',legAmount(r.b),b('规则','',bRules)+b('当前判定',bNow,bDetail,bHit))}
- ${leg('C 换月贴水',legAmount(r.c),b('规则','',cRules)+b('当前判定',`${cNow}<br><span class="c-next">${nextC(p)}</span>`,cDetail,cHit))}
- ${leg('D 盈利再投',legAmount(r.d),b('规则','',dRules)+b('当前判定',dNow,dDetail,dHit))}</div></section>`;
+ ${leg('A 网格',legAmount(r.a),b('规则',aTable)+judgment(aNow))}
+ ${leg('B 趋势',legAmount(r.b),b('规则','',bRules)+judgment(bNow,bDetail))}
+ ${leg('C 换月贴水',legAmount(r.c),b('规则','',cRules)+judgment(`${cNow}<br>${nextC(p)}`,cDetail))}
+ ${leg('D 盈利再投',legAmount(r.d),b('规则','',dRules)+judgment(dNow,dDetail))}</div></section>`;
 }
 function nextC(p){
  const f=Object.keys(p.futures||{}).sort(),near=p.futures?.[f[0]],nxt=f[1];
@@ -127,9 +128,18 @@ function putCosts(r){
  return b('本次权利金',cash)+`<details><summary>${canAddPut(r)?'保费与新建参考':'保费与持仓详情'}</summary>${content}</details>`;
 }
 const qtyByTrades=ts=>ts.reduce((a,t)=>a+Math.abs(t.quantity),0);
-function moCard(r){const pi=r.put||{},p=r.snapshot,targets=Object.entries(r.mo_target||{}),sum=qty(r.mo_target),held=qty(r.before_state?.options||PACK.state.options),code=pi.code,q=p.options[code],cur=projectExpected(r)?.coverage;
- const heldState=r.before_state?.options||PACK.state?.options,validState=!!r.mo_target&&!!heldState&&Object.values(r.mo_target).every(v=>known(v)&&v>=0)&&Object.values(heldState).every(v=>known(v)&&v>=0)&&/^\d{4}-\d{2}-\d{2}$/.test(p.date||'');
- return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 75%',`隐波 &lt;30% 才新增；旧约剩余≤10天退出且不得补买。<br>每日买入≤${esc(PACK.config?.day_buy_lots??'—')}张 · 卖出≤${esc(PACK.config?.day_sell_lots??'—')}张 · 分别累计`)}${b('买入门槛','',moGate(r))}${b('现状',`调整前 ${held} → 操作后目标 ${sum} 张`,q?`Delta ${n(q.delta,4)} · 目标覆盖 ${pct(cur)}`:esc(pi.reason||'IC 空仓，不新增 Put'),validState)}${putCosts(r)}${b('下次变化','',q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%')}</div></section>`;
+function moCard(r){
+ const pi=r.put||{},p=r.snapshot,sum=qty(r.mo_target),heldState=r.before_state?.options||PACK.state?.options,q=p.options[pi.code],cur=projectExpected(r)?.coverage;
+ const validQty=positions=>!!positions&&Object.values(positions).every(v=>known(v)&&v>=0);
+ const validState=validQty(r.mo_target)&&validQty(heldState)&&/^\d{4}-\d{2}-\d{2}$/.test(p.date||'');
+ const iv=p.atm_iv,gate=pi.iv_gate,rolling=rollingPut(r,pi.code)||Object.keys(heldState||{}).some(code=>heldState[code]>0&&rollingPut(r,code));
+ const highIV=gate?.enabled===true&&gate.allowed===false&&!iv?.crosscheck_disagrees&&known(iv?.value)&&iv.value>=.30&&known(gate.value)&&gate.value>=.30;
+ const rules=[rule('近ATM隐波 &lt;30% 才新增',gate?.enabled===true&&canAddPut(r)&&!rolling),rule('近ATM隐波 ≥30% 不新增',highIV),rule('旧约剩余≤10天退出且不得补买',rolling)].join('；');
+ const caps=`每日买入≤${esc(PACK.config?.day_buy_lots??'—')}张 · 卖出≤${esc(PACK.config?.day_sell_lots??'—')}张 · 分别累计`;
+ const next=q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%';
+ const position=validState?`调整前 ${qty(heldState)} → 操作后目标 ${sum} 张`:missing('MO 持仓或目标');
+ const detail=q?`Delta ${n(q.delta,4)} · 目标覆盖 ${pct(cur)}`:esc(pi.reason||'IC 空仓，不新增 Put');
+ return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div></header><div class="icmo-put-body">${b('规则','45 天 · 5% 虚值 · Delta 75%',`${rules}<br>${caps}<br>调仓参考：${next}`,'strategy-rules')}${judgment(position,`${moGate(r)}<br>${detail}`)}${putCosts(r)}</div></section>`;
 }
 function previewIdleReason(r,asset){
  const before=r.before_state,targets=asset==='future'?r.ic_target:r.mo_target,held=asset==='future'?before?.futures:before?.options;
