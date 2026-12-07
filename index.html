@@ -235,10 +235,12 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .ui-page[data-ui-view="funds"] #g>.c.sum>.t{min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;grid-template-rows:none}
 .ui-page[data-ui-view="funds"] .market-card-head{padding:12px 16px 8px}
 .ui-page[data-ui-view="funds"] .market-card-head h3{font-size:14px;line-height:22px;margin:0}
-.ui-page[data-ui-view="funds"] .market-daily-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px}
-.ui-page[data-ui-view="funds"] .market-average{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:22px;white-space:nowrap;color:var(--ink)}
+.ui-page[data-ui-view="funds"] .market-daily-body{position:relative}
+.ui-page[data-ui-view="funds"] .market-daily-legend{position:absolute;z-index:1;top:2px;left:16px;right:16px;display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;pointer-events:none}
+.ui-page[data-ui-view="funds"] .market-bar-key,.ui-page[data-ui-view="funds"] .market-average{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:22px;white-space:nowrap;color:var(--ink)}
+.ui-page[data-ui-view="funds"] .market-bar-key::before{content:"";width:12px;height:8px;border-radius:2px;background:#446b99}
 .ui-page[data-ui-view="funds"] .market-average::before{content:"";width:14px;border-top:1px dashed #667990}
-.ui-page[data-ui-view="funds"] .market-average[hidden]{display:none}
+.ui-page[data-ui-view="funds"] .market-daily-legend[hidden],.ui-page[data-ui-view="funds"] .market-average[hidden]{display:none}
 .ui-page[data-ui-view="funds"] .market-average-value{color:var(--brand-emphasis);font-variant-numeric:tabular-nums}
 .ui-page[data-ui-view="funds"] .market-card-head p{font-size:13px;line-height:20px;margin:4px 0 0}
 .ui-page[data-ui-view="funds"] .market-ch{height:283px;min-width:0;margin:0 4px 8px}.ui-page[data-ui-view="funds"] .market-empty[hidden]{display:none}@media(max-width:699px){.ui-page[data-ui-view="funds"] .market-ch{height:247px}}
@@ -288,8 +290,11 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
   <div class="market-ch" id="marketIntradayChart"></div><div class="market-empty" id="marketIntradayEmpty" role="status" hidden>分时数据暂不可用</div>
  </section>
  <section class="c" aria-labelledby="marketDailyTitle">
-  <div class="market-card-head market-daily-head"><h3 id="marketDailyTitle">近30日成交额</h3><span class="market-average" id="marketDailyAverage" hidden><span>30日均额</span> <span class="market-average-value" id="marketDailyAverageValue"></span></span></div>
-  <div class="market-ch" id="marketDailyChart"></div><div class="market-empty" id="marketDailyEmpty" role="status" hidden>日度数据暂不可用</div>
+  <div class="market-card-head"><h3 id="marketDailyTitle">近30日成交额</h3></div>
+  <div class="market-daily-body">
+   <div class="market-daily-legend" id="marketDailyLegend" hidden><span class="market-bar-key"><span>当日成交额</span></span><span class="market-average" id="marketDailyAverage" hidden><span>30日均额</span> <span class="market-average-value" id="marketDailyAverageValue"></span></span></div>
+   <div class="market-ch" id="marketDailyChart"></div>
+  </div><div class="market-empty" id="marketDailyEmpty" role="status" hidden>日度数据暂不可用</div>
  </section>
 </div>
 
@@ -655,6 +660,7 @@ function drawMarket(date){
  document.getElementById('marketPriorMissing').hidden=!chartRow||!!chartPrior;
  if(chartRow&&marketCharts[0])marketCharts[0].setOption({animation:false,tooltip:compactHover(marketCharts[0],labels,[{name:chartDay,data:current,format:v=>pointNumber(v,2,' 亿')},{name:chartPrevious||'前一交易日',data:yesterday,format:v=>pointNumber(v,2,' 亿')}]),legend:{top:2,left:12,textStyle:{fontSize:12,color:'#1f2733'}},grid:{left:64,right:20,top:42,bottom:32},xAxis:{type:'category',data:labels,boundaryGap:false,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true},axisLine:{lineStyle:{color:V.base}}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:chartDay,type:'line',data:current,showSymbol:false,connectNulls:false,itemStyle:{color:'#3f6baf'},lineStyle:{color:'#3f6baf',width:2}},{name:chartPrevious||'前一交易日',type:'line',data:yesterday,showSymbol:false,connectNulls:false,itemStyle:{color:'#9a855b'},lineStyle:{color:'#9a855b',width:1.5}}]},true);
  const de=document.getElementById('marketDailyEmpty');de.hidden=!!dates.length;document.getElementById('marketDailyChart').hidden=!dates.length;
+ document.getElementById('marketDailyLegend').hidden=!dates.length;
  const amounts=dates.map(x=>MARKET.daily[x].amount_yi);
  const avg=amounts.length===30&&amounts.every(v=>Number.isFinite(v)&&v>=0)?amounts.reduce((a,b)=>a+b,0)/amounts.length:null;
  const formatDailyAmount=v=>pointNumber(v,2,' 亿'),averageLabel=document.getElementById('marketDailyAverage');
@@ -662,7 +668,7 @@ function drawMarket(date){
  document.getElementById('marketDailyAverageValue').textContent=avg==null?'':formatDailyAmount(avg);
  if(dates.length&&marketCharts[1]){
   const markLine=avg==null?undefined:{symbol:'none',silent:true,lineStyle:{type:'dashed',width:1,color:'#667990'},label:{show:false},data:[{yAxis:avg}]};
-  marketCharts[1].setOption({animation:false,tooltip:compactHover(marketCharts[1],dates,[{name:'全A成交额',data:amounts,format:formatDailyAmount}]),grid:{left:64,right:20,top:16,bottom:32},xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true,formatter:v=>v.slice(5)},axisTick:{show:false}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:'全A成交额',type:'bar',data:amounts,barMaxWidth:18,itemStyle:{color:'#446b99'},markLine}]},true)
+  marketCharts[1].setOption({animation:false,tooltip:compactHover(marketCharts[1],dates,[{name:'全A成交额',data:amounts,format:formatDailyAmount}]),grid:{left:64,right:20,top:42,bottom:32},xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true,formatter:v=>v.slice(5)},axisTick:{show:false}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:'全A成交额',type:'bar',data:amounts,barMaxWidth:18,itemStyle:{color:'#446b99'},markLine}]},true)
  }
 }
 let refreshQueued=false;

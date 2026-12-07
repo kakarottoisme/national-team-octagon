@@ -125,6 +125,7 @@ drawMarket();const bar=option.series[0];
 assert.deepEqual(bar.data,Array.from({length:30},(_,i)=>16001+i));
 assert.equal(bar.markLine.data[0].yAxis,16015.5);assert.equal(bar.markLine.lineStyle.type,'dashed');
 assert.equal(bar.markLine.label.show,false);
+assert.equal(elements.marketDailyLegend.hidden,false);assert.equal(option.grid.top,42);
 assert.equal(elements.marketDailyAverage.hidden,false);assert.equal(elements.marketDailyAverageValue.textContent,'16015.50 亿');
 assert.equal(elements.marketDailyAverageValue.textContent,option.tooltip.fields[0].format(bar.markLine.data[0].yAxis));
 MARKET.daily[days[12]].amount_yi=null;drawMarket();assert.equal(option.series[0].markLine,undefined);
@@ -137,7 +138,9 @@ drawMarket();assert.equal(option.series[0].data.length,29);assert.equal(option.s
  def test_market_cards_share_single_heading_without_blank_alignment_row(self):
   source=(ROOT/'index.html').read_text()
   head=source[source.index('<section class="c" aria-labelledby="marketDailyTitle"'):source.index('id="marketDailyChart"')]
-  self.assertIn('<h3 id="marketDailyTitle">近30日成交额</h3>',head)
+  self.assertLess(head.index('<h3 id="marketDailyTitle">近30日成交额</h3>'),head.index('id="marketDailyLegend"'))
+  self.assertIn('class="market-bar-key"><span>当日成交额</span>',head)
+  self.assertLess(head.index('当日成交额'),head.index('30日均额'))
   self.assertNotIn('<p',head)
   self.assertNotIn('每日一根柱',head)
   self.assertIn('id="marketPriorMissing" hidden',source)
