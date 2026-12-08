@@ -4,8 +4,8 @@
  "product": "IC",
  "source": "CFFEX",
  "range_start": "2015-04-16",
- "range_end": "2026-12-07",
- "collected_at": "2026-12-07T16:01:35+08:00",
+ "range_end": "2026-12-08",
+ "collected_at": "2026-12-08T20:22:00+08:00",
  "records": {
   "2015-04-16": {
    "trading_date": "2015-04-16",
@@ -155443,11 +155443,71 @@
    "observed_difference": 20004,
    "coverage_status": "complete_observed",
    "note": ""
+  },
+  "2026-12-08": {
+   "trading_date": "2026-12-08",
+   "source_url": "http://www.cffex.com.cn/sj/ccpm/202612/08/IC_1.csv",
+   "source_sha256": "0f7c047740cc00de6f1efcc4f3314526940cfab105d29a198f45df8407439494",
+   "source_status": "published",
+   "source_date_evidence": "2026-12-08",
+   "contracts": [
+    {
+     "contract": "IC2612",
+     "long": 25225,
+     "short": 33345,
+     "long_change": 630,
+     "short_change": 562,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IC2701",
+     "long": 3136,
+     "short": 3519,
+     "long_change": 616,
+     "short_change": 321,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IC2703",
+     "long": 13367,
+     "short": 19297,
+     "long_change": -142,
+     "short_change": -455,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IC2706",
+     "long": 5821,
+     "short": 10989,
+     "long_change": 174,
+     "short_change": 447,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    }
+   ],
+   "both_absent_contracts": [],
+   "long_observed": 47549,
+   "short_observed": 67150,
+   "net_short": 19601,
+   "observed_difference": 19601,
+   "coverage_status": "complete_observed",
+   "note": ""
   }
  },
  "coverage": {
-  "date_count": 4244,
-  "published": 2831,
+  "date_count": 4245,
+  "published": 2832,
   "missing": [
    "2015-04-18",
    "2015-04-19",
