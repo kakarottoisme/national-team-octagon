@@ -3,7 +3,8 @@ C95 (45d/5%/95%) + A tail 2. Prices are actual contracts, no synthetic options.
 """
 import copy, math, datetime as dt
 from ic_mo_iv import policy
-CFG={'base':1.,'ma':250,'band':.01,'c_hi':.10,'c_lo':.03,'d_frac':.5,'d_max':4,'maxlots':10,'roll_days':3,'open_adv':.03,'switch_adv':.03,'leverage':2.,'ddstop':.30,'cooldown':20,'put_tenor':45,'put_otm':.05,'put_cover':.95,'put_roll':10,'put_budget':.15,'put_cap':220000,'cash_reserve':.10,'futures_margin':.15,'net_delta_cap':2.,'option_gross_cap':4.,'long_option_value_cap':.20,'all_option_lots':60,'min_volume':500,'min_oi':100,'tenor_slack':45,'participation':.01,'day_buy_lots':10,'day_sell_lots':20,'delta_band':.10,'option_fee':120}
+from ic_mo_fees import trade_fee, book_ic_fill, ic_opened_today, LEGACY_MO_PER_FILL
+CFG={'base':1.,'ma':250,'band':.01,'c_hi':.10,'c_lo':.03,'d_frac':.5,'d_max':4,'maxlots':10,'roll_days':3,'open_adv':.03,'switch_adv':.03,'leverage':2.,'ddstop':.30,'cooldown':20,'put_tenor':45,'put_otm':.05,'put_cover':.95,'put_roll':10,'put_budget':.15,'put_cap':220000,'cash_reserve':.10,'futures_margin':.15,'net_delta_cap':2.,'option_gross_cap':4.,'long_option_value_cap':.20,'all_option_lots':60,'min_volume':500,'min_oi':100,'tenor_slack':45,'participation':.01,'day_buy_lots':10,'day_sell_lots':20,'delta_band':.10,'option_fee':LEGACY_MO_PER_FILL}
 GRID=[(5000,10),(5250,8),(5500,6),(6000,4),(6500,2)]
 def a_leg(s):return next((n for k,n in GRID if s<=k),2)
 def discount(s,q):return (s-q['close'])/s*365/max(1,q['days'])
@@ -30,9 +31,10 @@ def contract_capacity(current_volume,prior_volume):
  return int(min(current_volume,prior_volume)*CFG['participation'])
 
 
-def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None,day_caps=None,weak_exit=None,put_cover=None,gross_cap_force_reduce=False):
+def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None,day_caps=None,weak_exit=None,put_cover=None,gross_cap_force_reduce=False,fee_policy=None):
  """Signals known before execution. Same snapshot is allowed only for labelled preview planning."""
  s=copy.deepcopy(state);c=CFG; cash=s['cash'];cumf=s['cumf'];fut=s['futures'];opts=s['options'];used={};trades=[];attempts=[];fees=0
+ ic_today=ic_opened_today(s,execution_date) if fee_policy else {}
  cover=c['put_cover'] if put_cover is None else put_cover
  gate=policy(signal,iv_gate);rolling_exits=set(s.get('rolling_exits',[]))
  prior_usage=s.get('option_day_usage',{}) if s.get('option_day_usage',{}).get('date')==execution_date else {}
@@ -72,7 +74,7 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
     if abs(de+n*q['delta']*im*100)<=e*2 and gr+n*im*100<=e*c['option_gross_cap'] and va+n*q['close']*100<=e*.20 and sum(opts.values())+n<=60:break
     n-=1
   if not n:return 0
-  qty=n if dn>0 else -n;fee=n*c['option_fee'];cash-=qty*q['close']*100+fee;opts[k]=old+qty;used[k]=used.get(k,0)+n
+  qty=n if dn>0 else -n;fee=trade_fee('option',k,qty,q['close'],ic_today,fee_policy) if fee_policy else n*c['option_fee'];cash-=qty*q['close']*100+fee;opts[k]=old+qty;used[k]=used.get(k,0)+n
   buy_used+=n if dn>0 else 0;sell_used+=n if dn<0 else 0
   add_trade('option',k,qty,q['close'],fee,tag)
   if opts[k]==0:del opts[k]
@@ -83,9 +85,11 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   for old,n in list(fut.items()):
    diff=(target if old==k else 0)-n
    if diff:
-    fee=abs(diff)*(20 if diff>0 else 50);cost+=fee;add_trade('future',old,diff,fq[old]['close'],fee,tag)
+    fee=trade_fee('future',old,diff,fq[old]['close'],ic_today,fee_policy);cost+=fee;add_trade('future',old,diff,fq[old]['close'],fee,tag)
+    if fee_policy:book_ic_fill(ic_today,old,diff)
   if k and k not in fut and target:
-   fee=target*20;cost+=fee;add_trade('future',k,target,fq[k]['close'],fee,tag)
+   fee=trade_fee('future',k,target,fq[k]['close'],ic_today,fee_policy);cost+=fee;add_trade('future',k,target,fq[k]['close'],fee,tag)
+   if fee_policy:book_ic_fill(ic_today,k,target)
   cash-=cost;cumf-=cost;fut.clear()
   if target and k:fut[k]=target
  # Expiry cash uses official settlement, never assumes intrinsic or a sell fill.
@@ -137,7 +141,7 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
    putinfo['reason']='滚动退出旧约不得重新补买';capped=existing
   elif buy and not gate['allowed']:
    putinfo['reason']=gate['reason'];capped=existing
-  elif buy and settlement_cash()-margin()>buy*(q['close']*100+120)+eq()*.10:fillopt(pk,buy,'put_buy')
+  elif buy and settlement_cash()-margin()>buy*(q['close']*100+trade_fee('option',pk,1,q['close'],ic_today,fee_policy))+eq()*.10:fillopt(pk,buy,'put_buy')
   putinfo.update(theoretical=desired,capped=intent,target=capped,band=band,delta=sq['delta'],ref=ref,signal_volume=sq['volume'],signal_oi=sq['oi'],signal_nominal=nom_sig)
  elif nom>0:
   putinfo['reason']='回撤冷却，不新增保护' if cool else '没有满足期限、档位与成交门槛的 Put'
@@ -155,6 +159,9 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   if k:fillfuture(min(sum(fut.values()),max(0,int((settlement_cash()-eq()*.10)/(fq[k]['close']*200*(fm+.10))))),k,'emergency_delever');risk_reason.append('压力现金紧急减仓')
  s.update(date=execution_date,cash=cash,cumf=cumf,danchor=anchor,b=b,c=cl,d=d,cinfo=cinfo,peak=max(peak,eq()),cool=cool,equity=eq(),fprev={k:fq[k]['close'] for k in fut},futures=fut,options=opts,rolling_exits=sorted(rolling_exits),option_day_usage={'date':execution_date,'buy':buy_used,'sell':sell_used,'contracts':used})
  trace={'signal_date':signal['date'],'date':execution_date,'a':a,'b':b,'c':cl,'d':d,'model':model,'ic_lots':sum(fut.values()),'ic_code':next(iter(fut),code),'risk_reason':risk_reason,'put':putinfo,'d_pnl':profit_signal-anchor,'d_need':None if d>=min(4,10-base) else max(0,(d+1)*sigq[code]['close']*200*.12/.5-(profit_signal-anchor)),'cool':cool,'cinfo':cinfo,'margin':margin(),'free':settlement_cash()-margin(),'equity':eq(),'trades':trades,'attempts':attempts,'rolling_exits':sorted(rolling_exits),'option_day_usage':copy.deepcopy(s['option_day_usage'])}
+ if fee_policy:
+  s['ic_day_open']={'date':execution_date,'contracts':ic_today}
+  trace['trade_fee_policy']=fee_policy
  return s,trace
 
 def replay_costs(batches,trades):

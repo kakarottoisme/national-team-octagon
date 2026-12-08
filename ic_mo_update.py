@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from market_calendar import TZ,is_trading_day
 from backend_io import write_json_atomic
 import ic_strategy as legacy
+from ic_mo_fees import fee_variant
 from ic_mo_engine import step,replay_costs,implied_put_delta,CFG
 from ic_mo_iv import atm_proxy,policy,RULE_VERSION,EFFECTIVE_DATE
 import ic_mo_simulation as simulation
@@ -352,7 +353,7 @@ def run(root,mode,now=None,get=None):
    base=packet['previous_signal']
    if pending:codes|=sim['state']['options'].keys()|pending['mo_target'].keys()
    snap=opening_snapshot(base,now.date(),get=get,now=now,option_codes=codes)
-   changed=simulation.correct(packet,snap) or changed
+   changed=simulation.correct(packet,snap,fee_variant(ds)) or changed
    changed=forward_watch.apply(packet,snap,'open',holdings,now.isoformat(timespec='seconds')) or changed
  elif mode not in ('migrate','policy','watch-init') and state['date']<date:
   with ThreadPoolExecutor(max_workers=2) as pool:r0,r1=list(pool.map(get,[legacy.INDEX_URL,INDEX1000]))
@@ -371,8 +372,8 @@ def run(root,mode,now=None,get=None):
     # Without a saved opening snapshot there is no proof of opening capacity.
     simulation.expire_open_residual(packet,ds)
     # Current-rule daily reference track; old research track is immutable in the upgrade archive.
-    new,tr=step(state,packet['previous_signal'],snap,ds,iv_gate=True);new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
-    stamp=now.isoformat(timespec='seconds');simulation.review(packet,snap,holdings,stamp);forward_watch.apply(packet,snap,'close',holdings,stamp);append_live(packet,snap);packet['latest']=ds;changed=True
+    new,tr=step(state,packet['previous_signal'],snap,ds,iv_gate=True,**fee_variant(ds));new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
+    stamp=now.isoformat(timespec='seconds');simulation.review(packet,snap,holdings,stamp,fee_variant(ds));forward_watch.apply(packet,snap,'close',holdings,stamp);append_live(packet,snap);packet['latest']=ds;changed=True
    day+=dt.timedelta(days=1)
  if mode=='preview':
   if sim['preview_executed']==now.date().isoformat():
@@ -383,7 +384,7 @@ def run(root,mode,now=None,get=None):
    if any(k not in snap['options'] for k in sim['state']['options']):raise ValueError('held MO live quote unavailable')
    if not fixed_now:now=dt.datetime.fromisoformat(snap['sources'][0]['collected_at'])
    simulation.expire_open_residual(packet,snap['date'])
-   stamp=now.isoformat(timespec='seconds');changed=simulation.preview(packet,snap,holdings,stamp) or changed
+   stamp=now.isoformat(timespec='seconds');changed=simulation.preview(packet,snap,holdings,stamp,fee_variant(snap['date'])) or changed
    changed=forward_watch.apply(packet,snap,'preview',holdings,stamp) or changed
  if not changed:return {'state':'already_current','date':date,'mode':mode}
  if mode!='watch-init':

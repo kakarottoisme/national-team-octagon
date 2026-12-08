@@ -13,7 +13,7 @@ class ICModel(unittest.TestCase):
   self.assertIsNone(e.implied_put_delta(6000,6200,20,1));self.assertTrue(-1<e.implied_put_delta(6000,5700,30,100)<0)
  def test_packet(self):
   p=json.loads((Path(__file__).resolve().parents[1]/'data/ic_mo_strategy.json').read_text());r=p['close'];s=p.get('simulation',{}).get('before_day',{}).get('state',p['state']);snap=r['snapshot'];self.assertTrue(s['date']<=snap['date']);self.assertTrue(s['equity']>0)
-  before=copy.deepcopy(s);ns,tr=e.step(s,snap,snap,r['valid_for'],False);self.assertEqual(before,s);self.assertEqual(ns['futures'],r['ic_target']);self.assertEqual(ns['options'],r['mo_target']);self.assertEqual(tr['trades'],[{k:v for k,v in t.items() if k not in ('phase','asof','signal_date')} for t in r['trades']])
+  before=copy.deepcopy(s);ns,tr=e.step(s,snap,snap,r['valid_for'],False,fee_policy=r.get('trade_fee_policy'));self.assertEqual(before,s);self.assertEqual(ns['futures'],r['ic_target']);self.assertEqual(ns['options'],r['mo_target']);self.assertEqual(tr['trades'],[{k:v for k,v in t.items() if k not in ('phase','asof','signal_date')} for t in r['trades']])
   for pack in (s['futures'],s['options']):
    for k,n in pack.items():self.assertEqual(sum(x['qty'] for x in s['batches'][k]),n)
   for z in r['expected']['mo']:self.assertAlmostEqual(z['value'],z['qty']*z['mark']*100);self.assertAlmostEqual(z['unrealized'],(z['mark']-z['average'])*z['qty']*100)

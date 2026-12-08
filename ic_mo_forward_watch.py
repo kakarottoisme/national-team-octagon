@@ -5,6 +5,7 @@ import json
 
 import ic_mo_simulation as sim
 from ic_mo_engine import CFG
+from ic_mo_fees import fee_variant
 from ic_mo_iv import RULE_VERSION
 
 KEY = 'forward_watch'
@@ -82,6 +83,7 @@ def apply(packet, snap, phase, holdings, published_at):
         if phase == 'preview' and snap.get('delta_kind') != 'implied-intraday':
             raise ValueError('forward preview requires live intraday quotes')
         for name, variant in VARIANTS.items():
+            variant = {**variant, **fee_variant(day)}
             book = watch['books'][name]
             start_equity = book['state']['equity']
             entry = {'simulation': book, 'signal_history': []}

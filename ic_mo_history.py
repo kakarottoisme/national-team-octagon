@@ -49,6 +49,7 @@ def append_live(packet,snap):
  if not h:return
  sim=packet['simulation'];state=sim['state'];fn=sum(n*snap['futures'][k]['close']*200 for k,n in state['futures'].items());ov=sum(n*(snap['options'][k]['close'] if snap['options'][k]['close'] and snap['options'][k]['volume'] else snap['options'][k]['settle'])*100 for k,n in state['options'].items());de=sum(n*abs(snap['options'][k]['delta'])*snap['index1000']*100 for k,n in state['options'].items())
  row={'date':snap['date'],'phase':'forward_close','basis':'saved_tail_execution_then_close_mark','equity':state['equity'],'cash':state['cash'],'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options']),'batches':copy.deepcopy(state['batches']),'margin':sum(n*snap['futures'][k]['settle']*200*.15 for k,n in state['futures'].items()),'option_value':ov,'coverage':de/fn if fn else None,'protection_gap':max(0,fn*packet['config']['put_cover']-de),'atm_iv':copy.deepcopy(snap.get('atm_iv')),'a':packet['close']['a'],'b':state['b'],'c':state['c'],'d':state['d'],'trades':copy.deepcopy([t for x in sim['events'] if x['date']==snap['date'] for t in x['trades']]),'rule_version':packet['rule_version']}
+ if fee_policy:=packet['close'].get('trade_fee_policy'):row['trade_fee_policy']=fee_policy
  rows=packet.setdefault('history_live',[])
  if any(x['date']==row['date'] and x['phase']==row['phase'] for x in rows):return
  rows.append(row)

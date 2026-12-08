@@ -3,6 +3,7 @@ The previous execution state is preserved in the versioned upgrade archive.
 """
 import copy, datetime as dt
 from ic_mo_engine import step, replay_costs, CFG, contract_capacity
+from ic_mo_fees import trade_fee, book_ic_fill, ic_opened_today
 from ic_mo_iv import policy,RULE_VERSION,EFFECTIVE_DATE
 
 VERSION='preview-primary-1'
@@ -156,6 +157,8 @@ def correct(packet,snap,variant=None):
    if not q or not q.get('close') or q['close']<=0:
     sim['correction_status']={'date':snap['date'],'complete':False,'blocked':[k+':missing_open']};return False
  s,_=mark(sim['state'],snap);trades=[];blocked=[]
+ fee_policy=(variant or {}).get('fee_policy')
+ ic_today=ic_opened_today(s,snap['date']) if fee_policy else {}
  usage=s.get('option_day_usage',{}) if s.get('option_day_usage',{}).get('date')==snap['date'] else {}
  used=dict(usage.get('contracts',{}));buy_used=usage.get('buy',0);sell_used=usage.get('sell',0)
  exits=set(s.get('rolling_exits',[]));exits.update(k for k in s['options'] if snap['options'][k]['days']<=CFG['put_roll']);s['rolling_exits']=sorted(exits)
@@ -190,7 +193,7 @@ def correct(packet,snap,variant=None):
     blocked.append(k+':iv_gate');return
    while count:
     new=copy.deepcopy(s);fp=new['futures' if asset=='future' else 'options'];fp[k]=fp.get(k,0)+count
-    fee=count*(120 if asset=='option' else 20);cash=s['cash']-fee-(count*q['close']*100 if asset=='option' else 0)
+    fee=trade_fee(asset,k,count,q['close'],ic_today,fee_policy);cash=s['cash']-fee-(count*q['close']*100 if asset=='option' else 0)
     fn=sum(n*quote('future',c)['close']*200 for c,n in new['futures'].items());ov=sum(n*quote('option',c)['close']*100 for c,n in new['options'].items());eq=cash+ov
     margin=sum(n*quote('future',c).get('settle',quote('future',c)['close'])*200*.15 for c,n in new['futures'].items())
     de=fn+sum(n*quote('option',c).get('delta',0)*snap['index1000']*100 for c,n in new['options'].items());og=sum(new['options'].values())*snap['index1000']*100
@@ -200,7 +203,8 @@ def correct(packet,snap,variant=None):
     count-=1
   if count<count_requested[0]:blocked.append(k+':capacity_or_risk')
   if not count:return
-  qty=count if dn>0 else -count;fee=count*(120 if asset=='option' else 20 if dn>0 else 50)
+  qty=count if dn>0 else -count;fee=trade_fee(asset,k,qty,q['close'],ic_today,fee_policy)
+  if fee_policy and asset=='future':book_ic_fill(ic_today,k,qty)
   s['cash']-=fee+(qty*q['close']*100 if asset=='option' else 0)
   if asset=='future':s['cumf']-=fee
   pack[k]=pack.get(k,0)+qty
@@ -214,6 +218,7 @@ def correct(packet,snap,variant=None):
    for k in sorted(set(s[key])|set(pending[target_key])):
     gap=pending[target_key].get(k,0)-s[key].get(k,0)
     if gap*sign>0:count_requested=[abs(gap)];fill(asset,k,gap)
+ if fee_policy:s['ic_day_open']={'date':snap['date'],'contracts':ic_today}
  s['option_day_usage']={'date':snap['date'],'buy':buy_used,'sell':sell_used,'contracts':used}
  s['batches']=fifo(s.get('batches',{}),trades);s['fprev']={k:snap['futures'][k]['close'] for k in s['futures']};s,_=mark(s,snap)
  for k in ('b','c','d','cinfo','cool'):s[k]=copy.deepcopy(pending['record'][k])
