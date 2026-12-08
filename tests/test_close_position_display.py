@@ -37,6 +37,8 @@ assert.equal(JSON.stringify(r),unchanged);assert.equal(JSON.stringify(p),origina
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_page_and_script_revision_match(self):
-        revision = 'futures-close-position-20261208'
-        self.assertIn(f"'futures-preview.html':'{revision}'", (ROOT / 'dashboard.html').read_text())
-        self.assertIn(f'ic_mo_panel.js?v={revision}', (ROOT / 'futures-preview.html').read_text())
+        import re
+        entry = (ROOT / 'dashboard.html').read_text()
+        revision = re.search(r"'futures-preview\.html':'([^']+)'", entry)
+        self.assertIsNotNone(revision)
+        self.assertIn(f'ic_mo_panel.js?v={revision[1]}"', (ROOT / 'futures-preview.html').read_text())

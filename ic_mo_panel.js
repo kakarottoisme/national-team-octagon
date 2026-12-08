@@ -159,10 +159,25 @@ function adviceTime(value){
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)||!Number.isFinite(Date.parse(value)))return '待确认';
  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'medium',hour12:false}).format(new Date(value));
 }
+function previewPutRollReason(t,r,trades){
+ if(t.tag!=='put_roll_or_flat'||t.quantity>=0||!qty(r.ic_target))return orderReason(t,r);
+ const exit='旧约临近到期';
+ if(trades.some(x=>x.quantity>0&&x.code!==t.code))return exit+'，滚动换约';
+ if(r.mo_target?.[t.code]>0)return exit+'，尚未全部卖平，未买入新约';
+ const {iv_gate:gate,reason:why}=r.put||{},iv=r.snapshot?.atm_iv;
+ if(gate?.enabled===true&&gate.allowed===false&&why&&why===gate.reason){
+  if(iv?.crosscheck_disagrees)return exit+'；近 ATM 隐波校验未通过，未买入新约';
+  if(!known(iv?.value)||!known(gate.value))return exit+'；近 ATM 隐波数据缺失，未买入新约';
+  if(known(gate.threshold)&&gate.value>=gate.threshold&&iv.value>=gate.threshold){
+   return `${exit}；近 ATM 隐波估算 ${pct(iv.value)}，未低于 ${n(gate.threshold*100)}%，未买入新约`;
+  }
+ }
+ return `${exit}；未买入新约${why?'（'+why+'）':''}`;
+}
 function adviceRow(r,asset,phase){
  const name=asset==='future'?'IC':'MO Put',trades=(r?.trades||[]).filter(t=>t.asset===asset);
  if(!r)return {name,suggestion:phase==='preview'?'暂无预判建议':'暂无收盘建议',reason:phase==='preview'?'预判数据未就绪':'收盘数据未就绪'};
- if(trades.length)return {name,suggestion:trades.map(t=>`${t.code} · ${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)} ${asset==='future'?'手':'张'}`).join('；'),reason:[...new Set(trades.map(t=>orderReason(t,r).split(' · 参考权利金')[0]))].join('；')};
+ if(trades.length)return {name,suggestion:trades.map(t=>`${t.code} · ${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)} ${asset==='future'?'手':'张'}`).join('；'),reason:[...new Set(trades.map(t=>(phase==='preview'&&asset==='option'?previewPutRollReason(t,r,trades):orderReason(t,r)).split(' · 参考权利金')[0]))].join('；')};
  const idle=previewIdleReason(r,asset),split=idle.indexOf(' · ');
  return {name,suggestion:'暂无买卖',reason:split>=0?idle.slice(split+3):idle};
 }
