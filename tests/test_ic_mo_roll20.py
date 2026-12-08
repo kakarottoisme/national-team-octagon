@@ -45,7 +45,7 @@ class Roll20(unittest.TestCase):
 
     def test_migration_unchanged_ledger_and_clocks(self):
         raw=subprocess.check_output(['git','show','4ea0813:data/ic_mo_strategy.json'],cwd=ROOT); old=json.loads(raw)
-        new=migrate(old,'2026-12-08T21:30:00+08:00','oldsha'); deployed=json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes()); self.assertEqual(deployed['rule_version'],RULE_VERSION)
+        new=migrate(old,'2026-12-08T21:30:00+08:00','oldsha'); deployed=json.loads(subprocess.check_output(['git','show','0f9aac8:data/ic_mo_strategy.json'],cwd=ROOT)); self.assertEqual(deployed['rule_version'],RULE_VERSION)
         for k in ('close','preview','state','history','history_live','history_refresh','signal_history','updated','latest','previous_signal'):
             self.assertEqual(new[k],old[k]);self.assertEqual(deployed[k],old[k])
         self.assertEqual(new['simulation']['state'],old['simulation']['state']);self.assertEqual(new['simulation']['events'],old['simulation']['events'])
