@@ -510989,6 +510989,18 @@
    }
   },
   "2026-12-07": {
+   "159629": {
+    "amount_yuan": "489630641.900",
+    "close": "2.503",
+    "source": "eastmoney_push2his",
+    "volume_hand": "1932369"
+   },
+   "159845": {
+    "amount_yuan": "1710141610.268",
+    "close": "2.495",
+    "source": "eastmoney_push2his",
+    "volume_hand": "6789234"
+   },
    "159919": {
     "amount_yuan": "771084455.868",
     "close": "4.243",
@@ -511024,9 +511036,39 @@
     "close": "6.383",
     "source": "eastmoney_push2his",
     "volume_hand": "6370393"
+   },
+   "512100": {
+    "amount_yuan": "4776399178.000",
+    "close": "2.430",
+    "source": "eastmoney_push2his",
+    "volume_hand": "19482680"
+   },
+   "560010": {
+    "amount_yuan": "1092322003.000",
+    "close": "2.490",
+    "source": "eastmoney_push2his",
+    "volume_hand": "4335714"
+   },
+   "588000": {
+    "amount_yuan": "10558032733.000",
+    "close": "1.401",
+    "source": "eastmoney_push2his",
+    "volume_hand": "74073638"
    }
   },
   "2026-12-08": {
+   "159629": {
+    "amount_yuan": "345598237.036",
+    "close": "2.589",
+    "source": "eastmoney_push2his",
+    "volume_hand": "1359418"
+   },
+   "159845": {
+    "amount_yuan": "984667301.396",
+    "close": "2.580",
+    "source": "eastmoney_push2his",
+    "volume_hand": "3887373"
+   },
    "159919": {
     "amount_yuan": "328965389.400",
     "close": "4.268",
@@ -511062,9 +511104,27 @@
     "close": "6.559",
     "source": "eastmoney_push2his",
     "volume_hand": "3103128"
+   },
+   "512100": {
+    "amount_yuan": "2719825310.000",
+    "close": "2.515",
+    "source": "eastmoney_push2his",
+    "volume_hand": "11033573"
+   },
+   "560010": {
+    "amount_yuan": "943186569.000",
+    "close": "2.577",
+    "source": "eastmoney_push2his",
+    "volume_hand": "3723561"
+   },
+   "588000": {
+    "amount_yuan": "6652349375.000",
+    "close": "1.461",
+    "source": "eastmoney_push2his",
+    "volume_hand": "47117542"
    }
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-08T12:37:34+08:00"
+ "updated_at": "2026-12-08T13:01:32+08:00"
 }
