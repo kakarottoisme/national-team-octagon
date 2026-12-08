@@ -3624,7 +3624,7 @@
    17,
    17,
    17,
-   3
+   6
   ],
   "cumulative_yi": [
    null,
@@ -7250,7 +7250,7 @@
    "3826.3153",
    "3846.7093",
    "4061.2640",
-   "4135.5963"
+   "4132.0816"
   ],
   "inflow_yi": [
    null,
@@ -10876,7 +10876,7 @@
    "-16.8014",
    "20.3940",
    "214.5547",
-   "74.3323"
+   "70.8176"
   ]
  },
  "as_of": "2026-12-07",
@@ -25473,22 +25473,22 @@
    "anomaly_1d": null,
    "anomaly_20d": "large_move_unverified",
    "anomaly_5d": null,
-   "aum_yi": null,
-   "close": null,
+   "aum_yi": "905.04",
+   "close": "4.243",
    "code": "159919",
-   "coverage_1d": "窗口内有日期缺少成交均价",
-   "coverage_20d": "窗口内有日期缺少成交均价",
-   "coverage_5d": "窗口内有日期缺少成交均价",
+   "coverage_1d": null,
+   "coverage_20d": null,
+   "coverage_5d": null,
    "delta_1d_yi": "0.4140",
    "delta_20d_yi": "73.1880",
    "delta_5d_yi": "-0.6030",
    "exch": "SZ",
    "full": "嘉实沪深300ETF",
-   "inflow_1d_yi": null,
-   "inflow_20d_yi": null,
-   "inflow_5d_yi": null,
+   "inflow_1d_yi": "1.7580",
+   "inflow_20d_yi": "308.0733",
+   "inflow_5d_yi": "-2.6191",
    "name": "沪深300ETF嘉实",
-   "quote_source": null,
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -29122,7 +29122,7 @@
    "tot_vol_wan": "2133021.66",
    "undated_snapshot_note": null,
    "undated_snapshot_yi": null,
-   "vwap": null
+   "vwap": "4.2464"
   },
   {
    "anomaly_1d": null,
@@ -32781,22 +32781,22 @@
    "anomaly_1d": null,
    "anomaly_20d": null,
    "anomaly_5d": null,
-   "aum_yi": null,
-   "close": null,
+   "aum_yi": "164.12",
+   "close": "3.679",
    "code": "510180",
-   "coverage_1d": "窗口内有日期缺少成交均价",
-   "coverage_20d": "窗口内有日期缺少成交均价",
-   "coverage_5d": "窗口内有日期缺少成交均价",
+   "coverage_1d": null,
+   "coverage_20d": null,
+   "coverage_5d": null,
    "delta_1d_yi": "0.0350",
    "delta_20d_yi": "0.1150",
    "delta_5d_yi": "0.0100",
    "exch": "SH",
    "full": "华安上证180ETF",
-   "inflow_1d_yi": null,
-   "inflow_20d_yi": null,
-   "inflow_5d_yi": null,
+   "inflow_1d_yi": "0.1287",
+   "inflow_20d_yi": "0.4108",
+   "inflow_5d_yi": "0.0362",
    "name": "上证180ETF",
-   "quote_source": null,
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     "178.4323",
     "179.7223",
@@ -36428,28 +36428,28 @@
    "shares_yi": "44.6106",
    "stat_date": "2026-12-07",
    "tot_vol_wan": "446105.77",
-   "vwap": null
+   "vwap": "3.6777"
   },
   {
    "anomaly_1d": null,
    "anomaly_20d": "large_move_unverified",
    "anomaly_5d": null,
-   "aum_yi": null,
-   "close": null,
+   "aum_yi": "923.73",
+   "close": "6.383",
    "code": "510500",
-   "coverage_1d": "窗口内有日期缺少成交均价",
-   "coverage_20d": "窗口内有日期缺少成交均价",
-   "coverage_5d": "窗口内有日期缺少成交均价",
+   "coverage_1d": null,
+   "coverage_20d": null,
+   "coverage_5d": null,
    "delta_1d_yi": "-0.8400",
    "delta_20d_yi": "46.9520",
    "delta_5d_yi": "-0.8280",
    "exch": "SH",
    "full": "南方中证500ETF",
-   "inflow_1d_yi": null,
-   "inflow_20d_yi": null,
-   "inflow_5d_yi": null,
+   "inflow_1d_yi": "-5.4014",
+   "inflow_20d_yi": "284.1898",
+   "inflow_5d_yi": "-5.5181",
    "name": "中证500ETF南方",
-   "quote_source": null,
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -40081,7 +40081,7 @@
    "shares_yi": "144.7177",
    "stat_date": "2026-12-07",
    "tot_vol_wan": "1447176.86",
-   "vwap": null
+   "vwap": "6.4303"
   },
   {
    "anomaly_1d": null,
@@ -76624,19 +76624,19 @@
    "vwap": null
   }
  ],
- "generated_at": "2026-12-08T00:47:28+08:00",
+ "generated_at": "2026-12-08T12:37:34+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {
-  "aum_covered": 3,
+  "aum_covered": 6,
   "aum_note": "只加总统计日与收盘价同一天的标的。fund_jjgm 失败日的深市无日期快照不计入。",
-  "aum_yi": "4751.12",
-  "inflow_1d_covered": 3,
-  "inflow_1d_yi": "74.3323",
-  "inflow_20d_covered": 3,
-  "inflow_20d_yi": "1146.6958",
-  "inflow_5d_covered": 3,
-  "inflow_5d_yi": "251.0706",
+  "aum_yi": "6744.01",
+  "inflow_1d_covered": 6,
+  "inflow_1d_yi": "70.8176",
+  "inflow_20d_covered": 6,
+  "inflow_20d_yi": "1739.3697",
+  "inflow_5d_covered": 6,
+  "inflow_5d_yi": "242.9696",
   "universe": 17
  },
  "szse_snapshot": {
