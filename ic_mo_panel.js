@@ -30,17 +30,17 @@ function moGate(r){
  if(!active)return '本信号未启用隐波门槛';
  return `近ATM隐波 ${pct(iv?.value)} · ${canAddPut(r)?'可买入/补仓':'暂停买入/补仓'}`;
 }
-const protectionTarget=()=>known(PACK?.config?.put_cover)?PACK.config.put_cover:null;
+const protectionTarget=r=>r?.rule_version===PACK?.roll20_transition?.previous_rule&&known(PACK?.roll20_transition?.previous_cover)?PACK.roll20_transition.previous_cover:known(PACK?.config?.put_cover)?PACK.config.put_cover:null;
 const protectionRule=()=>protectionTarget()==null?'Delta 目标待确认':`固定 Delta ${n(protectionTarget()*100)}%`;
 function moThreshold(r){
- if(protectionTarget()==null)return '保护目标待确认';
+ if(protectionTarget(r)==null)return '保护目标待确认';
  if(rollingPut(r,r.put?.code))return '旧约滚动退出中，不得补买；退出完成后按新约重算';
  const pk=r.put?.code,p=r.snapshot,held=r.mo_target?.[pk]||0,q=p.options[pk];if(!q||!r.ic_lots)return '暂无可比 Put 或 IC 空仓';
- const den=r.put.signal_nominal*protectionTarget()/(p.index1000*100),max=r.put.capped??0;let up=held+1;while(up-held<Math.max(1,Math.floor(up*.1)))up++;
+ const den=r.put.signal_nominal*protectionTarget(r)/(p.index1000*100),max=r.put.capped??0;let up=held+1;while(up-held<Math.max(1,Math.floor(up*.1)))up++;
  const min=Math.max(1,Math.floor(held*.1)), inc=den/up,dec=den/(held-min+1);
  const rows=[];if(canAddPut(r)&&up<=60&&inc>=.1&&inc<=1)rows.push(`|Delta| ≤ 约 ${n(inc,4)} 且近ATM隐波 &lt;30% → 开始补保`);if(held>=min&&dec<1)rows.push(`|Delta| &gt; 约 ${n(dec,4)} → 开始减保`);
  const nextGrid=grid.slice(0,aIndex(p.index500)).reverse().find(g=>g.lots!==r.a);let joint='';
- if(canAddPut(r)&&nextGrid){const numIC=targetAt(r,nextGrid.max),unit=p.futures[r.ic_code]?.close;const raw=Math.floor(numIC*unit*200*protectionTarget()/(p.index1000*100*Math.max(Math.abs(q.delta),.1)));joint=`<br>若中证500 ≤ ${n(nextGrid.max)}，IC 参考目标 ${numIC} 手 → Put 理论 ${raw} 张（资金/容量约束前）`;}
+ if(canAddPut(r)&&nextGrid){const numIC=targetAt(r,nextGrid.max),unit=p.futures[r.ic_code]?.close;const raw=Math.floor(numIC*unit*200*protectionTarget(r)/(p.index1000*100*Math.max(Math.abs(q.delta),.1)));joint=`<br>若中证500 ≤ ${n(nextGrid.max)}，IC 参考目标 ${numIC} 手 → Put 理论 ${raw} 张（资金/容量约束前）`;}
  return (rows.join('<br>')||(canAddPut(r)?'维持当前数量':'暂停新增；减仓与退出照常'))+joint;
 }
 function icCard(r,phase){
@@ -94,6 +94,7 @@ function freshPut(p){
 }
 function orderReason(t,r){
  if(t.asset!=='future'){
+  if(t.tag==='put_roll_transfer')return '旧约部分卖出后覆盖不足，提前接新约';
   if(t.tag==='delta_trim')return '按 IC 敞口和 Put Delta 重算，减少保护';
   if(t.tag==='put_buy')return `补足保护 · 参考权利金 ${money(Math.abs(t.quantity)*(r.snapshot.options[t.code]?.close||t.price)*100)}`;
   if(t.tag==='put_roll_or_flat')return qty(r.ic_target)?'Put 临近到期，滚动换约':'IC 清仓，撤掉保护';
@@ -126,8 +127,9 @@ function putCosts(r){
   content+=b(esc(code),`${count} 张 · ${n(q.close,1)} 点 · 市值 ${money(value)}`,`剩余 ${q.days} 天 · ${q.strike>p.index1000?'实值':'虚值'}`);
   content+=b('到期情景','',`到期指数 ≥ ${n(q.strike)}：Put归零<br>到期指数为 ${n(p.index1000,2)}：价值 ${money(intr)}，较当前减少 ${money(value-intr)}`);
  }
- const fresh=protectionTarget()!=null&&canAddPut(r)?freshPut(p):null;
- if(fresh){const q=fresh.q,nom=(p.futures[r.ic_code]?.close||0)*200*qty(r.ic_target),raw=Math.floor(nom*protectionTarget()/(p.index1000*100*Math.max(Math.abs(q.delta),.1)));
+ const prior=PACK.roll20_transition?.previous_rule===r.rule_version&&!!PACK.roll20_transition;
+ const fresh=!prior&&protectionTarget(r)!=null&&canAddPut(r)?freshPut(p):null;
+ if(fresh){const q=fresh.q,nom=(p.futures[r.ic_code]?.close||0)*200*qty(r.ic_target),raw=Math.floor(nom*protectionTarget(r)/(p.index1000*100*Math.max(Math.abs(q.delta),.1)));
   content+=b('空仓新建参考',esc(fresh.code),`${q.days} 天 · 虚值 ${n((1-q.strike/p.index1000)*100,2)}% · ${n(q.close,1)} 点<br>理论 ${raw} 张 · 权利金 ${money(raw*q.close*100)} · 买入需隐波 &lt;30%`);
  }
  return premium+(content?`<details><summary>${canAddPut(r)?'保费与新建参考':'保费与持仓详情'}</summary>${content}</details>`:'');
@@ -141,10 +143,13 @@ function moCard(r){
  const highIV=gate?.enabled===true&&gate.allowed===false&&!iv?.crosscheck_disagrees&&known(iv?.value)&&iv.value>=.30&&known(gate.value)&&gate.value>=.30;
  const rules=[rule('近ATM隐波 &lt;30% 才新增',gate?.enabled===true&&canAddPut(r)&&!rolling),rule('近ATM隐波 ≥30% 不新增',highIV),rule('旧约剩余≤10天退出且不得补买',rolling)].join('；');
  const caps=`每日买入≤${esc(PACK.config?.day_buy_lots??'—')}张 · 卖出≤${esc(PACK.config?.day_sell_lots??'—')}张 · 分别累计`;
- const next=q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%';
+ const prior=r.rule_version===PACK.roll20_transition?.previous_rule&&!!PACK.roll20_transition;
+ const next=prior?'待本策略新信号':q?moThreshold(r):'等待合格 Put 与近ATM隐波低于30%';
  const position=validState?`调整前 ${qty(heldState)} → 操作后目标 ${sum} 张`:missing('MO 持仓或目标');
+ const transfer=r.roll_transfer, floor=PACK.config?.roll_cover_floor;
+ const bridge=known(floor)?`<br>${rule(`旧约部分卖出后覆盖不足 ${pct(floor).replace('.0%','%')}，可提前接新约`,Boolean(transfer?.filled))}`:'';
  const detail=q?`Delta ${n(q.delta,4)} · 操作后覆盖 ${pct(cur)}`:esc(pi.reason||'IC 空仓，不新增 Put');
- return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div></header><div class="icmo-put-body">${b('规则',`45 天 · 5% 虚值 · ${protectionRule()}`,`${rules}<br>${caps}${PACK.policy?.gross_cap_force_reduce===false?`<br>MO名义敞口超过净资产${n(PACK.config?.option_gross_cap)}倍，只暂停新增，不因此减仓`:''}<br>调仓参考：${next}`,'strategy-rules')}${judgment(position,`${moGate(r)}<br>${detail}`)}${putCosts(r)}</div></section>`;
+ return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">MO Put 目标</span><b>${sum}</b><small>张</small></div></header><div class="icmo-put-body">${b('规则',`45 天 · 5% 虚值 · ${protectionRule()}`,`${rules}<br>${caps}${bridge}${PACK.policy?.gross_cap_force_reduce===false?`<br>MO名义敞口超过净资产${n(PACK.config?.option_gross_cap)}倍，只暂停新增，不因此减仓`:''}<br>调仓参考：${next}`,'strategy-rules')}${judgment(position,`${moGate(r)}<br>${detail}`)}${putCosts(r)}</div></section>`;
 }
 function previewIdleReason(r,asset){
  const before=r.before_state,targets=asset==='future'?r.ic_target:r.mo_target,held=asset==='future'?before?.futures:before?.options;
@@ -167,6 +172,7 @@ function adviceTime(value){
 function previewPutRollReason(t,r,trades){
  if(t.tag!=='put_roll_or_flat'||t.quantity>=0||!qty(r.ic_target))return orderReason(t,r);
  const exit='旧约临近到期';
+ if(trades.some(x=>x.tag==='put_roll_transfer'))return exit+'，部分卖平后提前接新约';
  if(trades.some(x=>x.quantity>0&&x.code!==t.code))return exit+'，滚动换约';
  if(r.mo_target?.[t.code]>0)return exit+'，尚未全部卖平，未买入新约';
  const {iv_gate:gate,reason:why}=r.put||{},iv=r.snapshot?.atm_iv;
@@ -181,19 +187,21 @@ function previewPutRollReason(t,r,trades){
 }
 function adviceRow(r,asset,phase){
  const name=asset==='future'?'IC':'MO Put',trades=(r?.trades||[]).filter(t=>t.asset===asset);
+ const rollReason=asset==='option'&&(phase==='preview'||trades.some(x=>x.tag==='put_roll_transfer'));
  if(!r)return {name,suggestion:phase==='preview'?'暂无预判建议':'暂无收盘建议',reason:phase==='preview'?'预判数据未就绪':'收盘数据未就绪'};
- if(trades.length)return {name,suggestion:trades.map(t=>`${t.code} · ${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)} ${asset==='future'?'手':'张'}`).join('；'),reason:[...new Set(trades.map(t=>(phase==='preview'&&asset==='option'?previewPutRollReason(t,r,trades):orderReason(t,r)).split(' · 参考权利金')[0]))].join('；')};
+ if(trades.length)return {name,suggestion:trades.map(t=>`${t.code} · ${t.tag==='expiry_cash'?'到期结算':t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)} ${asset==='future'?'手':'张'}`).join('；'),reason:[...new Set(trades.map(t=>(rollReason?previewPutRollReason(t,r,trades):orderReason(t,r)).split(' · 参考权利金')[0]))].join('；')};
  const idle=previewIdleReason(r,asset),split=idle.indexOf(' · ');
  return {name,suggestion:'暂无买卖',reason:split>=0?idle.slice(split+3):idle};
 }
 function orderTable(r,phase){
  const title=phase==='preview'?'预判买卖':'收盘买卖';
+ const prior=r?.rule_version===PACK.roll20_transition?.previous_rule&&!!PACK.roll20_transition;
  const reference=adviceTime(r?.reference_time||r?.snapshot?.asof),suggested=adviceTime(r&&Object.prototype.hasOwnProperty.call(r,'display_published_at')?r.display_published_at:r?.published_at);
  const rows=['future','option'].map(asset=>{
   const row=adviceRow(r,asset,phase);
   return `<p class="signal-advice-row" data-asset="${asset}"><span class="advice-name">${row.name}</span><span> · </span><span class="advice-suggestion">${esc(row.suggestion)}</span><span> · </span><span>${esc(row.reason)}</span></p>`;
  }).join('');
- return `<section class="current-actions signal-advice" data-advice="${phase}"><div class="current-actions-head"><h3><span>${title}</span></h3><p class="signal-advice-times"><span>参考时间 ${esc(reference)}</span><span> · </span><span>建议时间 ${esc(suggested)}</span></p></div><div class="signal-advice-lines">${rows}</div></section>`;
+ return `<section class="current-actions signal-advice" data-advice="${phase}"><div class="current-actions-head"><h3><span>${title}</span></h3><p class="signal-advice-times"><span>参考时间 ${esc(reference)}</span><span> · </span><span>建议时间 ${esc(suggested)}</span>${prior?' <span>· C95 参考</span>':''}</p></div><div class="signal-advice-lines">${rows}</div></section>`;
 }
 const reasons={current_plan:'本次操作',signal_or_risk:'IC 信号或资金约束',put_roll_or_flat:'到期滚动 / IC 归零',delta_trim:'Delta 减保',put_buy:'补足保护',put_value_cap:'单手保费上限',exposure_cap_reduce:'敞口上限',emergency_delever:'压力现金减仓',expiry_cash:'到期现金结算'};const reason=k=>reasons[k]||k;
 // Display estimate only; backend execution/risk parameters remain unchanged.
@@ -262,7 +270,7 @@ function historyPager(tab,count){
 }
 function mergeHistoryRows(){
  const byDate=new Map((HISTORY?.rows||[]).map(x=>[x.date,x]));
- for(const x of PACK.history_live||[])if(x.rule_version===PACK.rule_version)byDate.set(x.date,x);
+ for(const x of PACK.history_live||[])if(x.rule_version===PACK.rule_version||x.rule_version===PACK.roll20_transition?.previous_rule)byDate.set(x.date,x);
  const ascending=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
  HISTORY_ROWS=ascending.slice().reverse();HISTORY_TRADES=ascending.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:t.phase||d.phase,date:t.date||d.date}))).reverse();
 }
@@ -280,7 +288,7 @@ function renderHistory(){
  const holdings=p=>esc(Object.entries(p||{}).map(([code,count])=>code+' × '+count).join('；')||'空仓');
  const head=daily?['日期','净资产','资金利用率','IC','MO Put','近ATM隐波']:['日期','口径','合约','操作数量','参考价','费用（元）'];
  const cells=daily?slice.map(x=>`<tr data-date="${esc(x.date)}" ${x.date===HISTORY_VIEW.date?'class="history-selected"':''}><td><span>${esc(x.date)}</span></td><td><span>${money(x.equity)}</span></td><td><span>${historyCapitalUse(x)}</span></td><td><span>${holdings(x.futures)}</span></td><td><span>${holdings(x.options)}</span></td><td><span>${pct(x.atm_iv?.value)}</span></td></tr>`).join(''):slice.map(t=>`<tr><td><span>${esc(t.date)}</span></td><td><span>${esc(phaseName(t.phase))}</span></td><td><span>${esc(t.code)}</span></td><td><span>${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}</span></td><td><span>${n(t.price,2)}</span></td><td><span>${n(t.fee,2)}</span></td></tr>`).join('');
- body.innerHTML=`<div class="section-actions history-tabs" role="tablist" aria-label="持仓历史视图"><button id="historyDailyTab" type="button" role="tab" aria-selected="${daily}" aria-controls="historyPanel" tabindex="${daily?0:-1}" onclick="window.icmoHistoryTab('daily')"><span>逐日净资产与持仓</span></button><button id="historyTradesTab" type="button" role="tab" aria-selected="${!daily}" aria-controls="historyPanel" tabindex="${daily?-1:0}" onclick="window.icmoHistoryTab('trades')"><span>变仓记录</span></button></div><p class="history-meta">${esc(PACK.strategy_code||'当前规则')} · ${protectionRule()} · 买${esc(PACK.config?.day_buy_lots??'—')}／卖${esc(PACK.config?.day_sell_lots??'—')} · 旧约禁补买 · ${esc(HISTORY_ROWS.at(-1)?.date||'—')}—${esc(HISTORY_ROWS[0]?.date||'—')} · ${HISTORY_ROWS.length}日</p><p class="history-meta">${HISTORY.rule_version===PACK.rule_version?'回测':'原规则回测'} ${esc(m.start||'—')}—${esc(m.end||'—')} · 期末净资产 ${money(m.terminal_equity)} · 年化 ${pct(m.cagr)} · 最大回撤 ${pct(m.mdd)} · 夏普 ${n(m.sharpe,3)} · 卡玛 ${n(m.calmar,3)}</p><section id="historyPanel" role="tabpanel" aria-labelledby="${daily?'historyDailyTab':'historyTradesTab'}">${daily?`<div class="section-actions history-date"><label for="historyDateSelect"><span>查看日期</span><select id="historyDateSelect" aria-label="查看逐日日期" onchange="window.icmoHistoryDate(this.value)"><option value="">选择日期跳转</option>${HISTORY_ROWS.map(x=>`<option value="${esc(x.date)}" ${x.date===HISTORY_VIEW.date?'selected':''}>${esc(x.date)}</option>`).join('')}</select></label></div>`:''}<p class="history-count" role="status">${daily?'逐日记录':'变仓记录'} ${rows.length}${daily?'日':'笔'} · 第 ${page+1}/${total}页</p>${historyPager(tab,rows.length)}<div class="tbx history-table"><table class="wrap-cells" aria-label="${daily?'逐日净资产与持仓':'变仓记录'}"><thead><tr>${head.map(x=>`<th><span>${x}</span></th>`).join('')}</tr></thead><tbody>${cells||`<tr><td colspan="${head.length}"><span>${daily?'暂无逐日数据':'暂无变仓记录'}</span></td></tr>`}</tbody></table></div></section>`;
+ body.innerHTML=`<div class="section-actions history-tabs" role="tablist" aria-label="持仓历史视图"><button id="historyDailyTab" type="button" role="tab" aria-selected="${daily}" aria-controls="historyPanel" tabindex="${daily?0:-1}" onclick="window.icmoHistoryTab('daily')"><span>逐日净资产与持仓</span></button><button id="historyTradesTab" type="button" role="tab" aria-selected="${!daily}" aria-controls="historyPanel" tabindex="${daily?-1:0}" onclick="window.icmoHistoryTab('trades')"><span>变仓记录</span></button></div><p class="history-meta">${HISTORY.rule_version===PACK.rule_version?`${esc(PACK.strategy_code||'当前规则')} · ${protectionRule()}`:'C95 历史 · 固定 Delta 95%'} · 买${esc(PACK.config?.day_buy_lots??'—')}／卖${esc(PACK.config?.day_sell_lots??'—')} · 旧约禁补买 · ${esc(HISTORY_ROWS.at(-1)?.date||'—')}—${esc(HISTORY_ROWS[0]?.date||'—')} · ${HISTORY_ROWS.length}日</p><p class="history-meta">${HISTORY.rule_version===PACK.rule_version?'回测':'C95 历史回测'} ${esc(m.start||'—')}—${esc(m.end||'—')} · 期末净资产 ${money(m.terminal_equity)} · 年化 ${pct(m.cagr)} · 最大回撤 ${pct(m.mdd)} · 夏普 ${n(m.sharpe,3)} · 卡玛 ${n(m.calmar,3)}</p><section id="historyPanel" role="tabpanel" aria-labelledby="${daily?'historyDailyTab':'historyTradesTab'}">${daily?`<div class="section-actions history-date"><label for="historyDateSelect"><span>查看日期</span><select id="historyDateSelect" aria-label="查看逐日日期" onchange="window.icmoHistoryDate(this.value)"><option value="">选择日期跳转</option>${HISTORY_ROWS.map(x=>`<option value="${esc(x.date)}" ${x.date===HISTORY_VIEW.date?'selected':''}>${esc(x.date)}</option>`).join('')}</select></label></div>`:''}<p class="history-count" role="status">${daily?'逐日记录':'变仓记录'} ${rows.length}${daily?'日':'笔'} · 第 ${page+1}/${total}页</p>${historyPager(tab,rows.length)}<div class="tbx history-table"><table class="wrap-cells" aria-label="${daily?'逐日净资产与持仓':'变仓记录'}"><thead><tr>${head.map(x=>`<th><span>${x}</span></th>`).join('')}</tr></thead><tbody>${cells||`<tr><td colspan="${head.length}"><span>${daily?'暂无逐日数据':'暂无变仓记录'}</span></td></tr>`}</tbody></table></div></section>`;
 }
 async function versionedHistory(){
  const body=document.getElementById('expectedHistoryBody'),h=PACK?.history_refresh;
@@ -326,7 +334,8 @@ function render(){
  const signature=JSON.stringify([PACK.generation,PACK.close?.published_at,PACK.preview?.published_at,PACK.simulation?.asof]);
  if(host.dataset?.renderedSignature===signature)return;
  if(host.dataset)host.dataset.renderedSignature=signature;
- const close=PACK.close?.rule_version===PACK.rule_version?PACK.close:null,preview=PACK.preview?.rule_version===PACK.rule_version?PACK.preview:null;
+ const valid=r=>!!r&&(r.rule_version===PACK.rule_version||(r.rule_version===PACK.roll20_transition?.previous_rule&&r.snapshot?.date<PACK.policy?.execution_effective_date));
+ const close=valid(PACK.close)?PACK.close:null,preview=valid(PACK.preview)?PACK.preview:null;
  stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}${PACK.strategy_code?` · ${PACK.strategy_code}`:''}`:'暂无策略信号';
  let html=`<section class="panel current-signal" data-signal="close">${close?`<div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>`:'<div class="foot">暂无策略信号</div>'}${orderTable(close,'close')}${orderTable(preview,'preview')}</section>`;
  html+=expected(close);host.innerHTML=html;

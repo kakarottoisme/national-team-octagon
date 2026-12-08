@@ -9,11 +9,12 @@ from ic_mo_fees import fee_variant
 from ic_mo_iv import RULE_VERSION
 
 KEY = 'forward_watch'
-VERSION = 'ic-mo-forward-3'
-# The production book uses the current rule; the three 75% comparators keep their old risk rule.
-VARIANTS = {'baseline': {}, 'b01_delta75': {'put_cover': .75, 'gross_cap_force_reduce': True},
-            'buy30_sell60': {'day_caps': (30, 60), 'put_cover': .75, 'gross_cap_force_reduce': True},
-            'weak_exit_015': {'day_caps': (30, 60), 'weak_exit': .15, 'put_cover': .75, 'gross_cap_force_reduce': True}}
+VERSION = 'ic-mo-forward-4'
+# The production book uses the current rule; historical comparators retain their original protection and gross rules.
+VARIANTS = {'baseline': {}, 'c95_wait': {'put_cover': .95, 'roll_cover_floor': 0},
+            'b01_delta75': {'put_cover': .75, 'roll_cover_floor': 0, 'gross_cap_force_reduce': True},
+            'buy30_sell60': {'day_caps': (30, 60), 'put_cover': .75, 'roll_cover_floor': 0, 'gross_cap_force_reduce': True},
+            'weak_exit_015': {'day_caps': (30, 60), 'weak_exit': .15, 'put_cover': .75, 'roll_cover_floor': 0, 'gross_cap_force_reduce': True}}
 LEGACY_VERSION = 'ic-mo-forward-1'
 
 

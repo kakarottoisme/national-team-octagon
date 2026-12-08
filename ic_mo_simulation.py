@@ -2,7 +2,7 @@
 The previous execution state is preserved in the versioned upgrade archive.
 """
 import copy, datetime as dt
-from ic_mo_engine import step, replay_costs, CFG, contract_capacity
+from ic_mo_engine import step, replay_costs, CFG, contract_capacity, roll_bridge_size
 from ic_mo_fees import trade_fee, book_ic_fill, ic_opened_today
 from ic_mo_iv import policy,RULE_VERSION,EFFECTIVE_DATE
 
@@ -131,7 +131,7 @@ def review(packet,snap,holdings,published_at,variant=None):
  same=actual['futures']==rec['ic_target'] and actual['options']==rec['mo_target']
  rec['review']={'matches_preview_position':same,'preview_available':sim['preview_executed']==day,'execution':'review_only','correction_next_open':not same}
  packet['close']=rec;archive(packet,rec,'close');sim['reviewed_date']=day
- if not same:sim['pending']={'signal_date':day,'ic_target':copy.deepcopy(rec['ic_target']),'mo_target':copy.deepcopy(rec['mo_target']),'record':{k:rec[k] for k in ('a','b','c','d','cinfo','cool','d_pnl')}}
+ if not same:sim['pending']={'roll_transfer':copy.deepcopy(rec.get('roll_transfer')),'signal_date':day,'ic_target':copy.deepcopy(rec['ic_target']),'mo_target':copy.deepcopy(rec['mo_target']),'record':{k:rec[k] for k in ('a','b','c','d','cinfo','cool','d_pnl')}}
  return True
 
 def correct(packet,snap,variant=None):
@@ -174,6 +174,7 @@ def correct(packet,snap,variant=None):
    q=snap['futures' if asset=='future' else 'options'].get(k)
    if not q or not q.get('close') or q['close']<=0:
     sim['correction_status']={'date':snap['date'],'complete':False,'blocked':[k+':missing_open']};return False
+ sold_old={}
  def quote(asset,k):return snap['futures' if asset=='future' else 'options'].get(k)
  def fill(asset,k,dn):
   nonlocal buy_used,sell_used
@@ -188,7 +189,14 @@ def correct(packet,snap,variant=None):
    if asset=='option' and k in exits:
     blocked.append(k+':rolling_no_rebuy');return
    if asset=='option' and any(old in exits for old in pack):
-    blocked.append(k+':rolling_old_not_closed');return
+    bridge=pending.get('roll_transfer') or {}
+    floor=(variant or {}).get('roll_cover_floor',CFG['roll_cover_floor'])
+    if not floor or bridge.get('code')!=k or bridge.get('floor')!=floor or q['days']<=CFG['put_roll']:
+     blocked.append(k+':rolling_old_not_closed');return
+    nominal=sum(n*quote('future',code)['close']*200 for code,n in s['futures'].items())
+    permitted,_,_=roll_bridge_size(pack,sold_old,snap['options'],k,snap['index1000'],nominal,floor)
+    count=min(count,permitted,bridge['filled'])
+    if not count:blocked.append(k+':rolling_transfer_unavailable');return
    if asset=='option' and not policy(snap)['allowed']:
     blocked.append(k+':iv_gate');return
    while count:
@@ -210,6 +218,7 @@ def correct(packet,snap,variant=None):
   pack[k]=pack.get(k,0)+qty
   if not pack[k]:del pack[k]
   if asset=='option':
+   if qty<0 and k in exits:sold_old[k]=sold_old.get(k,0)+count
    used[k]=used.get(k,0)+count;buy_used+=count if dn>0 else 0;sell_used+=count if dn<0 else 0
   trades.append({'date':snap['date'],'signal_date':pending['signal_date'],'asof':snap['asof'],'phase':'open_correction','asset':asset,'code':k,'quantity':qty,'price':q['close'],'fee':fee,'tag':'open_correction'})
  # Sells before buys and exact differences, never a second full target order.

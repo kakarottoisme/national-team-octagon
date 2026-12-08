@@ -1,10 +1,10 @@
 """IC + bought MO Put. One deterministic model-account step; no brokerage/orders.
-C95 (45d/5%/95%) + A tail 2. Prices are actual contracts, no synthetic options.
+R7520 (45d/5%/75%, 20% roll bridge) + A tail 2. Prices are actual contracts, no synthetic options.
 """
 import copy, math, datetime as dt
 from ic_mo_iv import policy
 from ic_mo_fees import trade_fee, book_ic_fill, ic_opened_today, LEGACY_MO_PER_FILL
-CFG={'base':1.,'ma':250,'band':.01,'c_hi':.10,'c_lo':.03,'d_frac':.5,'d_max':4,'maxlots':10,'roll_days':3,'open_adv':.03,'switch_adv':.03,'leverage':2.,'ddstop':.30,'cooldown':20,'put_tenor':45,'put_otm':.05,'put_cover':.95,'put_roll':10,'put_budget':.15,'put_cap':220000,'cash_reserve':.10,'futures_margin':.15,'net_delta_cap':2.,'option_gross_cap':4.,'long_option_value_cap':.20,'all_option_lots':60,'min_volume':500,'min_oi':100,'tenor_slack':45,'participation':.01,'day_buy_lots':10,'day_sell_lots':20,'delta_band':.10,'option_fee':LEGACY_MO_PER_FILL}
+CFG={'base':1.,'ma':250,'band':.01,'c_hi':.10,'c_lo':.03,'d_frac':.5,'d_max':4,'maxlots':10,'roll_days':3,'open_adv':.03,'switch_adv':.03,'leverage':2.,'ddstop':.30,'cooldown':20,'put_tenor':45,'put_otm':.05,'put_cover':.75,'roll_cover_floor':.20,'put_roll':10,'put_budget':.15,'put_cap':220000,'cash_reserve':.10,'futures_margin':.15,'net_delta_cap':2.,'option_gross_cap':4.,'long_option_value_cap':.20,'all_option_lots':60,'min_volume':500,'min_oi':100,'tenor_slack':45,'participation':.01,'day_buy_lots':10,'day_sell_lots':20,'delta_band':.10,'option_fee':LEGACY_MO_PER_FILL}
 GRID=[(5000,10),(5250,8),(5500,6),(6000,4),(6500,2)]
 def a_leg(s):return next((n for k,n in GRID if s<=k),2)
 def discount(s,q):return (s-q['close'])/s*365/max(1,q['days'])
@@ -31,11 +31,23 @@ def contract_capacity(current_volume,prior_volume):
  return int(min(current_volume,prior_volume)*CFG['participation'])
 
 
-def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None,day_caps=None,weak_exit=None,put_cover=None,gross_cap_force_reduce=False,fee_policy=None):
+def roll_bridge_size(options,sold,chain,new_code,spot,nominal,floor):
+ """Sizing at signal time: use only filled exit sells and combined old/new coverage."""
+ if not sold or nominal<=0 or not floor or spot<=0:return (0,0,0)
+ keys=set(options)|set(sold)|{new_code}
+ delta={k:chain.get(k,{}).get('delta') for k in keys}
+ if any(not isinstance(v,(int,float)) or not math.isfinite(v) for v in delta.values()) or not delta[new_code]:return (0,0,0)
+ unit=spot*100;release=sum(n*abs(delta[k]) for k,n in sold.items())
+ now=sum(n*abs(delta[k]) for k,n in options.items());room=max(0,nominal*floor/unit-now)
+ return (math.floor(min(release,room)/abs(delta[new_code])+1e-10),release*unit,now*unit/nominal)
+
+
+def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None,day_caps=None,weak_exit=None,put_cover=None,gross_cap_force_reduce=False,fee_policy=None,roll_cover_floor=None):
  """Signals known before execution. Same snapshot is allowed only for labelled preview planning."""
  s=copy.deepcopy(state);c=CFG; cash=s['cash'];cumf=s['cumf'];fut=s['futures'];opts=s['options'];used={};trades=[];attempts=[];fees=0
  ic_today=ic_opened_today(s,execution_date) if fee_policy else {}
  cover=c['put_cover'] if put_cover is None else put_cover
+ floor=c['roll_cover_floor'] if roll_cover_floor is None else roll_cover_floor
  gate=policy(signal,iv_gate);rolling_exits=set(s.get('rolling_exits',[]))
  prior_usage=s.get('option_day_usage',{}) if s.get('option_day_usage',{}).get('date')==execution_date else {}
  used=dict(prior_usage.get('contracts',{}));buy_used=prior_usage.get('buy',0);sell_used=prior_usage.get('sell',0)
@@ -124,7 +136,7 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   if weak_exit is not None and sum(opts.values())==60 and gate['allowed'] and k in sigchain and abs(sigchain[k]['delta'])<=weak_exit and nom>0 and not cool and select_put({code:q for code,q in sigchain.items() if code!=k and code not in rolling_exits},sp):rolling_exits.add(k)
   if (k in rolling_exits if weak_exit is not None else chain[k]['days']<=c['put_roll']) or nom==0:fillopt(k,-n,'put_roll_or_flat')
  candidates=sigchain if weak_exit is None else {k:q for k,q in sigchain.items() if k not in rolling_exits}
- heldput=next(iter(opts),None);pk=heldput or select_put(candidates,sp)
+ heldput=(next((k for k in opts if k in rolling_exits),next(iter(opts),None)) if floor else next(iter(opts),None));pk=heldput or select_put(candidates,sp)
  if pk not in chain:pk=None
  putinfo={'code':pk,'theoretical':None,'capped':None,'target':None,'band':None,'reason':None,'iv_gate':gate}
  if nom>0 and pk and not cool:
@@ -145,6 +157,26 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   putinfo.update(theoretical=desired,capped=intent,target=capped,band=band,delta=sq['delta'],ref=ref,signal_volume=sq['volume'],signal_oi=sq['oi'],signal_nominal=nom_sig)
  elif nom>0:
   putinfo['reason']='回撤冷却，不新增保护' if cool else '没有满足期限、档位与成交门槛的 Put'
+ transfer=None
+ if floor and nom>0 and not cool and gate['allowed'] and any(k in rolling_exits for k in opts):
+  alive=[k for k in opts if k not in rolling_exits]
+  nk=alive[0] if alive else select_put({k:q for k,q in sigchain.items() if k not in rolling_exits},sp)
+  if nk and (nk in opts or len(opts)<2) and nk in chain and nk in sigchain and chain[nk]['days']>c['put_roll']:
+   nom_sig=sum(n*sigq[k]['close']*200 for k,n in fut.items() if k in sigq)
+   sold={}
+   for t in trades:
+    if t['tag']=='put_roll_or_flat' and t['code'] in rolling_exits:sold[t['code']]=sold.get(t['code'],0)-t['quantity']
+   allowed,release,before=roll_bridge_size(opts,sold,sigchain,nk,sp,nom_sig,floor)
+   q=chain[nk];sq=sigchain[nk]
+   if allowed and q['close']>0:
+    value=sum(n*mark(k)*100 for k,n in opts.items());budget=min(s['equity']*c['put_budget'],sum(fut.values())*c['put_cap'])
+    ref=sq['close'] or sq['settle'];unit_cost=max(ref,q['close'])*100
+    cash_room=max(0,settlement_cash()-margin()-eq()*c['cash_reserve'])
+    fee=trade_fee('option',nk,1,q['close'],ic_today,fee_policy) if fee_policy else c['option_fee']
+    count=min(allowed,int(max(0,budget-value)/unit_cost),max(0,math.ceil(cash_room/(q['close']*100+fee))-1))
+    if count:
+     filled=fillopt(nk,count,'put_roll_transfer')
+     if filled:transfer={'code':nk,'filled':filled,'floor':floor,'covered_before':before,'released_delta':release}
  if eq()>0:
   de,gr,va=exposure()
   # A passive breach of the MO gross cap blocks new buys, but does not force a sale.
@@ -159,6 +191,7 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   if k:fillfuture(min(sum(fut.values()),max(0,int((settlement_cash()-eq()*.10)/(fq[k]['close']*200*(fm+.10))))),k,'emergency_delever');risk_reason.append('压力现金紧急减仓')
  s.update(date=execution_date,cash=cash,cumf=cumf,danchor=anchor,b=b,c=cl,d=d,cinfo=cinfo,peak=max(peak,eq()),cool=cool,equity=eq(),fprev={k:fq[k]['close'] for k in fut},futures=fut,options=opts,rolling_exits=sorted(rolling_exits),option_day_usage={'date':execution_date,'buy':buy_used,'sell':sell_used,'contracts':used})
  trace={'signal_date':signal['date'],'date':execution_date,'a':a,'b':b,'c':cl,'d':d,'model':model,'ic_lots':sum(fut.values()),'ic_code':next(iter(fut),code),'risk_reason':risk_reason,'put':putinfo,'d_pnl':profit_signal-anchor,'d_need':None if d>=min(4,10-base) else max(0,(d+1)*sigq[code]['close']*200*.12/.5-(profit_signal-anchor)),'cool':cool,'cinfo':cinfo,'margin':margin(),'free':settlement_cash()-margin(),'equity':eq(),'trades':trades,'attempts':attempts,'rolling_exits':sorted(rolling_exits),'option_day_usage':copy.deepcopy(s['option_day_usage'])}
+ if transfer:trace['roll_transfer']=transfer
  if fee_policy:
   s['ic_day_open']={'date':execution_date,'contracts':ic_today}
   trace['trade_fee_policy']=fee_policy
