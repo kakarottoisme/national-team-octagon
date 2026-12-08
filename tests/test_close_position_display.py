@@ -36,6 +36,19 @@ assert.equal(JSON.stringify(r),unchanged);assert.equal(JSON.stringify(p),origina
         result = subprocess.run(['node', '-'], cwd=ROOT, input=js, text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_zero_put_target_hides_details_but_keeps_premium(self):
+        js = r'''const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('ic_mo_panel.js','utf8').replace('setInterval(()=>{if(!document.hidden)render()},30000);window.refresh();','globalThis.qa={set:p=>PACK=p,putCosts};');
+const ctx={Intl,document:{getElementById:()=>null},window:{uiEsc:s=>String(s??'')}};
+vm.createContext(ctx);vm.runInContext(src,ctx);ctx.qa.set({});
+const code='MO2612-P-6300',r={snapshot:{date:'2026-12-08',index1000:6500,atm_iv:{value:.354},options:{[code]:{close:220,strike:6300,days:8,delta:-.36}}},put:{code,iv_gate:{enabled:true,allowed:false,value:.354}},mo_target:{},trades:[{asset:'option',code,quantity:-4,price:220}]};
+for(const target of [{},{[code]:0}]){const html=ctx.qa.putCosts({...r,mo_target:target});assert(!html.includes('<details>'));assert(html.includes('本次权利金'));assert(html.includes('卖 4 张 · 回收 8.80 万'));}
+const held=ctx.qa.putCosts({...r,mo_target:{[code]:1}});assert(held.includes('<summary>保费与持仓详情</summary>'));assert(held.includes(code));
+const missing=ctx.qa.putCosts({...r,mo_target:{'MO2612-P-6200':1}});assert(!missing.includes('<details>'));
+'''
+        result = subprocess.run(['node', '-'], cwd=ROOT, input=js, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_page_and_script_revision_match(self):
         import re
         entry = (ROOT / 'dashboard.html').read_text()

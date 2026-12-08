@@ -114,9 +114,11 @@ function putCosts(r){
  const p=r.snapshot,adds=(r.trades||[]).filter(t=>t.asset==='option'&&t.quantity>0),cuts=(r.trades||[]).filter(t=>t.asset==='option'&&t.quantity<0&&t.tag!=='expiry_cash');
  const buys=adds.reduce((a,t)=>a+t.quantity*(p.options[t.code]?.close??t.price)*100,0),sales=cuts.reduce((a,t)=>a+Math.abs(t.quantity)*(p.options[t.code]?.close??t.price)*100,0);
  const cash=[adds.length?`买 ${qtyByTrades(adds)} 张 · 支出 ${money(buys)}`:'无需买入',cuts.length?`卖 ${qtyByTrades(cuts)} 张 · 回收 ${money(sales)}`:''].filter(Boolean).join('<br>');
+ const premium=b('本次权利金',cash);
+ if(qty(r.mo_target)===0)return premium;
  let content='';
  for(const [code,count] of Object.entries(r.mo_target||{})){
-  const q=p.options[code];if(!q||q.close==null)continue;
+  const q=p.options[code];if(!(count>0)||!q||q.close==null)continue;
   const value=q.close*100*count,intr=Math.max(q.strike-p.index1000,0)*100*count;
   content+=b(esc(code),`${count} 张 · ${n(q.close,1)} 点 · 市值 ${money(value)}`,`剩余 ${q.days} 天 · ${q.strike>p.index1000?'实值':'虚值'}`);
   content+=b('到期情景','',`到期指数 ≥ ${n(q.strike)}：Put归零<br>到期指数为 ${n(p.index1000,2)}：价值 ${money(intr)}，较当前减少 ${money(value-intr)}`);
@@ -125,7 +127,7 @@ function putCosts(r){
  if(fresh){const q=fresh.q,nom=(p.futures[r.ic_code]?.close||0)*200*qty(r.ic_target),raw=Math.floor(nom*.75/(p.index1000*100*Math.max(Math.abs(q.delta),.1)));
   content+=b('空仓新建参考',esc(fresh.code),`${q.days} 天 · 虚值 ${n((1-q.strike/p.index1000)*100,2)}% · ${n(q.close,1)} 点<br>理论 ${raw} 张 · 权利金 ${money(raw*q.close*100)} · 买入需隐波 &lt;30%`);
  }
- return b('本次权利金',cash)+`<details><summary>${canAddPut(r)?'保费与新建参考':'保费与持仓详情'}</summary>${content}</details>`;
+ return premium+(content?`<details><summary>${canAddPut(r)?'保费与新建参考':'保费与持仓详情'}</summary>${content}</details>`:'');
 }
 const qtyByTrades=ts=>ts.reduce((a,t)=>a+Math.abs(t.quantity),0);
 function moCard(r){
