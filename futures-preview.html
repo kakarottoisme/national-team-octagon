@@ -117,6 +117,8 @@ select{max-width:100%}
 .meter i{display:block;height:100%;background:#3d6a9e}
 .ui-page[data-ui-view="futures"] table.lv{min-width:0;width:100%;table-layout:fixed;font-size:14px}
 .ui-page[data-ui-view="futures"] .icmo-legs table.lv td{padding:0;line-height:var(--type-sec-meta-lh);white-space:normal}
+/* A 网格的规则列表不沿用明细表分隔线。 */
+.ui-page[data-ui-view="futures"] .icmo-legs table.lv td{border-bottom:0}
 .leg-row .leg{background:#fff;border-radius:0}.leg-top b{display:inline;font-size:26px}.blk .k,.blk .s,.model-meta,.lotbar .key{font-size:14px;line-height:22px}
 @media(min-width:600px){.leg-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1200px){.leg-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -313,7 +315,7 @@ window.uiPanel=(()=>{
 (()=>{const key='dashboard-view:'+location.pathname.split('/').at(-1);const allowed=['date','product','window','metric','signal','group','range','index'];const save=()=>{const q=new URLSearchParams(location.search),out=new URLSearchParams();allowed.forEach(k=>{if(q.has(k))out.set(k,q.get(k))});try{sessionStorage.setItem(key,out.toString())}catch(e){}};addEventListener('pagehide',save);document.querySelectorAll('.view-tab').forEach(a=>a.addEventListener('click',()=>{save();const u=new URL(a.href);try{const saved=new URLSearchParams(sessionStorage.getItem('dashboard-view:'+u.pathname.split('/').at(-1))||'');allowed.forEach(k=>{if(saved.has(k))u.searchParams.set(k,saved.get(k))})}catch(e){}a.href=u.href}));})();
 /* ===== End unified dashboard UI behavior ===== */
 </script>
-<script src="ic_mo_panel.js?v=futures-preview-roll-reason-20261208"></script><script>/* Responsive table affordance, keyboard path and readable canvas labels. */
+<script src="ic_mo_panel.js?v=futures-grid-no-dividers-20261208"></script><script>/* Responsive table affordance, keyboard path and readable canvas labels. */
 (()=>{
 const main=document.querySelector('main');main.id=main.id||'mainContent';main.tabIndex=-1;
 const skip=document.createElement('a');skip.href='#'+main.id;skip.className='skip-link';skip.textContent='跳到主要内容';document.body.prepend(skip);
