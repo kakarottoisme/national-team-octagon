@@ -181,35 +181,55 @@ function displayedMargin(rows){
  if(!Array.isArray(rows)||rows.some(z=>!known(z.qty)||z.qty<0||z.qty>0&&(!known(z.mark)||z.mark<=0)))return null;
  return rows.reduce((total,z)=>total+(z.qty===0?0:z.qty*z.mark*200*.12),0);
 }
+// Read-only close projection: use the same starting batches and orders as 收盘买卖.
 function projectExpected(r){
- if(r.executed_holdings)return r.executed_holdings;
- const e=JSON.parse(JSON.stringify(r.expected||{ic:[],mo:[]})),p=r.snapshot,all={};
- for(const z of [...e.ic,...e.mo])all[z.code]=JSON.parse(JSON.stringify(z.batches||[]));
- for(const t of r.trades||[]){let rows=all[t.code]||(all[t.code]=[]);if(t.quantity>0){const q=(t.asset==='future'?p.futures:p.options)[t.code],price=q?.close??t.price;rows.push({date:r.valid_for||p.date,qty:t.quantity,price,source:'current_plan'});}else{let left=-t.quantity;while(left>0&&rows.length){const z=rows[0],n0=Math.min(z.qty,left);z.qty-=n0;left-=n0;if(!z.qty)rows.shift();}if(left)all[t.code]=[];}}
- const out={ic:[],mo:[],state_date:p.date,asof:p.asof,projected:true};let fn=0,on=0;let unknown=false;
- for(const [type,targets] of [['ic',r.ic_target||{}],['mo',r.mo_target||{}]])for(const [code,qty0] of Object.entries(targets)){
-  if(!qty0)continue;const bs=all[code]||[],q=(type==='ic'?p.futures:p.options)[code],known=bs.reduce((a,z)=>a+z.qty,0)===qty0&&bs.every(z=>Number.isFinite(z.price));
-  const avg=known?bs.reduce((a,z)=>a+z.qty*z.price,0)/qty0:null,mark=q?.close??null,mult=type==='ic'?200:100,z={code,qty:qty0,batches:bs,average:avg,mark,cost_known:known,unrealized:avg!=null&&mark!=null?(mark-avg)*qty0*mult:null,days:q?.days,expiry:q?.expiry,last_change:bs.at(-1)?.date,delta:q?.delta};
-  if(type==='ic'){z.margin=displayedMargin([{qty:qty0,mark}]);if(mark!=null)fn+=qty0*mark*200;else unknown=true;}
-  else{z.value=mark!=null?qty0*mark*100:null;if(q?.delta!=null)on+=qty0*Math.abs(q.delta)*p.index1000*100;else unknown=true;}
-  out[type].push(z);
+ const p=r?.snapshot,asof=r?.reference_time||p?.asof;
+ if(!p?.date||adviceTime(asof).slice(0,10)!==p.date||!Array.isArray(r.trades))return null;
+ const positive=x=>known(x)&&x>0,out={ic:[],mo:[],asof};
+ let fn=0,on=0,unknown=false;
+ for(const [type,asset,targets] of [['ic','future',r.ic_target],['mo','option',r.mo_target]]){
+  if(!targets||typeof targets!=='object'||Array.isArray(targets)||!Object.values(targets).every(n=>Number.isSafeInteger(n)&&n>=0))return null;
+  const existing=new Map((r.expected?.[type]||[]).map(z=>[z.code,z]));
+  for(const [code,count] of Object.entries(targets)){
+   if(count===0)continue;
+   const before=existing.get(code),batches=(before?.batches||[]).map(b=>({...b}));
+   const held=(asset==='future'?r.before_state?.futures:r.before_state?.options)?.[code]??before?.qty??0;
+   const total=()=>batches.reduce((sum,b)=>sum+b.qty,0);
+   let traceable=batches.every(b=>Number.isSafeInteger(b.qty)&&b.qty>0)&&total()===held;
+   for(const t of r.trades.filter(t=>t.asset===asset&&t.code===code)){
+    if(!traceable||!Number.isSafeInteger(t.quantity)){traceable=false;break;}
+    if(t.quantity>0)batches.push({asof,qty:t.quantity,price:positive(t.price)?t.price:null,reference:true});
+    else{
+     let left=-t.quantity;
+     while(left>0&&batches.length){const b=batches[0],used=Math.min(b.qty,left);b.qty-=used;left-=used;if(b.qty===0)batches.shift();}
+     if(left>0)traceable=false;
+    }
+   }
+   const bs=traceable&&total()===count?batches:[];
+   const average=bs.length&&bs.every(b=>positive(b.price))?bs.reduce((sum,b)=>sum+b.qty*b.price,0)/count:null;
+   const q=(type==='ic'?p.futures:p.options)?.[code];
+   const mark=positive(q?.close)&&q.volume>0?q.close:positive(q?.settle)?q.settle:null;
+   const mult=type==='ic'?200:100,z={code,qty:count,batches:bs,average,mark,unrealized:average!=null&&mark!=null?(mark-average)*count*mult:null};
+   if(type==='ic'){if(mark!=null)fn+=count*mark*mult;else unknown=true;}
+   else{z.value=mark!=null?count*mark*mult:null;if(known(q?.delta)&&positive(p.index1000))on+=count*Math.abs(q.delta)*p.index1000*mult;else unknown=true;}
+   out[type].push(z);
+  }
  }
  out.coverage=!unknown&&fn>0?on/fn:null;return out;
 }
 function expected(r){
- const sim=PACK.simulation,e=sim?.holdings;if(!e)return '<section class="panel"><div class="foot">暂无持仓数据</div></section>';
+ const e=projectExpected(r);
+ const heading=`<div class="sec"><h2>当前持仓</h2><span class="side">${e?`${esc(adviceTime(e.asof).slice(0,16).replace(' ',' · '))} · `:''}按收盘建议估算</span><div class="section-actions"><button onclick="window.icmoOpenHistory()">查看持仓历史</button></div></div>`;
+ if(!e)return heading+'<section class="panel"><div class="foot">暂无可用的收盘建议</div></section>';
  const sum=(rows,key)=>rows.some(z=>z[key]==null)?null:rows.reduce((a,z)=>a+z[key],0);
  const k=(title,value)=>`<div class="kpi"><div class="lb"><span>${title}</span></div><div class="vl"><span>${value}</span></div></div>`;
- const execution=(sim.events||[]).filter(x=>['preview','open_correction'].includes(x.phase)).at(-1);
- const asof=execution?.asof||sim.origin_asof||e.asof||sim.state.date;
- const date=String(asof).slice(0,10),time=String(asof).includes('T')?String(asof).slice(11,16):'';
  const pane=(type,rows)=>{
  const count=rows.reduce((a,z)=>a+z.qty,0),codes=rows.map(z=>esc(z.code)).join(' · ')||'空仓';
- const bs=rows.flatMap(x=>(x.batches||[]).map(z=>`<tr><td><span>${esc(x.code)}</span></td><td><span>${esc(z.asof?z.asof.replace('T',' ').slice(0,16):z.date)}</span></td><td><span>${z.qty} ${type==='IC'?'手':'张'}</span></td><td><span>${n(z.price,2)}</span></td></tr>`));
+ const bs=rows.flatMap(x=>x.batches.length?x.batches.map(z=>`<tr><td><span>${esc(x.code)}</span></td><td><span>${esc(z.asof?z.asof.replace('T',' ').slice(0,16):z.date)}</span></td><td><span>${z.qty} ${type==='IC'?'手':'张'}</span></td><td><span>${n(z.price,2)}${z.reference?'（参考）':''}</span></td></tr>`):[`<tr><td><span>${esc(x.code)}</span></td><td colspan="3"><span>批次数据暂缺</span></td></tr>`]);
  const amount=type==='IC'?money(displayedMargin(rows)):`${money(sum(rows,'value'))} <small>（Delta ${pct(e.coverage)}）</small>`;
  return `<section class="model icmo-model simulation-pane"><header class="model-h"><div class="model-total"><span class="k">${type==='IC'?'IC持仓':'MO Put持仓'}</span><b>${count}</b><small>${type==='IC'?'手':'张'}</small></div><div class="model-meta"><span>${codes}</span></div></header><div class="kpis simulation-kpis">${k('持仓均价',rows.length===1?n(rows[0].average,2):rows.length?'分合约':'—')}${k('最新价',rows.length===1?n(rows[0].mark,2):rows.length?'分合约':'—')}${k('持仓损益',money(sum(rows,'unrealized')))}${k(type==='IC'?'保证金（12%）':'期权市值',amount)}</div><div class="simulation-batches"><h4><span>持仓批次</span></h4><div class="tbx"><table class="wrap-cells"><thead><tr><th>合约</th><th>开仓时间</th><th>数量</th><th>开仓价</th></tr></thead><tbody>${bs.join('')||'<tr><td colspan="4"><span>空仓</span></td></tr>'}</tbody></table></div></div></section>`;
  };
- return `<div class="sec"><h2>当前持仓</h2><span class="side">${esc(date)}${time?' · '+esc(time):''}</span><div class="section-actions"><button onclick="window.icmoOpenHistory()">查看持仓历史</button></div></div><section class="panel current-signal simulation-position"><div class="icmo-strategies">${pane('IC',e.ic||[])}${pane('MO',e.mo||[])}</div></section>`;
+ return `${heading}<section class="panel current-signal simulation-position"><div class="icmo-strategies">${pane('IC',e.ic||[])}${pane('MO',e.mo||[])}</div></section>`;
 }
 function phaseName(p){return ({backtest_close:'历史收盘代理',history_rebase:'新规则历史承接',preview:'盘中执行',open_correction:'次日开盘校准',close_mark:'收盘估值/结算',close:'收盘参考',legacy:'旧研究记录',expiry:'到期现金结算'})[p]||p;}
 // Current-rule archive only. Each history view owns its page and date selection.
@@ -289,7 +309,7 @@ function render(){
  const close=PACK.close?.rule_version===PACK.rule_version?PACK.close:null,preview=PACK.preview?.rule_version===PACK.rule_version?PACK.preview:null;
  stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}`:'暂无策略信号';
  let html=`<section class="panel current-signal" data-signal="close">${close?`<div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>`:'<div class="foot">暂无策略信号</div>'}${orderTable(close,'close')}${orderTable(preview,'preview')}</section>`;
- html+=expected(preview||close);host.innerHTML=html;
+ html+=expected(close);host.innerHTML=html;
 }
 window.reloadIC=async()=>{try{const candidate=await window.readJSON('data/ic_mo_strategy.json?t='+Date.now());if(candidate.schema!=='ic-mo-model-1'||!candidate.state||!candidate.close)throw Error('invalid combination data');PACK=candidate;REC=null;render();}catch(e){if(!PACK)host.innerHTML='<section class="panel"><div class="foot">组合数据未就绪，未显示过期或示例交易指令。</div></section>';else render();}};
 setInterval(()=>{if(!document.hidden)render()},30000);window.refresh();
