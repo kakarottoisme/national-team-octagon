@@ -17,16 +17,16 @@ ARCHIVE='data/ic_mo_archive/b30s60-rx-close-history.json'
 BEFORE='data/ic_mo_archive/before-b30s60-rx-upgrade.json'
 DATABASE='data/ic_mo_archive/b30s60-rx-versions.sqlite3'
 
-def replay(snaps,initial,*,version=VERSION,day_caps=(30,60)):
+def replay(snaps,initial,*,version=VERSION,day_caps=(30,60),put_cover=.75):
  state=copy.deepcopy(initial);rows=[]
  for raw in snaps:
   q=copy.deepcopy(raw);q['mo_iv_gate_enabled']=True;before=copy.deepcopy(state)
-  state,tr=engine.step(state,q,q,q['date'],iv_gate=True,day_caps=day_caps)
+  state,tr=engine.step(state,q,q,q['date'],iv_gate=True,day_caps=day_caps,put_cover=put_cover)
   state['batches']=sim.fifo(before.get('batches',{}),[t|{'phase':'backtest_close','asof':q['asof']} for t in tr['trades']])
   fn=sum(n*q['futures'][k]['close']*200 for k,n in state['futures'].items())
   ov=sum(n*(q['options'][k]['close'] if q['options'][k]['close'] and q['options'][k]['volume'] else q['options'][k]['settle'])*100 for k,n in state['options'].items())
   dn=sum(n*abs(q['options'][k]['delta'])*q['index1000']*100 for k,n in state['options'].items())
-  rows.append({'date':q['date'],'phase':'backtest_close','basis':'official_same_close_proxy','rule_version':version,'equity':state['equity'],'cash':state['cash'],'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options']),'batches':copy.deepcopy(state['batches']),'a':tr['a'],'b':tr['b'],'c':tr['c'],'d':tr['d'],'atm_iv':q['atm_iv'],'margin':tr['margin'],'free':tr['free'],'option_value':ov,'coverage':dn/fn if fn else None,'protection_gap':max(0,fn*.75-dn),'trades':tr['trades'],'risk_reason':tr['risk_reason'],'put':tr['put'],'rolling_exits':copy.deepcopy(state['rolling_exits'])})
+  rows.append({'date':q['date'],'phase':'backtest_close','basis':'official_same_close_proxy','rule_version':version,'equity':state['equity'],'cash':state['cash'],'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options']),'batches':copy.deepcopy(state['batches']),'a':tr['a'],'b':tr['b'],'c':tr['c'],'d':tr['d'],'atm_iv':q['atm_iv'],'margin':tr['margin'],'free':tr['free'],'option_value':ov,'coverage':dn/fn if fn else None,'protection_gap':max(0,fn*put_cover-dn),'trades':tr['trades'],'risk_reason':tr['risk_reason'],'put':tr['put'],'rolling_exits':copy.deepcopy(state['rolling_exits'])})
  return state,rows
 
 def audit(rows,snaps,*,day_caps=(30,60)):

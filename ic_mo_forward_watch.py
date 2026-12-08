@@ -8,10 +8,11 @@ from ic_mo_engine import CFG
 from ic_mo_iv import RULE_VERSION
 
 KEY = 'forward_watch'
-VERSION = 'ic-mo-forward-2'
-# Keep the three rule combinations; B01 is now the production parity control.
-VARIANTS = {'baseline': {}, 'buy30_sell60': {'day_caps': (30, 60)},
-            'weak_exit_015': {'day_caps': (30, 60), 'weak_exit': .15}}
+VERSION = 'ic-mo-forward-3'
+# C95 production parity; retain the original 75% for frozen comparators.
+VARIANTS = {'baseline': {}, 'b01_delta75': {'put_cover': .75},
+            'buy30_sell60': {'day_caps': (30, 60), 'put_cover': .75},
+            'weak_exit_015': {'day_caps': (30, 60), 'weak_exit': .15, 'put_cover': .75}}
 LEGACY_VERSION = 'ic-mo-forward-1'
 
 

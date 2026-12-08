@@ -331,7 +331,7 @@ def activate_rule(packet,now,get=None):
 def run(root,mode,now=None,get=None):
  fixed_now=now is not None;custom_get=get;get=get or fetch
  now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat();changed=False
- if packet.get('rule_version')!=RULE_VERSION:raise ValueError('策略数据版本未升级；先执行ic_mo_b01_upgrade.py，保留旧包，不得以新引擎混跑旧版本')
+ if packet.get('rule_version')!=RULE_VERSION:raise ValueError('策略数据版本未升级；先执行ic_mo_c95_upgrade.py，保留旧包，不得以新引擎混跑旧版本')
  if mode=='preview' and (not is_trading_day(now.date()) or not PREVIEW_START<=now.time()<PREVIEW_END):return {'state':'skip_window'}
  if mode=='open' and (not is_trading_day(now.date()) or not dt.time(9,30)<=now.time()<dt.time(10,0)):return {'state':'skip_window'}
  if simulation.initialize(packet):
