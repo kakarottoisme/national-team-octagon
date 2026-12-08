@@ -9,10 +9,10 @@ from ic_mo_iv import RULE_VERSION
 
 KEY = 'forward_watch'
 VERSION = 'ic-mo-forward-3'
-# C95 production parity; retain the original 75% for frozen comparators.
-VARIANTS = {'baseline': {}, 'b01_delta75': {'put_cover': .75},
-            'buy30_sell60': {'day_caps': (30, 60), 'put_cover': .75},
-            'weak_exit_015': {'day_caps': (30, 60), 'weak_exit': .15, 'put_cover': .75}}
+# The production book uses the current rule; the three 75% comparators keep their old risk rule.
+VARIANTS = {'baseline': {}, 'b01_delta75': {'put_cover': .75, 'gross_cap_force_reduce': True},
+            'buy30_sell60': {'day_caps': (30, 60), 'put_cover': .75, 'gross_cap_force_reduce': True},
+            'weak_exit_015': {'day_caps': (30, 60), 'weak_exit': .15, 'put_cover': .75, 'gross_cap_force_reduce': True}}
 LEGACY_VERSION = 'ic-mo-forward-1'
 
 

@@ -30,7 +30,7 @@ def contract_capacity(current_volume,prior_volume):
  return int(min(current_volume,prior_volume)*CFG['participation'])
 
 
-def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None,day_caps=None,weak_exit=None,put_cover=None):
+def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None,day_caps=None,weak_exit=None,put_cover=None,gross_cap_force_reduce=False):
  """Signals known before execution. Same snapshot is allowed only for labelled preview planning."""
  s=copy.deepcopy(state);c=CFG; cash=s['cash'];cumf=s['cumf'];fut=s['futures'];opts=s['options'];used={};trades=[];attempts=[];fees=0
  cover=c['put_cover'] if put_cover is None else put_cover
@@ -69,7 +69,7 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
    if sigchain.get(k,{}).get('volume',0)<500:return 0
    de,gr,va=exposure();e=eq()
    while n>0:
-    if abs(de+n*q['delta']*im*100)<=e*2 and gr+n*im*100<=e*4 and va+n*q['close']*100<=e*.20 and sum(opts.values())+n<=60:break
+    if abs(de+n*q['delta']*im*100)<=e*2 and gr+n*im*100<=e*c['option_gross_cap'] and va+n*q['close']*100<=e*.20 and sum(opts.values())+n<=60:break
     n-=1
   if not n:return 0
   qty=n if dn>0 else -n;fee=n*c['option_fee'];cash-=qty*q['close']*100+fee;opts[k]=old+qty;used[k]=used.get(k,0)+n
@@ -143,11 +143,13 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   putinfo['reason']='回撤冷却，不新增保护' if cool else '没有满足期限、档位与成交门槛的 Put'
  if eq()>0:
   de,gr,va=exposure()
-  if abs(de)>eq()*2 or gr>eq()*4 or va>eq()*.20:
+  # A passive breach of the MO gross cap blocks new buys, but does not force a sale.
+  if abs(de)>eq()*2 or (gross_cap_force_reduce and gr>eq()*c['option_gross_cap']) or va>eq()*.20:
    for k,n in sorted(list(opts.items()),key=lambda z:z[1],reverse=True):
     de,gr,va=exposure()
-    if abs(de)<=eq()*2 and gr<=eq()*4 and va<=eq()*.20:break
-    if gr>eq()*4 or va>eq()*.20 or de*n*chain[k]['delta']>0 and abs(de)>eq()*2:fillopt(k,-n,'exposure_cap_reduce')
+    gross_breach=gross_cap_force_reduce and gr>eq()*c['option_gross_cap']
+    if abs(de)<=eq()*2 and not gross_breach and va<=eq()*.20:break
+    if gross_breach or va>eq()*.20 or de*n*chain[k]['delta']>0 and abs(de)>eq()*2:fillopt(k,-n,'exposure_cap_reduce')
  if eq()>0 and (margin()>eq()*.55 or settlement_cash()-margin()<0 or stress_free()<eq()*.10):
   k=next(iter(fut),None)
   if k:fillfuture(min(sum(fut.values()),max(0,int((settlement_cash()-eq()*.10)/(fq[k]['close']*200*(fm+.10))))),k,'emergency_delever');risk_reason.append('压力现金紧急减仓')
