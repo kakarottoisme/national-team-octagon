@@ -4,8 +4,8 @@
  "product": "IF",
  "source": "CFFEX",
  "range_start": "2010-04-16",
- "range_end": "2026-12-08",
- "collected_at": "2026-12-08T20:22:00+08:00",
+ "range_end": "2026-12-09",
+ "collected_at": "2026-12-09T20:27:21+08:00",
  "records": {
   "2010-04-16": {
    "trading_date": "2010-04-16",
@@ -209390,11 +209390,71 @@
    "observed_difference": 19566,
    "coverage_status": "complete_observed",
    "note": ""
+  },
+  "2026-12-09": {
+   "trading_date": "2026-12-09",
+   "source_url": "http://www.cffex.com.cn/sj/ccpm/202612/09/IF_1.csv",
+   "source_sha256": "8e9a0c3edc86a9d6f5fb12787cfe69d8f08c3359b7890149d146d55bb3e30249",
+   "source_status": "published",
+   "source_date_evidence": "2026-12-09",
+   "contracts": [
+    {
+     "contract": "IF2612",
+     "long": 17576,
+     "short": 21949,
+     "long_change": -1482,
+     "short_change": -2226,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IF2701",
+     "long": 4028,
+     "short": 3025,
+     "long_change": -221,
+     "short_change": -74,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IF2703",
+     "long": 9697,
+     "short": 20363,
+     "long_change": -219,
+     "short_change": -329,
+     "long_rank": 2,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IF2706",
+     "long": 4273,
+     "short": 9349,
+     "long_change": -16,
+     "short_change": 237,
+     "long_rank": 3,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    }
+   ],
+   "both_absent_contracts": [],
+   "long_observed": 35574,
+   "short_observed": 54686,
+   "net_short": 19112,
+   "observed_difference": 19112,
+   "coverage_status": "complete_observed",
+   "note": ""
   }
  },
  "coverage": {
-  "date_count": 6071,
-  "published": 4043,
+  "date_count": 6072,
+  "published": 4044,
   "missing": [
    "2010-04-17",
    "2010-04-18",
