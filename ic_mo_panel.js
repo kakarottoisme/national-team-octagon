@@ -261,7 +261,27 @@ function expected(r){
 function phaseName(p){return ({backtest_close:'历史收盘代理',history_rebase:'新规则历史承接',preview:'盘中执行',open_correction:'次日开盘校准',close_mark:'收盘估值/结算',close:'收盘参考',legacy:'旧研究记录',expiry:'到期现金结算'})[p]||p;}
 // Current-rule archive only. Each history view owns its page and date selection.
 let HISTORY=null,HISTORY_KEY='',HISTORY_LOADING=null,HISTORY_ROWS=[],HISTORY_TRADES=[];
+let HISTORY_INDEX_BACKFILL=null,HISTORY_INDEX_LOADING=null;
 const HISTORY_SIZE=100,HISTORY_VIEW={tab:'trades',daily:0,trades:0,date:''};
+const validIndexClose=value=>known(value)&&value>0;
+const indexCloseText=value=>validIndexClose(value)?n(value,2):'—';
+function historyIndexText(date,recent){
+ const value=recent.get(date);
+ return indexCloseText(validIndexClose(value)?value:HISTORY_INDEX_BACKFILL?.[date]);
+}
+function loadHistoryIndex(){
+ if(HISTORY_INDEX_LOADING)return;
+ HISTORY_INDEX_LOADING=window.readJSON('data/margin_balance.json').then(data=>{
+  const closes=data?.index?.['中证500'];
+  if(!closes||Array.isArray(closes)||typeof closes!=='object')return;
+  HISTORY_INDEX_BACKFILL=closes;
+  // Fill only these cells so a response does not reset the date, scroll or focus.
+  const nowRecent=new Map((PACK.index_history||[]).map(row=>[row.date,row.close]));
+  for(const cell of document.querySelectorAll?.('#historyPanel [data-history-index]')||[]){
+   cell.textContent=historyIndexText(cell.dataset.historyIndex,nowRecent);
+  }
+ }).catch(()=>{});
+}
 function history(){return versionedHistory();}
 function historyPager(tab,count){
  const total=Math.max(1,Math.ceil(count/HISTORY_SIZE)),page=HISTORY_VIEW[tab];
@@ -285,8 +305,10 @@ function renderHistory(){
  HISTORY_VIEW[tab]=Math.max(0,Math.min(total-1,HISTORY_VIEW[tab]));
  const page=HISTORY_VIEW[tab],slice=rows.slice(page*HISTORY_SIZE,(page+1)*HISTORY_SIZE),m=HISTORY.metrics||{};
  const holdings=p=>esc(Object.entries(p||{}).map(([code,count])=>code+' × '+count).join('；')||'空仓');
- const head=daily?['日期','净资产','资金利用率','IC','MO Put','近ATM隐波']:['日期','口径','合约','操作数量','参考价','费用（元）'];
- const cells=daily?slice.map(x=>`<tr data-date="${esc(x.date)}" ${x.date===HISTORY_VIEW.date?'class="history-selected"':''}><td><span>${esc(x.date)}</span></td><td><span>${money(x.equity)}</span></td><td><span>${historyCapitalUse(x)}</span></td><td><span>${holdings(x.futures)}</span></td><td><span>${holdings(x.options)}</span></td><td><span>${pct(x.atm_iv?.value)}</span></td></tr>`).join(''):slice.map(t=>`<tr><td><span>${esc(t.date)}</span></td><td><span>${esc(phaseName(t.phase))}</span></td><td><span>${esc(t.code)}</span></td><td><span>${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}</span></td><td><span>${n(t.price,2)}</span></td><td><span>${n(t.fee,2)}</span></td></tr>`).join('');
+ const head=daily?['日期','中证500指数（点）','净资产','资金利用率','IC','MO Put','近ATM隐波']:['日期','口径','合约','操作数量','参考价','费用（元）'];
+ const recent=new Map((PACK.index_history||[]).map(row=>[row.date,row.close]));
+ if(daily&&slice.some(row=>!validIndexClose(recent.get(row.date))))loadHistoryIndex();
+ const cells=daily?slice.map(x=>`<tr data-date="${esc(x.date)}" ${x.date===HISTORY_VIEW.date?'class="history-selected"':''}><td><span>${esc(x.date)}</span></td><td><span data-history-index="${esc(x.date)}">${historyIndexText(x.date,recent)}</span></td><td><span>${money(x.equity)}</span></td><td><span>${historyCapitalUse(x)}</span></td><td><span>${holdings(x.futures)}</span></td><td><span>${holdings(x.options)}</span></td><td><span>${pct(x.atm_iv?.value)}</span></td></tr>`).join(''):slice.map(t=>`<tr><td><span>${esc(t.date)}</span></td><td><span>${esc(phaseName(t.phase))}</span></td><td><span>${esc(t.code)}</span></td><td><span>${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}</span></td><td><span>${n(t.price,2)}</span></td><td><span>${n(t.fee,2)}</span></td></tr>`).join('');
  body.innerHTML=`<div class="section-actions history-tabs" role="tablist" aria-label="持仓历史视图"><button id="historyDailyTab" type="button" role="tab" aria-selected="${daily}" aria-controls="historyPanel" tabindex="${daily?0:-1}" onclick="window.icmoHistoryTab('daily')"><span>逐日净资产与持仓</span></button><button id="historyTradesTab" type="button" role="tab" aria-selected="${!daily}" aria-controls="historyPanel" tabindex="${daily?-1:0}" onclick="window.icmoHistoryTab('trades')"><span>变仓记录</span></button></div><p class="history-meta">官方同日收盘代理 · ${esc(HISTORY_ROWS.at(-1)?.date||'—')}—${esc(HISTORY_ROWS[0]?.date||'—')} · ${HISTORY_ROWS.length}日</p><p class="history-meta">回测 ${esc(m.start||'—')}—${esc(m.end||'—')} · 期末净资产 ${money(m.terminal_equity)} · 年化 ${pct(m.cagr)} · 最大回撤 ${pct(m.mdd)} · 夏普 ${n(m.sharpe,3)} · 卡玛 ${n(m.calmar,3)}</p><section id="historyPanel" role="tabpanel" aria-labelledby="${daily?'historyDailyTab':'historyTradesTab'}">${daily?`<div class="section-actions history-date"><label for="historyDateSelect"><span>查看日期</span><select id="historyDateSelect" aria-label="查看逐日日期" onchange="window.icmoHistoryDate(this.value)"><option value="">选择日期跳转</option>${HISTORY_ROWS.map(x=>`<option value="${esc(x.date)}" ${x.date===HISTORY_VIEW.date?'selected':''}>${esc(x.date)}</option>`).join('')}</select></label></div>`:''}<p class="history-count" role="status">${daily?'逐日记录':'变仓记录'} ${rows.length}${daily?'日':'笔'} · 第 ${page+1}/${total}页</p>${historyPager(tab,rows.length)}<div class="tbx history-table"><table class="wrap-cells" aria-label="${daily?'逐日净资产与持仓':'变仓记录'}"><thead><tr>${head.map(x=>`<th><span>${x}</span></th>`).join('')}</tr></thead><tbody>${cells||`<tr><td colspan="${head.length}"><span>${daily?'暂无逐日数据':'暂无变仓记录'}</span></td></tr>`}</tbody></table></div></section>`;
 }
 async function versionedHistory(){
