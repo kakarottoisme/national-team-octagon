@@ -511307,11 +511307,29 @@
     "source": "eastmoney_push2his",
     "volume_hand": "1933"
    },
+   "159629": {
+    "amount_yuan": "95503744.100",
+    "close": "2.566",
+    "source": "eastmoney_push2his",
+    "volume_hand": "371698"
+   },
+   "159845": {
+    "amount_yuan": "375176761.400",
+    "close": "2.558",
+    "source": "eastmoney_push2his",
+    "volume_hand": "1465198"
+   },
    "159915": {
     "amount_yuan": "99113418.600",
     "close": "2.326",
     "source": "eastmoney_push2his",
     "volume_hand": "426111"
+   },
+   "159919": {
+    "amount_yuan": "48729122.000",
+    "close": "4.243",
+    "source": "eastmoney_push2his",
+    "volume_hand": "114732"
    },
    "159977": {
     "amount_yuan": "2148355.000",
@@ -511331,6 +511349,24 @@
     "source": "eastmoney_push2his",
     "volume_hand": "272"
    },
+   "510300": {
+    "amount_yuan": "411997384.000",
+    "close": "4.064",
+    "source": "eastmoney_push2his",
+    "volume_hand": "1012511"
+   },
+   "510310": {
+    "amount_yuan": "81737480.000",
+    "close": "3.951",
+    "source": "eastmoney_push2his",
+    "volume_hand": "206595"
+   },
+   "510330": {
+    "amount_yuan": "110171366.000",
+    "close": "4.241",
+    "source": "eastmoney_push2his",
+    "volume_hand": "259615"
+   },
    "510500": {
     "amount_yuan": "9403240.000",
     "close": "6.516",
@@ -511342,9 +511378,27 @@
     "close": "3.683",
     "source": "eastmoney_push2his",
     "volume_hand": "1300"
+   },
+   "560010": {
+    "amount_yuan": "219527007.000",
+    "close": "2.554",
+    "source": "eastmoney_push2his",
+    "volume_hand": "858600"
+   },
+   "588000": {
+    "amount_yuan": "1775848191.000",
+    "close": "1.451",
+    "source": "eastmoney_push2his",
+    "volume_hand": "12275106"
+   },
+   "588080": {
+    "amount_yuan": "597514811.000",
+    "close": "1.404",
+    "source": "eastmoney_push2his",
+    "volume_hand": "4267079"
    }
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-09T09:28:17+08:00"
+ "updated_at": "2026-12-09T09:52:05+08:00"
 }
