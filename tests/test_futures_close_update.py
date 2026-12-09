@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+import urllib.error
+from unittest.mock import MagicMock, patch
 import futures_close_update as m
 
 DAY=dt.date(2026,11,20)
@@ -25,6 +26,35 @@ def prepare(root,current=False):
     data=root/'data';data.mkdir()
     (data/'ic_strategy.json').write_text(json.dumps({'latest':'2026-11-19','days':[{'date':'2026-11-19'}]}))
     (data/'holdings.json').write_text('{"untouched":true}')
+
+
+class SourceTransport(unittest.TestCase):
+    def test_transient_handshake_timeout_retries_same_source_once(self):
+        url=m.ic.INDEX_URL
+        reply=MagicMock()
+        reply.status=200
+        reply.read.return_value=b'original-source-bytes'
+        opened=MagicMock()
+        opened.__enter__.return_value=reply
+        timeout=urllib.error.URLError(TimeoutError('The handshake operation timed out'))
+        with patch.object(m.urllib.request,'urlopen',side_effect=[timeout,opened]) as fetch, patch('time.sleep'):
+            self.assertEqual(m.source_get(url),(200,b'original-source-bytes'))
+        self.assertEqual([c.args[0].full_url for c in fetch.call_args_list],[url,url])
+
+    def test_persistent_timeout_is_bounded(self):
+        with patch.object(m.urllib.request,'urlopen',side_effect=TimeoutError('read timed out')) as fetch, patch('time.sleep'):
+            with self.assertRaises(TimeoutError):m.source_get(m.ic.INDEX_URL)
+        self.assertEqual(fetch.call_count,2)
+
+    def test_authentication_and_missing_sources_are_not_retried(self):
+        url=m.ic.CFFEX_URL.format(ym='202611',dd='20',ymd='20261120')
+        for status in (401,403,404):
+            with self.subTest(status=status), patch.object(m.urllib.request,'urlopen',side_effect=urllib.error.HTTPError(url,status,'',None,None)) as fetch, patch('time.sleep') as sleep:
+                if status==404:self.assertEqual(m.source_get(url),(404,b''))
+                else:
+                    with self.assertRaises(urllib.error.HTTPError):m.source_get(url)
+                self.assertEqual(fetch.call_count,1)
+                sleep.assert_not_called()
 
 
 class Members(unittest.TestCase):

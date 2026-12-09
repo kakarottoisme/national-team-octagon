@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -34,12 +35,19 @@ PRODUCTS=('IH','IF','IC','IM')
 
 def source_get(url):
     request=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Referer':'https://finance.sina.com.cn/'})
-    try:
-        with urllib.request.urlopen(request,timeout=18) as response:
-            return response.status,response.read()
-    except urllib.error.HTTPError as exc:
-        if exc.code==404:return 404,b''
-        raise
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(request,timeout=18) as response:
+                return response.status,response.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code==404:return 404,b''
+            raise
+        except urllib.error.URLError as exc:
+            if attempt or not isinstance(exc.reason,TimeoutError):raise
+        except TimeoutError:
+            if attempt:raise
+        # Retry only the same read after a transport timeout, never a validation or write.
+        time.sleep(1)
 
 
 def permitted(now,calendar=is_trading_day):
