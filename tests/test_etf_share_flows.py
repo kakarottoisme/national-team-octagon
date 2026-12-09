@@ -19,6 +19,20 @@ def jjgm_body(rows):
 
 
 class ParseTests(unittest.TestCase):
+    def test_tencent_close_rejects_wrong_date_and_intraday(self):
+        fields = [''] * 37
+        for index, value in {2:'159922', 3:'2.653', 30:'20261209161448',
+                             33:'2.665', 34:'2.622', 35:'2.653/19673586/5209338045', 36:'19673586'}.items():
+            fields[index] = value
+        def get(*args, **kwargs):
+            return 200, ('v_sz159922="' + '~'.join(fields) + '";').encode()
+        date = dt.date(2026,12,9)
+        self.assertEqual(f.fetch_tencent_close('159922', date, get)['amount_yuan'], '5209338045')
+        with self.assertRaises(ValueError):
+            f.fetch_tencent_close('159922', date + dt.timedelta(days=1), get)
+        fields[30] = '20261209145959'
+        with self.assertRaises(ValueError):
+            f.fetch_tencent_close('159922', date, get)
     def test_sse_rejects_mismatched_stat_date_and_keeps_wan_text(self):
         payload = {"pageHelp": {"data": [
             sse_row("2026-11-19", "510300", "5154078.77"),
@@ -242,8 +256,19 @@ class FlowTests(unittest.TestCase):
 
     def test_import_and_rebuild_do_not_need_network(self):
         self.assertIn("全市场", f.METHOD)
-        self.assertEqual(len(f.WATCH), 17)
-        self.assertIn("159352", f.BY_CODE)
+        from backend_common import ETF_GROUPS
+        self.assertEqual(set(f.BY_CODE), {c[2:] for _, group in ETF_GROUPS for c in group} | {'510180'})
+        self.assertEqual(len(f.WATCH), 23)
+
+    def test_new_fund_split_preserves_shares_but_is_not_a_flow(self):
+        h = f.empty_history()
+        a, b, c = '2024-11-28', '2024-11-29', '2024-12-02'
+        for day, units in ((a, '10000'), (b, '25000'), (c, '26000')):
+            f.merge_szse_series(h, '159922', {day: units})
+            f.merge_quotes(h, '159922', {day: {'close': '1', 'volume_hand': '100', 'amount_yuan': '10000'}})
+        item = next(x for x in f.build_flows(h)['etfs'] if x['code'] == '159922')
+        self.assertEqual(item['share_series'], ['1.0000', '2.5000', '2.6000'])
+        self.assertEqual(item['inflow_series'], [None, None, '0.1000'])
 
 
 class RecordTests(unittest.TestCase):

@@ -59,7 +59,7 @@ Q4 = Decimal("0.0001")
 Q2 = Decimal("0.01")
 LARGE_MOVE = Decimal("0.25")
 
-# 第三方观察名单 16 只，另加他们漏掉的 159352。顺序即页面默认顺序。
+# 覆盖盘面观察的全部 ETF，并保留独立的上证180。顺序即页面默认顺序。
 WATCH = (
     {"code": "510300", "exch": "SH", "name": "沪深300ETF华泰柏瑞", "full": "华泰柏瑞沪深300ETF"},
     {"code": "510310", "exch": "SH", "name": "沪深300ETF易方达", "full": "易方达沪深300ETF"},
@@ -69,6 +69,8 @@ WATCH = (
     {"code": "510180", "exch": "SH", "name": "上证180ETF", "full": "华安上证180ETF"},
     {"code": "510500", "exch": "SH", "name": "中证500ETF南方", "full": "南方中证500ETF"},
     {"code": "512500", "exch": "SH", "name": "中证500ETF华夏", "full": "华夏中证500ETF"},
+    {"code": "159922", "exch": "SZ", "name": "中证500ETF嘉实", "full": "嘉实中证500ETF"},
+    {"code": "510580", "exch": "SH", "name": "中证500ETF易方达", "full": "易方达中证500ETF"},
     {"code": "512100", "exch": "SH", "name": "中证1000ETF南方", "full": "南方中证1000ETF"},
     {"code": "159845", "exch": "SZ", "name": "中证1000ETF华夏", "full": "华夏中证1000ETF"},
     {"code": "560010", "exch": "SH", "name": "中证1000ETF广发", "full": "广发中证1000ETF"},
@@ -77,8 +79,18 @@ WATCH = (
     {"code": "588080", "exch": "SH", "name": "科创板50ETF易方达", "full": "易方达上证科创板50ETF"},
     {"code": "159915", "exch": "SZ", "name": "创业板ETF易方达", "full": "易方达创业板ETF"},
     {"code": "159977", "exch": "SZ", "name": "创业板ETF天弘", "full": "天弘创业板ETF"},
+    {"code": "159952", "exch": "SZ", "name": "创业板ETF广发", "full": "广发创业板ETF"},
+    {"code": "159949", "exch": "SZ", "name": "创业板50ETF华安", "full": "华安创业板50ETF"},
     {"code": "159352", "exch": "SZ", "name": "中证A500ETF南方", "full": "南方中证A500ETF"},
+    {"code": "159353", "exch": "SZ", "name": "中证A500ETF景顺", "full": "景顺长城中证A500ETF"},
+    {"code": "563220", "exch": "SH", "name": "中证A500ETF富国", "full": "富国中证A500ETF"},
 )
+# 保留原始份额；官方拆分/合并生效日不把非申赎变动计入净流入。
+SHARE_UNIT_CHANGES = {
+    '510580': {'2021-07-16', '2024-08-30'},
+    '159922': {'2024-11-29'},
+}
+EXPANDED_CODES = frozenset({'159922', '510580', '159353', '563220', '159952', '159949'})
 BY_CODE = {item["code"]: item for item in WATCH}
 SH_CODES = tuple(item["code"] for item in WATCH if item["exch"] == "SH")
 SZ_CODES = tuple(item["code"] for item in WATCH if item["exch"] == "SZ")
@@ -295,6 +307,8 @@ def series_complete(history, code, window) -> bool:
 
 
 def daily_inflow(history, code, day, prev) -> str | None:
+    if day in SHARE_UNIT_CHANGES.get(code, ()):
+        return None
     quote = ((history.get("quotes") or {}).get(day) or {}).get(code)
     return inflow_yi(wan_on(history, day, code), wan_on(history, prev, code), quote)
 
@@ -350,13 +364,17 @@ def build_flows(history, szse=None, generated_at=None) -> dict:
                 (SZSE_JJGM_URL.format(code=code, start=as_of, end=as_of, page=1)
                  if meta["exch"] == "SZ" and wan is not None else None)
             ),
-            "quote_source": KLINE_URL if quote else None,
+            "quote_source": (quote.get("source_url") or KLINE_URL) if quote else None,
         }
         deltas = {}
         inflows = {}
         for n, label in ((1, "1d"), (5, "5d"), (20, "20d")):
             window = window_bounds(full_calendar, as_of, n) if as_of else None
-            if not series_complete(history, code, window) or any(day in blocked for day in (window or [])):
+            if any(day in SHARE_UNIT_CHANGES.get(code, ()) for day in (window or [])[1:]):
+                deltas[label] = None
+                inflows[label] = None
+                item[f"coverage_{label}"] = "窗口含份额拆分或合并"
+            elif not series_complete(history, code, window) or any(day in blocked for day in (window or [])):
                 deltas[label] = None
                 inflows[label] = None
                 item[f"coverage_{label}"] = None if meta["exch"] == "SZ" else "窗口缺官方份额或含未判明的请求失败日"
@@ -377,15 +395,15 @@ def build_flows(history, szse=None, generated_at=None) -> dict:
         item["inflow_1d_yi"] = inflows["1d"]
         item["inflow_5d_yi"] = inflows["5d"]
         item["inflow_20d_yi"] = inflows["20d"]
-        series = []
+        series, daily = [], []
         for index, day in enumerate(full_calendar):
             value = wan_on(history, day, code)
             series.append(shares_yi_text(value) if value is not None else None)
-            if index == 0 or day in blocked:
-                per_day_inflows[day].append(None)
-            else:
-                per_day_inflows[day].append(daily_inflow(history, code, day, full_calendar[index - 1]))
+            flow = daily_inflow(history, code, day, full_calendar[index - 1]) if index and day not in blocked else None
+            per_day_inflows[day].append(flow)
+            daily.append(flow)
         item["share_series"] = series
+        item["inflow_series"] = daily
         if meta["exch"] == "SZ":
             # 带日期的 fund_jjgm 已确认时不再展示无日期快照；仅失败/未发布日降级留痕。
             snap = ((szse or {}).get("latest") or {}).get("rows") or {}
@@ -496,6 +514,27 @@ def fetch_kline(code, beg, end, get=http_get):
     raise last
 
 
+def fetch_tencent_close(code, end, get=http_get):
+    """Exact completed-day volume (hands) and turnover (yuan), never an undated quote."""
+    symbol = BY_CODE[code]['exch'].lower() + code
+    url = 'https://qt.gtimg.cn/q=' + symbol
+    status, raw = get(url, headers={'User-Agent': UA, 'Referer': 'https://finance.qq.com/'}, timeout=8, binary=True)
+    match = re.search(r'v_' + re.escape(symbol) + r'="([^"]+)"', raw.decode('gb18030')) if status == 200 else None
+    if not match:
+        raise ValueError(f'{code}: 无行情')
+    fields = match[1].split('~')
+    stamp = fields[30]
+    if fields[2] != code or not re.fullmatch(r'\d{14}', stamp) or stamp[:8] != end.strftime('%Y%m%d') or stamp[8:] < '150000':
+        raise ValueError(f'{code}: 行情未收盘或日期不匹配')
+    close, volume, amount = fields[35].split('/')
+    p, v, a = map(Decimal, (close, volume, amount))
+    low, high = map(Decimal, (fields[34], fields[33]))
+    if not all(n.is_finite() and n > 0 for n in (p, v, a, low, high)) or p != Decimal(fields[3]) or v != Decimal(fields[36]) or not low - Decimal('.002') <= a / (v * 100) <= high + Decimal('.002'):
+        raise ValueError(f'{code}: 量额或均价异常')
+    return {'close': close, 'volume_hand': volume, 'amount_yuan': amount,
+            'source': 'tencent_daily_quote', 'source_url': url}
+
+
 def fetch_szse(get=http_get):
     status, raw = get(SZSE_URL, headers={"User-Agent": UA, "Referer": "https://fund.szse.cn/"}, binary=True)
     if status != 200:
@@ -597,10 +636,11 @@ def merge_sse_day(history, day, shares):
 def merge_quotes(history, code, rows):
     quotes = history.setdefault("quotes", {})
     for day, row in rows.items():
-        quotes.setdefault(day, {})[code] = {
-            "close": row["close"], "volume_hand": row["volume_hand"],
-            "amount_yuan": row["amount_yuan"], "source": "eastmoney_push2his",
-        }
+        record = {"close": row["close"], "volume_hand": row["volume_hand"],
+                  "amount_yuan": row["amount_yuan"], "source": row.get("source", "eastmoney_push2his")}
+        if row.get("source_url"):
+            record["source_url"] = row["source_url"]
+        quotes.setdefault(day, {})[code] = record
 
 
 def record_szse(snapshot_doc, rows, collected_at):
@@ -728,16 +768,30 @@ def update_recent(lookback_days=12, get=http_get, sleep=time.sleep, now=None):
     # Daily refresh uses only the recent window; requesting all history from 2012
     # repeatedly caused unnecessarily large/partial responses and missing tail rows.
     quote_start = start
+    from market_calendar import is_trading_day
+    closed_day = today if bj_now(now).hour >= 15 else today - dt.timedelta(days=1)
+    while not is_trading_day(closed_day):
+        closed_day -= dt.timedelta(days=1)
     quote_changed = False
     quote_errors = []
     for code in BY_CODE:
         try:
             rows = fetch_kline(code, quote_start, today, get=get)
-            before = {day:(history.get('quotes',{}).get(day,{}) or {}).get(code) for day in rows}
-            merge_quotes(history, code, rows)
-            quote_changed = quote_changed or any(before[day] != history['quotes'][day][code] for day in rows)
         except Exception as exc:
-            quote_errors.append(code + ': ' + type(exc).__name__)
+            rows = {}
+            if code not in EXPANDED_CODES or getattr(exc, 'code', None) in (401, 403):
+                quote_errors.append(code + ': ' + type(exc).__name__)
+        day_key = closed_day.isoformat()
+        if (code in EXPANDED_CODES and day_key not in rows and
+                vwap_of(history.get('quotes', {}).get(day_key, {}).get(code)) is None and
+                not any(err.startswith(code + ':') for err in quote_errors)):
+            try:
+                rows[day_key] = fetch_tencent_close(code, closed_day, get=get)
+            except Exception as exc:
+                quote_errors.append(code + ': ' + type(exc).__name__)
+        before = {day:(history.get('quotes',{}).get(day,{}) or {}).get(code) for day in rows}
+        merge_quotes(history, code, rows)
+        quote_changed = quote_changed or any(before[day] != history['quotes'][day][code] for day in rows)
         sleep(0.2)
     added = []
     for day in daterange(start, today):

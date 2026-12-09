@@ -10,6 +10,7 @@ class Overlay(unittest.TestCase):
   return json.loads(subprocess.run(['node','-'],input=code,text=True,capture_output=True,check=True).stdout)
  def test_complete_exact_mapping(self):
   expected={'510300':['沪深300','sh000300'],'510310':['沪深300','sh000300'],'510330':['沪深300','sh000300'],'159919':['沪深300','sh000300'],'510050':['上证50','sh000016'],'510180':['上证180','sh000010'],'510500':['中证500','sh000905'],'512500':['中证500','sh000905'],'512100':['中证1000','sh000852'],'159845':['中证1000','sh000852'],'560010':['中证1000','sh000852'],'159629':['中证1000','sh000852'],'588000':['科创50','sh000688'],'588080':['科创50','sh000688'],'159915':['创业板指','sz399006'],'159977':['创业板指','sz399006'],'159352':['中证A500','sh000510']}
+  expected.update({'159922':['中证500','sh000905'],'510580':['中证500','sh000905'],'159353':['中证A500','sh000510'],'563220':['中证A500','sh000510'],'159952':['创业板指','sz399006'],'159949':['创业板50','sz399673']})
   self.assertEqual(self.js('ETF_BENCHMARKS'),expected)
  def test_by_date_not_row_or_forward_fill(self):
   self.assertEqual(self.js("benchmarkValues('510300',['2026-01-02','2026-01-05','2026-01-06'],{'沪深300':{'2026-01-06':3900,'2026-01-02':4000}})"),[4000,None,3900])
@@ -28,9 +29,9 @@ class Overlay(unittest.TestCase):
   self.assertNotIn('workflow_dispatch',SOURCE)
   self.assertIn("'data/etf_index_reference.json?t='",SOURCE)
   ref=json.loads((ROOT/'data/etf_index_reference.json').read_text())
-  self.assertEqual(set(ref['indices']),{'上证180','中证A500'})
+  self.assertEqual(set(ref['indices']),{'上证180','中证A500','创业板50'})
   for name,row in ref['indices'].items():
-   self.assertEqual(min(row['dates']),'2012-01-04');self.assertGreaterEqual(max(row['dates']),'2026-11-23')
+   self.assertEqual(min(row['dates']),'2014-06-18' if name=='创业板50' else '2012-01-04');self.assertGreaterEqual(max(row['dates']),'2026-11-23')
    self.assertTrue(all(isinstance(v,(int,float)) and v>0 for v in row['dates'].values()))
    self.assertIn('finance.sina.com.cn/realstock/company/',row['source_url'])
  def test_share_calculations_preserved(self):
