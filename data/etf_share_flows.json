@@ -3625,7 +3625,9 @@
    17,
    17,
    17,
-   17
+   17,
+   0,
+   0
   ],
   "cumulative_yi": [
    null,
@@ -7252,7 +7254,9 @@
    "3846.7093",
    "4061.2640",
    "4173.3712",
-   "4207.6688"
+   "4207.6688",
+   null,
+   null
   ],
   "inflow_yi": [
    null,
@@ -10879,12 +10883,14 @@
    "20.3940",
    "214.5547",
    "112.1072",
-   "34.2976"
+   "34.2976",
+   null,
+   null
   ]
  },
  "as_of": "2026-12-08",
  "as_of_confirmed_by": "sse_stat_date+szse_size_date",
- "backfill_end": "2026-12-08",
+ "backfill_end": "2026-12-10",
  "backfill_start": "2012-01-04",
  "dates": [
   "2012-01-04",
@@ -14511,7 +14517,9 @@
   "2026-12-03",
   "2026-12-04",
   "2026-12-07",
-  "2026-12-08"
+  "2026-12-08",
+  "2026-12-09",
+  "2026-12-10"
  ],
  "etfs": [
   {
@@ -18159,7 +18167,9 @@
     "557.3119",
     "579.3439",
     "596.7139",
-    "594.5359"
+    "594.5359",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -21813,7 +21823,9 @@
     "320.1544",
     "336.7864",
     "337.5244",
-    "335.9494"
+    "335.9494",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -25467,7 +25479,9 @@
     "234.7765",
     "234.4345",
     "234.6055",
-    "234.7495"
+    "234.7495",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -29121,7 +29135,9 @@
     "213.5632",
     "212.8882",
     "213.3022",
-    "213.0682"
+    "213.0682",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159919&txtStart=2026-12-08&txtEnd=2026-12-08&pageno=1",
    "shares_status": "official_confirmed",
@@ -32777,7 +32793,9 @@
     "252.6187",
     "248.8927",
     "252.1327",
-    "249.2167"
+    "249.2167",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -36431,7 +36449,9 @@
     "44.6256",
     "44.5756",
     "44.6106",
-    "44.6256"
+    "44.6256",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -40085,7 +40105,9 @@
     "139.7937",
     "145.5577",
     "144.7177",
-    "145.7817"
+    "145.7817",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -43739,7 +43761,9 @@
     "20.6001",
     "20.3281",
     "20.3761",
-    "20.5201"
+    "20.5201",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -47393,7 +47417,9 @@
     "340.4122",
     "331.1922",
     "331.5922",
-    "340.6122"
+    "340.6122",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -51047,7 +51073,9 @@
     "31.3843",
     "28.3843",
     "28.1443",
-    "30.9343"
+    "30.9343",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159845&txtStart=2026-12-08&txtEnd=2026-12-08&pageno=1",
    "shares_status": "official_confirmed",
@@ -54703,7 +54731,9 @@
     "29.5062",
     "28.6662",
     "28.9862",
-    "31.7462"
+    "31.7462",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -58357,7 +58387,9 @@
     "9.6325",
     "9.0125",
     "9.0925",
-    "9.7525"
+    "9.7525",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159629&txtStart=2026-12-08&txtEnd=2026-12-08&pageno=1",
    "shares_status": "official_confirmed",
@@ -62013,7 +62045,9 @@
     "1047.6567",
     "1041.8367",
     "1039.7367",
-    "1037.7867"
+    "1037.7867",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -65667,7 +65701,9 @@
     "526.5763",
     "573.7363",
     "574.5763",
-    "587.3263"
+    "587.3263",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-08",
    "shares_status": "official_confirmed",
@@ -69321,7 +69357,9 @@
     "578.1745",
     "584.9345",
     "599.8945",
-    "599.3845"
+    "599.3845",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159915&txtStart=2026-12-08&txtEnd=2026-12-08&pageno=1",
    "shares_status": "official_confirmed",
@@ -72977,7 +73015,9 @@
     "66.1787",
     "67.1187",
     "67.8987",
-    "68.1187"
+    "68.1187",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159977&txtStart=2026-12-08&txtEnd=2026-12-08&pageno=1",
    "shares_status": "official_confirmed",
@@ -76633,7 +76673,9 @@
     "308.5810",
     "304.6810",
     "301.3510",
-    "300.1210"
+    "300.1210",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159352&txtStart=2026-12-08&txtEnd=2026-12-08&pageno=1",
    "shares_status": "official_confirmed",
@@ -76645,7 +76687,7 @@
    "vwap": "1.0760"
   }
  ],
- "generated_at": "2026-12-09T09:52:05+08:00",
+ "generated_at": "2026-12-10T00:51:58+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {

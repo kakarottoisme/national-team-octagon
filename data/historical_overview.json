@@ -3178,6 +3178,24 @@
    },
    "time": "15:00",
    "total_amt_yi": 571.8101
+  },
+  "2026-12-09": {
+   "net_buy_yi": 92.012,
+   "net_covered": 7,
+   "same_time_covered": 7,
+   "same_time_den_yi": 789.1723696216661,
+   "same_time_ratio": 0.7924550124579406,
+   "source": {
+    "baseline_commit": "aa43d199139e70e96290fdf1b8e31801e109cb7a",
+    "baseline_last_day": "2026-12-08",
+    "baseline_sha256": "302b67fbbb01d48075623a7ff2745215c7cb42ae6fac83a93b7a58a98df94341",
+    "snapshot_commit": "07e472a7a5e4eaeba29c7fad0912aa81f85f2c1f",
+    "snapshot_sha256": "ee5c9583e13cda9666a4f4472fc7cdcbb52426207df7175ba55515939dd1481e",
+    "snapshot_updated": "2026-12-09 15:02:15",
+    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/07e472a7a5e4eaeba29c7fad0912aa81f85f2c1f"
+   },
+   "time": "15:00",
+   "total_amt_yi": 625.3836
   }
  },
  "method": "Preserved same-day complete close snapshot; prior 20-day baseline only; no interpolation",
