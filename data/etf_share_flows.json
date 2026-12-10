@@ -178411,7 +178411,7 @@
     "-0.3228"
    ],
    "name": "中证A500ETF富国",
-   "quote_source": "https://qt.gtimg.cn/q=sz159353,sz159922,sz159949,sz159952,sh510580,sh563220",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -182048,7 +182048,7 @@
    "vwap": "1.0761"
   }
  ],
- "generated_at": "2026-12-10T13:58:09+08:00",
+ "generated_at": "2026-12-10T14:17:37+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {
