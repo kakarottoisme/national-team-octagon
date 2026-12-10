@@ -126,6 +126,18 @@ assert.deepEqual(['0930','1000','1130','1230','1300','1330','1500','1599'].map(m
 const progress=t=>marketHistoricalProgress(day,t,MARKET.minutes,MARKET.daily);
 assert.equal(progress('1356'),.8);assert.equal(progress('1355'),.5);
 assert.equal(progress('0930'),null);assert.equal(progress('1230'),null);assert.equal(progress('1500'),null);
+assert.deepEqual(['0944','1000','1130','1301','1315','1316','1500'].map(marketTurnoverAnchor),[null,'0945','1115','1116','1130','1301',null]);
+const pulseMarket={minutes:{},daily:{}};
+for(const d of history){
+ pulseMarket.minutes[d]={t:times,complete:true,amount_yi:20000,cumulative_yi:times.map(t=>t==='1500'?20000:t==='1400'||t==='1130'?10000:8000)};
+ pulseMarket.daily[d]={amount_yi:20000};
+}
+const forecast=(tick,anchor,earlier)=>marketEstimateTurnover({t:[anchor,tick],cumulative_yi:[earlier,12000],amount_yi:12000,complete:false},day,pulseMarket);
+assert.equal(forecast('1400','1345',9600),24000);
+assert.equal(forecast('1400','1345',6000),25500); // fast, cap to +12.5% of remainder
+assert.equal(forecast('1400','1345',11880),22500); // slow, cap to -12.5% of remainder
+assert.equal(forecast('1130','1115',9600),23000); // AM average of 12,000 and 10,000 remaining
+assert.equal(forecast('1400','1344',6000),24000); // missing anchor uses no pace correction
 assert.equal(marketTurnoverTotals({complete:false,t:['1500'],amount_yi:17000},null,null,null,day,MARKET).actual,null);
 assert.equal(marketTurnoverTotals(null,null,{complete:false,t:['1459'],amount_yi:17000}).priorTotal,null);
 assert.equal(marketTurnoverTotals(null,null,{complete:true,t:['1500'],amount_yi:17500}).priorTotal,17500);
