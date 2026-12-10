@@ -297,6 +297,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
    <div class="market-turnover-summary">
     <div><span id="marketPriorTotalLabel">昨日总成交额</span> <span class="market-turnover-value" id="marketPriorTotal">—</span></div>
     <div><span id="marketTodayTotalLabel">预计今日总成交额</span> <span class="market-turnover-value" id="marketTodayTotal">—</span></div>
+    <div id="marketAfternoonPace" hidden style="flex-basis:100%"></div>
    </div>
    <div class="market-ch" id="marketIntradayChart"></div><div class="market-empty" id="marketIntradayEmpty" role="status" hidden>分时数据暂不可用</div>
   </div>
@@ -318,7 +319,7 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
    <button class="ui-close" type="button" id="guideClose" aria-label="关闭" onclick="closeGuide()">&#215;</button></div>
   <div class="ui-modal-body">
    <h4>国家队分时数据</h4><p>本页“国家队”是既有七组宽基ETF观察名单的简称，不代表已确认的国家队实际买卖。大额分钟成交额、主动净买入与同时点倍数仍沿用原七组口径；不与全A大盘数据混算。历史大额与蓝柱优先读取已恢复的真实1分钟存档及同源摘要；全部固定成分同日累计额与日K核对通过后才入库，旧5分钟版本留档，不拆分造分钟。尚未恢复的日期才按原存档粒度展示。历史主动净买入优先采用同日完整的七组成分内外盘方向。缺完整方向时，按22只成分同日15分钟价格变化和成交额估算；能核对的七只主ETF保留旧档方向，其余成分估算。估算不等于真实主动成交，也不代表国家队实际买卖。</p>
-   <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今昨累计成交额对比以选定日期及其前一交易日为准；最新行情使用本数据源最新真实日期。昨日总成交额取前一交易日同源日额，日额缺失时用完整分时累计。预计今日总成交额 = 当前累计成交额 + 预计剩余成交额。用此前 20 个完整交易日的同刻进度估算剩余量，10:00 起用最近 15 个交易分钟的成交节奏轻量修正；上午再与历史同刻剩余成交额中位数取平均，减轻早盘放量或缩量的过度外推。不足 20 个合格样本不估；缺少节奏数据时不做该项修正。收盘后或选择历史日期只显示实际总额。日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动净买入是沪深京A股逐股内外盘比例乘该股累计成交额后求和的估算，非逐笔主动买卖金额；新浪hs_a完整股票清单，腾讯每股内外盘/成交额，同日与时点校验，不把不同股价的股数直接汇总。清单未验证为883957专属成分，金额与883957只做范围核对，不缩放估算。不完整刷新不覆盖已有完整估算，部分值不放大成全市场；历史从接入日起存档。更早日期另从同花顺公开历史日汇总取每股当日成交额、内盘和外盘，采用同一公式估算；逐股先算再求和，剔除当日尚未上市股票，严格核验字段日期/单位、重复代码及与全A金额的范围误差。旧退市股票池未完全核验，缺方向的股票不计入；历史估算不当作全量、不补零、不按金额覆盖比例放大；历史与腾讯实时方向分类可能不同，不能直接把源切换差异解释为资金变化。已有实时记录优先且不被回溯值覆盖。每股输入、覆盖、原始时间保留后台，同花顺全天预测仍未接入。</p>
+   <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今昨累计成交额对比以选定日期及其前一交易日为准；最新行情使用本数据源最新真实日期。昨日总成交额取前一交易日同源日额，日额缺失时用完整分时累计。预计今日总成交额 = 当前累计成交额 + 预计剩余成交额。用此前 20 个完整交易日的同刻进度估算剩余量，10:00 起用最近 15 个交易分钟的成交节奏轻量修正；上午再与历史同刻剩余成交额中位数取平均，减轻早盘放量或缩量的过度外推。不足 20 个合格样本不估；缺少节奏数据时不做该项修正。收盘后或选择历史日期只显示实际总额。13:30 起另显示午后成交额相对近 20 个合格交易日同期中位数的差异，午后从 11:30 的累计额起算；该读数不改变预测。日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动净买入是沪深京A股逐股内外盘比例乘该股累计成交额后求和的估算，非逐笔主动买卖金额；新浪hs_a完整股票清单，腾讯每股内外盘/成交额，同日与时点校验，不把不同股价的股数直接汇总。清单未验证为883957专属成分，金额与883957只做范围核对，不缩放估算。不完整刷新不覆盖已有完整估算，部分值不放大成全市场；历史从接入日起存档。更早日期另从同花顺公开历史日汇总取每股当日成交额、内盘和外盘，采用同一公式估算；逐股先算再求和，剔除当日尚未上市股票，严格核验字段日期/单位、重复代码及与全A金额的范围误差。旧退市股票池未完全核验，缺方向的股票不计入；历史估算不当作全量、不补零、不按金额覆盖比例放大；历史与腾讯实时方向分类可能不同，不能直接把源切换差异解释为资金变化。已有实时记录优先且不被回溯值覆盖。每股输入、覆盖、原始时间保留后台，同花顺全天预测仍未接入。</p>
    <div class="msteps">
     <div class="mstep"><i>1</i><b>大额分钟成交额</b> —— 各组单分钟成交额超过各自阈值的分钟，合计成交了多少。</div>
     <div class="mstep"><i>2</i><b>主动净买入（推算）</b> —— 方向：主动买更猛还是主动卖更猛，只是方向线索。买方主动接受卖方报价减去卖方主动接受买方报价，非资金净流入。</div>
@@ -721,6 +722,26 @@ function marketEstimateTurnover(row,day,market){
  const forecast=amount+remaining;
  return Number.isFinite(forecast)?forecast:null;
 }
+function marketAfternoonComparison(row,day,market){
+ const tick=row?.t?.at(-1);
+ if(!day||row?.date!==day||typeof tick!=='string'||tick<'1330'||tick>'1500'||marketElapsedMinutes(tick)==null)return null;
+ const amountBetween=r=>{
+  const from=r?.t?.indexOf('1130')??-1,to=r?.t?.indexOf(tick)??-1;
+  if(from<0||to<=from)return null;
+  const a=uiNumber(r.cumulative_yi?.[from]),b=uiNumber(r.cumulative_yi?.[to]);
+  return a!=null&&b!=null&&a>=0&&b>=a?b-a:null;
+ };
+ const amount=amountBetween(row),samples=[];
+ if(amount==null)return null;
+ for(const date of Object.keys(market?.minutes||{}).sort().reverse()){
+  if(date>=day)continue;
+  const h=market.minutes[date],closed=uiNumber(market?.daily?.[date]?.amount_yi),total=uiNumber(h?.amount_yi);
+  if(h?.date!==date||h.complete!==true||h.t?.length!==241||h.t.at(-1)!=='1500'||total==null||total<=0||closed==null||Math.abs(total-closed)>0.05)continue;
+  const v=amountBetween(h);if(v==null||v<=0||v>total)continue;
+  samples.push(v);if(samples.length===20)break;
+ }
+ return samples.length===20?100*(amount/marketMedian(samples)-1):null;
+}
 function marketTurnoverTotals(row,daily,prior,priorDaily,day,market){
  const valid=v=>{const n=uiNumber(v);return n!=null&&n>=0?n:null};
  const closed=(minute,summary)=>valid(summary?.amount_yi)??(minute?.complete===true?valid(minute.amount_yi):null);
@@ -740,6 +761,10 @@ function drawMarket(date,today=new Date(Date.now()+8*3600e3).toISOString().slice
  document.getElementById('marketPriorTotal').textContent=formatTotal(priorTotal);
  document.getElementById('marketTodayTotalLabel').textContent=isToday&&actual==null?'预计今日总成交额':isToday?'今日总成交额':'当日总成交额';
  document.getElementById('marketTodayTotal').textContent=formatTotal(actual??(isToday?estimated:null));
+ const pace=marketAfternoonComparison(row,day,MARKET),paceEl=document.getElementById('marketAfternoonPace');
+ paceEl.hidden=pace==null;
+ const pct=pace==null?'':Math.abs(pace).toFixed(1);
+ paceEl.textContent=pace==null?'':pct==='0.0'?'午后成交与近20日同期持平':'午后成交较近20日同期'+(pace>0?'多 ':'少 ')+pct+'%';
  const chartDay=day,chartRow=row,chartPrevious=previous,chartPrior=prior;
  const dates=Object.keys(MARKET?.daily||{}).sort().slice(-30),key=JSON.stringify([chartDay,chartRow,chartPrevious,chartPrior,dates.map(x=>[x,MARKET.daily[x]])]);
  if(key===marketRenderKey)return;marketRenderKey=key;

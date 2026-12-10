@@ -138,6 +138,19 @@ assert.equal(forecast('1400','1345',6000),25500); // fast, cap to +12.5% of rema
 assert.equal(forecast('1400','1345',11880),22500); // slow, cap to -12.5% of remainder
 assert.equal(forecast('1130','1115',9600),23000); // AM average of 12,000 and 10,000 remaining
 assert.equal(forecast('1400','1344',6000),24000); // missing anchor uses no pace correction
+const pm=(d,end,mid,at,complete=false)=>({date:d,t:complete?times:['1130',end],complete,amount_yi:complete?20000:at,cumulative_yi:(complete?times:['1130',end]).map(t=>t==='1130'?mid:t===end?at:t==='1500'?20000:null)});
+for(const d of history)pulseMarket.minutes[d]=pm(d,'1330',9000,11000,true);
+for(const d of [day,'2026-12-08']){
+ pulseMarket.minutes[d]=pm(d,'1330',9000,12000,true);pulseMarket.daily[d]={amount_yi:20000};
+}
+assert.equal(marketAfternoonComparison(pm(day,'1330',9000,12000),day,pulseMarket),50);
+assert.equal(marketAfternoonComparison(pm(day,'1330',9000,10000),day,pulseMarket),-50);
+assert.equal(marketAfternoonComparison(pm(day,'1330',9000,11000),day,pulseMarket),0);
+assert.equal(marketAfternoonComparison(pm(day,'1329',9000,12000),day,pulseMarket),null);
+assert.equal(marketAfternoonComparison(pm(prior,'1330',9000,12000),day,pulseMarket),null);
+const held=pulseMarket.minutes[history[0]];delete pulseMarket.minutes[history[0]];
+assert.equal(marketAfternoonComparison(pm(day,'1330',9000,12000),day,pulseMarket),null);
+pulseMarket.minutes[history[0]]=held;
 assert.equal(marketTurnoverTotals({complete:false,t:['1500'],amount_yi:17000},null,null,null,day,MARKET).actual,null);
 assert.equal(marketTurnoverTotals(null,null,{complete:false,t:['1459'],amount_yi:17000}).priorTotal,null);
 assert.equal(marketTurnoverTotals(null,null,{complete:true,t:['1500'],amount_yi:17500}).priorTotal,17500);
