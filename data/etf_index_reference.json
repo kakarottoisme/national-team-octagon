@@ -1,7 +1,7 @@
 {
  "indices": {
   "上证180": {
-   "as_of": "2026-12-09",
+   "as_of": "2026-12-10",
    "code": "sh000010",
    "dates": {
     "2012-01-04": 4923.873,
@@ -3629,14 +3629,15 @@
     "2026-12-04": 9104.469,
     "2026-12-07": 9107.669,
     "2026-12-08": 9157.112,
-    "2026-12-09": 9151.68
+    "2026-12-09": 9151.68,
+    "2026-12-10": 9171.697
    },
    "price_type": "收盘点位",
    "source_url": "https://finance.sina.com.cn/realstock/company/sh000010/hisdata_klc2/klc_kl.js",
    "update_source_url": "https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20x/CN_MarketDataService.getKLineData?symbol=sh000010&scale=240&ma=no&datalen=60"
   },
   "中证A500": {
-   "as_of": "2026-12-09",
+   "as_of": "2026-12-10",
    "code": "sh000510",
    "dates": {
     "2012-01-04": 2405.478,
@@ -7264,14 +7265,15 @@
     "2026-12-04": 4810.757,
     "2026-12-07": 4789.913,
     "2026-12-08": 4838.149,
-    "2026-12-09": 4814.68
+    "2026-12-09": 4814.68,
+    "2026-12-10": 4845.907
    },
    "price_type": "收盘点位",
    "source_url": "https://finance.sina.com.cn/realstock/company/sh000510/hisdata_klc2/klc_kl.js",
    "update_source_url": "https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20x/CN_MarketDataService.getKLineData?symbol=sh000510&scale=240&ma=no&datalen=60"
   },
   "创业板50": {
-   "as_of": "2026-12-09",
+   "as_of": "2026-12-10",
    "code": "sz399673",
    "dates": {
     "2014-06-18": 1328.835,
@@ -10308,10 +10310,12 @@
     "2026-12-04": 2331.877,
     "2026-12-07": 2268.13,
     "2026-12-08": 2300.716,
-    "2026-12-09": 2267.646
+    "2026-12-09": 2267.646,
+    "2026-12-10": 2298.679
    },
    "price_type": "收盘点位",
-   "source_url": "https://finance.sina.com.cn/realstock/company/sz399673/hisdata_klc2/klc_kl.js"
+   "source_url": "https://finance.sina.com.cn/realstock/company/sz399673/hisdata_klc2/klc_kl.js",
+   "update_source_url": "https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20x/CN_MarketDataService.getKLineData?symbol=sz399673&scale=240&ma=no&datalen=60"
   }
  },
  "schema": "etf-index-reference-1"
