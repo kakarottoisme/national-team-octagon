@@ -16,8 +16,12 @@ const addEventListener=(k,f)=>listeners[k]=f,setTimeout=(f,ms)=>{timers.push({f,
 '''
   checks=r'''show('index.html');show('futures-preview.html');assert.equal(active,'futures-preview.html');assert.equal(frames['futures-preview.html'].ready,false);assert(frames['futures-preview.html'].frame.classList.s.has('active'));assert.equal(frames['index.html'].frame.inert,true);assert.equal(frames['futures-preview.html'].frame.inert,false);show('margin.html');assert.equal(active,'margin.html');show('index.html');assert.equal(active,'index.html');assert.equal(Object.keys(frames).length,3);console.log('unready switching is synchronous');'''
   self.node(stub+code+checks)
-  self.assertNotIn('preloadNext',source)
-  self.node(stub+code+r'''show('index.html');const source=frames['index.html'].frame.contentWindow;listeners.message({origin:location.origin,source,data:{kind:'view-ready',page:'index.html',width:1440,height:900}});assert.equal(Object.keys(frames).length,1);assert.equal(frames['index.html'].ready,true);show('margin.html');const postClose=frames['margin.html'];assert.equal(active,'margin.html');assert.equal(new URL(postClose.frame.src).searchParams.get('v'),pageRevisions['margin.html']);show('index.html');show('margin.html');assert.strictEqual(frames['margin.html'],postClose);assert.equal(Object.keys(frames).length,2);''')
+  self.assertIn("show(location.hash.slice(1));preloadNext();",source)
+  self.node(stub+code+r'''show('index.html');preloadNext();assert.equal(Object.keys(frames).length,1);assert.equal(timers.length,3);
+show('futures-preview.html');const futures=frames['futures-preview.html'];for(const timer of timers)timer.f();
+assert.equal(Object.keys(frames).length,4);assert.strictEqual(frames['futures-preview.html'],futures);assert(!frames['margin.html']);assert.equal(active,'futures-preview.html');
+const risk=frames['risk-preview.html'],source=risk.frame.contentWindow;listeners.message({origin:location.origin,source,data:{kind:'view-ready',page:'risk-preview.html',width:1440,height:900}});assert.equal(risk.ready,true);assert.equal(active,'futures-preview.html');
+show('margin.html');const postClose=frames['margin.html'];assert.equal(new URL(postClose.frame.src).searchParams.get('v'),pageRevisions['margin.html']);show('risk-preview.html');assert.strictEqual(frames[active],risk);show('margin.html');assert.strictEqual(frames[active],postClose);assert.equal(Object.keys(frames).length,5);''')
   self.node(stub+code+r'''history.replaceState=(_,__,u)=>{location.href=u.href;location.search=u.search;location.hash=u.hash};show('etf-flows.html');assert.equal(active,'margin.html');assert.equal(new URL(frames['margin.html'].frame.src).searchParams.get('section'),'shareFlows');''')
  def test_json_dedup_revalidate_and_fail_without_stale_substitution(self):
   source=(ROOT/'dashboard-tabs.js').read_text();a=source.index('  const jsonRequests');b=source.index('  const early=',a);code=source[a:b]

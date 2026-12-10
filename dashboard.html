@@ -29,7 +29,9 @@ function show(name){
  if(name==='etf-flows.html'){name='margin.html';const u=new URL(location.href);u.searchParams.set('section','shareFlows');u.hash='margin.html';history.replaceState(null,'',u)}if(!names.includes(name))name='index.html';desired=name;const e=mount(name);
  if(!active){e.frame.classList.add('active');e.frame.removeAttribute('aria-hidden');e.frame.inert=false;active=name;}else reveal(name);
 }
-// Mount on first visit. Visited frames stay mounted to keep filters and scroll state.
+// Preload the three other tabs in the background. Post-close remains on demand.
+// Keep mounted frames so switching does not reload the page or reset its state.
+function preloadNext(){names.filter(name=>name!=='margin.html'&&!frames[name]).forEach((name,i)=>setTimeout(()=>mount(name),150+i*250));}
 addEventListener('message',event=>{
  if(event.origin!==location.origin)return;
  const entry=Object.values(frames).find(e=>e.frame.contentWindow===event.source);if(!entry)return;const m=event.data;
@@ -42,5 +44,5 @@ addEventListener('message',event=>{
 let resizeTimer;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>Object.values(frames).filter(e=>e.ready).forEach(prepare),30);});
 addEventListener('visibilitychange',()=>{if(active)signalVisibility(frames[active],true);});
 addEventListener('pageshow',()=>{if(active)signalVisibility(frames[active],true);});
-addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1));preloadNext();
 </script></body></html>
