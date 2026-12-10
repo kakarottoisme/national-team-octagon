@@ -168,6 +168,15 @@ def publish_once(clock=None, collect=None, market_collect=None, direction_collec
     if direction is not None and (direction_before is None or direction != json.loads(direction_before)):
         write_json_atomic(direction_path, direction, ensure_ascii=False, separators=(',', ':'))
         paths.append('data/market_direction.json')
+    if direction is not None:
+        from market_direction import SUMMARY_PATH, display_summary
+        summary_path = ROOT / SUMMARY_PATH
+        summary = display_summary(direction)
+        try: previous_summary = json.loads(summary_path.read_bytes())
+        except (FileNotFoundError, ValueError): previous_summary = None
+        if previous_summary != summary:
+            write_json_atomic(summary_path, summary, ensure_ascii=False, separators=(',', ':'))
+            paths.append(SUMMARY_PATH)
     if not paths:
         if etf_error: raise etf_error
         return 'no meaningful change'

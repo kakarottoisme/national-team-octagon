@@ -5,7 +5,7 @@ const frames=Object.create(null),switchStats=[];let active='',desired='',clickSt
 window.dashboardPerformance={switches:switchStats};
 const requestedVersion=new URLSearchParams(location.search).get('v');
 const version=requestedVersion&&/^[A-Za-z0-9_-]{1,64}$/.test(requestedVersion)?requestedVersion:'tooltip-side-20261123';
-const pageRevisions={'index.html':'market-afternoon-pace-20261210','futures-preview.html':'icmo-history-index500-20261209','margin.html':'post-close-etf-coverage-20261210','risk-preview.html':'risk-unused-dialog-20261204','market-cycle.html':'phase-match-v1-20261204'};
+const pageRevisions={'index.html':'market-direction-light-20261210','futures-preview.html':'icmo-load-path-20261210','margin.html':'post-close-render-keys-20261210','risk-preview.html':'risk-load-path-20261210','market-cycle.html':'cycle-load-path-20261210'};
 function mount(name){
  if(frames[name])return frames[name];
  const frame=document.createElement('iframe');frame.className='page-frame';frame.title='捞金自由看板';frame.dataset.page=name;frame.setAttribute('aria-hidden','true');frame.inert=true;
@@ -29,9 +29,9 @@ function show(name){
  if(name==='etf-flows.html'){name='margin.html';const u=new URL(location.href);u.searchParams.set('section','shareFlows');u.hash='margin.html';history.replaceState(null,'',u)}if(!names.includes(name))name='index.html';desired=name;const e=mount(name);
  if(!active){e.frame.classList.add('active');e.frame.removeAttribute('aria-hidden');e.frame.inert=false;active=name;}else reveal(name);
 }
-// Keep fast switching for the light tabs. The post-close view has four large
-// member-history files; mount it on first entry, then keep its state intact.
-function preloadNext(){names.filter(n=>n!=='margin.html'&&!frames[n]).forEach((name,i)=>setTimeout(()=>mount(name),150+i*250));}
+// Preload the three other tabs in the background. Post-close remains on demand.
+// Keep mounted frames so switching does not reload the page or reset its state.
+function preloadNext(){names.filter(name=>name!=='margin.html'&&!frames[name]).forEach((name,i)=>setTimeout(()=>mount(name),150+i*250));}
 addEventListener('message',event=>{
  if(event.origin!==location.origin)return;
  const entry=Object.values(frames).find(e=>e.frame.contentWindow===event.source);if(!entry)return;const m=event.data;

@@ -10,22 +10,28 @@
   if (window === window.top && !embedded) {
     const target = new URL('dashboard.html', location.href);
     target.search = location.search;
-    if(page==='margin.html'&&location.hash==='#shareFlows')target.searchParams.set('section','shareFlows');target.hash = page;
+    if(page==='margin.html'&&['#shareFlows','#memberHoldings','#marginSection'].includes(location.hash))target.searchParams.set('section',location.hash.slice(1));
+    target.hash = page;
     document.documentElement.style.visibility = 'hidden';
     location.replace(target.href);
     return;
   }
-  // Same-origin public JSON only: share in-flight requests and revalidate stable URLs.
-  // No storage of credentials or account data, and no stale-on-error substitution.
-  const jsonRequests=new Map();
+  // Same-origin public JSON only: coalesce requests, revalidate stable URLs and
+  // release the temporary decoded result after the preload/initialization window.
+  const jsonRequests=new Map(), reuseMs=3000;
+  function fetchJSON(url,cache){
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
+    return fetch(url,{cache,signal:ctl.signal}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).finally(()=>clearTimeout(timer));
+  }
   window.dashboardVisible=window===window.top;
-  window.dashboardReadJSON=(input)=>{
+  window.readJSON=window.dashboardReadJSON=(input)=>{
     const u=new URL(input,location.href);
-    if(u.origin!==location.origin)return fetch(input,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()});
+    if(u.origin!==location.origin)return fetchJSON(input,'no-store');
     u.searchParams.delete('t');const key=u.href,entry=jsonRequests.get(key);
-    if(entry&&(entry.pending||Date.now()-entry.at<3000))return entry.promise;
-    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000),next={pending:true,at:0};
-    next.promise=fetch(key,{cache:'no-cache',signal:ctl.signal}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{next.pending=false;next.at=Date.now();return data},error=>{jsonRequests.delete(key);throw error}).finally(()=>clearTimeout(timer));
+    if(entry&&(entry.pending||Date.now()-entry.at<reuseMs))return entry.promise;
+    const next={pending:true,at:0};
+    const release=()=>{if(jsonRequests.get(key)===next)jsonRequests.delete(key)};
+    next.promise=fetchJSON(key,'no-cache').then(data=>{next.pending=false;next.at=Date.now();setTimeout(release,reuseMs);return data},error=>{release();throw error});
     jsonRequests.set(key,next);return next.promise;
   };
   // Shared content observer: ignore ECharts' internal DOM churn and resize only changed geometry.
@@ -40,10 +46,14 @@
     return {refresh:schedule,disconnect(){mo.disconnect();ro.disconnect()}};
   };
   const early={'index.html':['data/live.json','data/archive-index.json','preview-data/turnover-baseline.json'],
-    'margin.html':['data/margin_balance.json','data/etf_share_flows.json','preview-data/official/futures/IH.json','preview-data/official/futures/IF.json','preview-data/official/futures/IC.json','preview-data/official/futures/IM.json'],
+    'margin.html':['data/margin_balance.json','data/etf_share_flows.json'],
     'futures-preview.html':['data/ic_mo_strategy.json'],
     'risk-preview.html':['preview-data/global.json'],'market-cycle.html':['data/market_cycle.json']};
-  for(const url of early[page]||[])window.dashboardReadJSON(url).catch(()=>{});
+  const historical=new URLSearchParams(location.search).get('date');
+  for(const url of early[page]||[]){
+    if(page==='index.html'&&/^\d{4}-\d{2}-\d{2}$/.test(historical||'')&&url!=='data/archive-index.json')continue;
+    window.dashboardReadJSON(url).catch(()=>{});
+  }
   if (window === window.top || !embedded) return;
   let ready = false;
   const origin = location.origin;
@@ -102,7 +112,8 @@
     if(brand&&!brand.querySelector('.brand-name')){const name=document.createElement('span');name.className='brand-name';name.textContent='捞金自由看板';brand.querySelector('.mark').after(name);}
     keepTabVisible();
     report();
-    if(page==='margin.html'&&new URLSearchParams(location.search).get('section')==='shareFlows')document.getElementById('shareFlows')?.scrollIntoView({block:'start'});
+    const section=new URLSearchParams(location.search).get('section');
+    if(page==='margin.html'&&['shareFlows','marginSection','memberHoldings'].includes(section))document.getElementById(section)?.scrollIntoView({block:'start'});
     // Report shell readiness even when a chart or optional resource fails.
     setTimeout(report,0);
   });

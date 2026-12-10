@@ -6,19 +6,20 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ('index.html', 'futures-preview.html', 'margin.html', 'risk-preview.html', 'market-cycle.html')
-VERSION = 'post-close-20261203'
 
 
 class TopNavigationTests(unittest.TestCase):
     def test_all_views_load_shared_revision(self):
         entry = (ROOT / 'dashboard.html').read_text()
+        versions=set()
         for page in PAGES:
             text = (ROOT / page).read_text()
             self.assertIn('dashboard-shell.css?v=tonal-actions-20261203', text)
-            self.assertIn('dashboard-tabs.js?v=' + VERSION, text)
+            versions.add(re.search(r'dashboard-tabs\.js\?v=([A-Za-z0-9_-]+)',text).group(1))
             self.assertRegex(entry, re.escape("'" + page + "':") + r"'[A-Za-z0-9_-]+'")
             self.assertIn('logo-mark.png?v=lk-1', text)
             self.assertIn('<h1>', text)
+        self.assertEqual(len(versions),1)
 
     def test_single_shared_node_move_preserves_actions(self):
         script = (ROOT / 'dashboard-tabs.js').read_text()

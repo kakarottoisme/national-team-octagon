@@ -61,8 +61,9 @@ class PostCloseTests(unittest.TestCase):
 
     def test_refresh_and_state_are_isolated(self):
         m=(ROOT/'margin.html').read_text()
-        self.assertIn('Promise.all([refreshMargin(),window.etfFlows.refresh(),window.memberHoldings.refresh()])',m)
-        self.assertIn('setInterval(refreshCombinedIfVisible,5*60*1000)',m)
+        self.assertIn('Promise.all([refreshMargin(),window.etfFlows.refresh()])',m)
+        self.assertIn('new IntersectionObserver',m)
+        self.assertIn('setInterval(refreshCombinedIfVisible,refreshInterval)',m)
         self.assertIn('if(pending)return pending',m)
         self.assertIn('member_product:selProduct,member_window:selWindow,member_metric:selMetric,member_date:selDate',m)
         self.assertIn('memberHoldings.setDate(this.value)',m)
@@ -73,7 +74,7 @@ class PostCloseTests(unittest.TestCase):
         original=subprocess.check_output(['git','show',BASE+':futures-preview.html'],cwd=ROOT,text=True)
         old=original[original.index('const PRODUCTS='):original.index('/* ===== Futures automatic refresh:')]
         current=(ROOT/'margin.html').read_text()
-        new=current[current.index('/* Moved member-history display;'):current.index('</script><script>\nlet combinedPending')]
+        new=current[current.index('function renderIfChanged('):current.index('let marginData=')] + current[current.index('/* Moved member-history display;'):current.index('</script><script>\nlet combinedPending')]
         packs={}
         for p in ['IH','IF','IC','IM']:
             data=json.loads((ROOT/'preview-data/official/futures'/f'{p}.json').read_text())

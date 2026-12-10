@@ -34,8 +34,26 @@ class Overlay(unittest.TestCase):
    self.assertEqual(min(row['dates']),'2014-06-18' if name=='创业板50' else '2012-01-04');self.assertGreaterEqual(max(row['dates']),'2026-11-23')
    self.assertTrue(all(isinstance(v,(int,float)) and v>0 for v in row['dates'].values()))
    self.assertIn('finance.sina.com.cn/realstock/company/',row['source_url'])
- def test_share_calculations_preserved(self):
-  old=subprocess.check_output(['git','show','origin/main:margin.html'],cwd=ROOT,text=True)
-  for a,b in [('function drawAgg()','function drawOne()'),('function renderKpis()','async function refreshFlows()')]:
-   self.assertEqual(SOURCE[SOURCE.index(a):SOURCE.index(b)],old[old.index(a):old.index(b)])
+ def test_chart_uses_exact_series_and_only_redraws_on_content_change(self):
+  render=SOURCE[SOURCE.index('function renderIfChanged('):SOURCE.index('let marginData=')]
+  draw=SOURCE[SOURCE.index('function drawAgg()'):SOURCE.index('async function refreshIndexReference()')]
+  setup=r'''const assert=require('assert');const days=['2026-12-09','2026-12-10'];
+const els={etfSelect:{value:'510300'},aggChart:{},oneChart:{},oneFlowNote:{}};
+const document={getElementById:id=>els[id]},uiNumber=v=>v==null?null:+v,uiEsc=String;
+const updates={agg:[],one:[]},echarts={init(el){return {setOption(o){updates[el===els.oneChart?'one':'agg'].push(o)}}}};
+const window={echarts},location={href:'https://example.test/margin.html'},history={replaceState(_,__,u){location.href=u.href}};
+const marginData={index:{'沪深300':{'2026-12-10':4010}}},indexReference={};
+let aggChart=null,oneChart=null,aggKey=null,oneKey=null,span=90;
+const windowSlice=()=>({dates:days,offset:0}),axis=()=>({}),shares=String,money=String;
+const pack={as_of:days[1],dates:days,aggregate:{inflow_yi:[null,2],cumulative_yi:[1,3]},etfs:[{code:'510300',share_series:[1,2],inflow_series:[null,2],shares_yi:2,inflow_1d_yi:2}]};
+'''
+  checks=r'''drawAgg();drawOne();drawAgg();drawOne();assert.equal(updates.agg.length,1);assert.equal(updates.one.length,1);
+assert.deepEqual(updates.agg[0].series.map(s=>s.data),[[null,2],[1,3]]);
+assert.deepEqual(updates.one[0].series.map(s=>s.data),[[1,2],[null,4010]]);
+pack.etfs[0].inflow_series[1]=2.5;drawOne();assert.equal(updates.one.length,2);assert.equal(updates.agg.length,1);
+marginData.index['沪深300'][days[1]]=4050;drawOne();assert.equal(updates.one.length,3);assert.equal(updates.one[2].series[1].data[1],4050);
+pack.aggregate.inflow_yi[1]=3;drawAgg();assert.equal(updates.agg.length,2);
+'''
+  result=subprocess.run(['node','-'],input=setup+HELPERS+render+draw+checks,text=True,capture_output=True)
+  self.assertEqual(result.returncode,0,result.stderr)
 if __name__=='__main__':unittest.main()

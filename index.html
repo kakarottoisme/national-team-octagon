@@ -1,10 +1,10 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="dashboard-tabs.js?v=post-close-20261203"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 盘面观察</title>
+<script src="dashboard-tabs.js?v=load-path-20261210"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 盘面观察</title>
 <script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js'"></script>
 <script>/* Shared safe primitives: no data assumptions or account mutations. */
 window.uiEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
-window.readJSON=async(url)=>{if(window.dashboardReadJSON)return window.dashboardReadJSON(url);const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);try{const r=await fetch(url,{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}};
+window.readJSON||=async(url)=>{const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);try{const r=await fetch(url,{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}};
 window.pageNotice=text=>{let el=document.getElementById('pageNotice');if(!el){el=document.createElement('div');el.id='pageNotice';el.className='data-notice';el.setAttribute('role','status');document.querySelector('main')?.prepend(el)}el.textContent=text;el.hidden=!text};
 window.addEventListener('error',event=>{if(event.target?.tagName==='SCRIPT')window.pageNotice?.('图表组件加载失败。已有文字数据仍可查看，请联网后刷新。')},true);
 window.syncPressed=()=>document.querySelectorAll('button[data-p],button[data-w],button[data-m],button.gchip').forEach(x=>x.setAttribute('aria-pressed',String(x.classList.contains('on'))));
@@ -206,8 +206,8 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
 .ui-page[data-ui-view="funds"] #g>.c:not(.sum)>.t .es{margin-top:0;flex-wrap:wrap;gap:0 5px}
 .ui-page[data-ui-view="funds"] #g .etf-amount,.ui-page[data-ui-view="funds"] #g .etf-share{white-space:nowrap}
 .funds-loading .loading-bar{display:inline-block;vertical-align:middle;border-radius:4px;background:#edf0f4;color:transparent!important;min-width:64px;height:14px}
-.funds-loading .kpi .vl{position:relative;color:transparent}
-.funds-loading .kpi .vl:after{content:"";display:block;position:absolute;left:0;top:6px;width:96px;height:22px;border-radius:5px;background:#edf0f4}
+.funds-loading #nationalOverviewTitle + .kpis .kpi .vl{position:relative;color:transparent}
+.funds-loading #nationalOverviewTitle + .kpis .kpi .vl:after{content:"";display:block;position:absolute;left:0;top:6px;width:96px;height:22px;border-radius:5px;background:#edf0f4}
 .funds-loading .ch:after{content:"";position:absolute;inset:10px 12px 22px;border-radius:6px;background:linear-gradient(to bottom,#f6f7f9 0 51%,transparent 51% 57%,#f6f7f9 57% 74%,transparent 74% 80%,#f6f7f9 80% 100%)}
 .funds-loading .ch{position:relative}
 /* Compact tooltip rows; appended to body, not clipped by chart/card overflow. */
@@ -646,8 +646,25 @@ async function loadHist(){
 let MARKET=null,DIRECTION=null,DIRECTION_HISTORY=null,marketLoadFailed=false,directionLoadFailed=false,marketRenderKey=null;
 const marketCharts=[window.echarts?echarts.init(document.getElementById('marketIntradayChart')):null,window.echarts?echarts.init(document.getElementById('marketDailyChart')):null];
 addEventListener('resize',()=>marketCharts.forEach(c=>c&&c.resize()));
-async function loadMarket(){try{const d=await j('./data/market_turnover.json?t='+Date.now());if(d.schema!=='ths-all-a-turnover-1'||d.code!=='883957')throw Error('market universe mismatch');MARKET=d;marketLoadFailed=false}catch(e){marketLoadFailed=true}}
-async function loadDirection(){await Promise.all([j('./data/market_direction.json?t='+Date.now()).then(d=>{if(d.schema!=='all-a-direction-estimate-1')throw Error('direction version mismatch');DIRECTION=d;directionLoadFailed=false}).catch(()=>{directionLoadFailed=true}),DIRECTION_HISTORY?Promise.resolve():j('./data/market_direction_history.json').then(d=>{if(d.schema!=='all-a-direction-history-1')throw Error('historical direction version mismatch');DIRECTION_HISTORY=d}).catch(()=>{})])}
+let marketPending=null;
+function loadMarket(){
+ if(!marketPending)marketPending=j('./data/market_turnover.json?t='+Date.now())
+  .then(d=>{if(d.schema!=='ths-all-a-turnover-1'||d.code!=='883957')throw Error('market universe mismatch');MARKET=d;marketLoadFailed=false})
+  .catch(()=>{marketLoadFailed=true}).finally(()=>{marketPending=null});
+ return marketPending;
+}
+let directionPending=null, directionHistoryPending=null;
+async function loadDirection(selectedView){
+ if(!directionPending)directionPending=j('./data/market_direction_summary.json?t='+Date.now())
+  .then(d=>{if(d.schema!=='all-a-direction-summary-1'||!d.days||typeof d.days!=='object'||(d.latest&&!d.days[d.latest]))throw Error('direction version mismatch');DIRECTION=d;directionLoadFailed=false})
+  .catch(()=>{directionLoadFailed=true}).finally(()=>{directionPending=null});
+ await directionPending;
+ if(selectedView==='live'||DIRECTION?.days?.[selectedView]||DIRECTION_HISTORY)return;
+ if(!directionHistoryPending)directionHistoryPending=j('./data/market_direction_history.json')
+  .then(d=>{if(d.schema!=='all-a-direction-history-1')throw Error('historical direction version mismatch');DIRECTION_HISTORY=d})
+  .catch(()=>{}).finally(()=>{directionHistoryPending=null});
+ await directionHistoryPending;
+}
 function drawDirection(date){
  const day=view==='live'?DIRECTION?.latest:date,current=DIRECTION?.days?.[day],historic=!current&&view!=='live'?DIRECTION_HISTORY?.days?.[day]:null,r=current||historic,net=uiNumber(r?.estimated_net_yi),el=document.getElementById('marketNet'),info=document.getElementById('marketNetInfo');
  el.innerHTML=net==null?'暂无数据':(net>=0?'+':'')+net.toLocaleString('en-US',{maximumFractionDigits:1,minimumFractionDigits:1})+'<small>亿</small>';
@@ -785,7 +802,7 @@ function drawMarket(date,today=new Date(Date.now()+8*3600e3).toISOString().slice
   marketCharts[1].setOption({animation:false,tooltip:compactHover(marketCharts[1],dates,[{name:'全A成交额',data:amounts,format:formatDailyAmount}]),grid:{left:64,right:20,top:42,bottom:32},xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true,formatter:v=>v.slice(5)},axisTick:{show:false}},yAxis:{type:'value',min:0,axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:V.grid}}},series:[{name:'全A成交额',type:'bar',data:amounts,barMaxWidth:18,itemStyle:{color:'#446b99'},markLine}]},true)
  }
 }
-let refreshQueued=false;
+let refreshQueued=false, refreshEpoch=0;
 // Compare only the live chart inputs; status and overview still refresh every time.
 let liveEtfRenderKey=null;
 function liveEtfKey(date,series,summary,indices){
@@ -796,7 +813,15 @@ function liveEtfKey(date,series,summary,indices){
 }
 async function refresh(){
  if(busy){refreshQueued=true;return}
- busy=true;const marketRead=loadMarket(),directionRead=loadDirection(),requestView=view,rb=document.getElementById('rb'),st=document.getElementById('st'),bn=document.getElementById('banner');rb.disabled=true;rb.textContent='刷新中…';document.getElementById('dashboard').setAttribute('aria-busy','true');
+ busy=true;
+ const epoch=++refreshEpoch,requestView=view,rb=document.getElementById('rb'),st=document.getElementById('st'),bn=document.getElementById('banner'),main=document.getElementById('dashboard');
+ const current=()=>epoch===refreshEpoch&&requestView===view;
+ const day=()=>requestView==='live'?TODAY:requestView;
+ // These two feeds are independent of each other and of ETF charts.
+ const renderMarket=()=>{if(current())drawMarket(day())};
+ const renderDirection=()=>{if(current())drawDirection(day())};
+ loadMarket().then(renderMarket);loadDirection(requestView).then(renderDirection);
+ rb.disabled=true;rb.textContent='刷新中…';main.setAttribute('aria-busy','true');
  try{
   if(requestView==='live'){
    await Promise.all([loadHist(),loadBaseline(),loadLive()]);let rows=[];try{rows=await sseRows()}catch(e){rows=Object.keys(H).sort().map(d=>[d,0,H[d]['上证收盘']])}
@@ -832,14 +857,18 @@ async function refresh(){
    bn.style.display=!m?'block':'none';bn.textContent=d+'：分时未存档';
    drawSum();table(d);chartStatusSnapshot={view:d};renderMarketStatus();
   }
- }catch(e){if(chartStatusSnapshot){chartStatusSnapshot.failed=true;renderMarketStatus()}else st.textContent=marketState()+' · 图表加载失败';pageNotice('本次读取失败。日期选择将回到上次已显示日期，点击刷新重试。');sel.value=displayedView||'live';view=sel.value}
- finally{await Promise.all([marketRead,directionRead]);if(requestView===view){drawMarket(view==='live'?TODAY:view);drawDirection(view==='live'?TODAY:view);}document.getElementById('dashboard').classList.remove('funds-loading');if(requestView===view)displayedView=view;busy=false;rb.disabled=false;rb.textContent='刷新';document.getElementById('dashboard').setAttribute('aria-busy','false');if(refreshQueued){refreshQueued=false;refresh()}}
+ }catch(e){if(!current())return;if(chartStatusSnapshot){chartStatusSnapshot.failed=true;renderMarketStatus()}else st.textContent=marketState()+' · 图表加载失败';pageNotice('本次读取失败。日期选择将回到上次已显示日期，点击刷新重试。');sel.value=displayedView||'live';view=sel.value}
+ finally{
+  main.classList.remove('funds-loading');if(current())displayedView=view;
+  busy=false;rb.disabled=false;rb.textContent='刷新';main.setAttribute('aria-busy','false');
+  if(refreshQueued){refreshQueued=false;refresh()}
+ }
 }
 let displayedView='live';
 function onSel(){view=sel.value;const u=new URL(location.href);u.searchParams.set('date',view);history.replaceState(null,'',u);refresh()}
 sel.onchange=onSel;
 const initialDate=new URLSearchParams(location.search).get('date');if(initialDate&&/^\d{4}-\d{2}-\d{2}$/.test(initialDate))view=initialDate;
-(async()=>{await refresh();setInterval(()=>{if(document.hidden||window.dashboardVisible===false||busy)return;if(view==='live')refresh();else loadMarket().then(()=>drawMarket(view))},60000)})();
+(async()=>{await refresh();setInterval(()=>{if(document.hidden||window.dashboardVisible===false||busy)return;if(view==='live')refresh();else{const day=view,epoch=refreshEpoch;loadMarket().then(()=>{if(view===day&&epoch===refreshEpoch)drawMarket(day)})}},60000)})();
 // State can change at lunch/close without a new market snapshot.
 setInterval(()=>{if(!document.hidden&&window.dashboardVisible!==false)renderMarketStatus()},15000);
 addEventListener('pageshow',()=>renderMarketStatus());document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderMarketStatus()});

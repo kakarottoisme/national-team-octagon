@@ -10,6 +10,9 @@ from backend_io import write_json_atomic
 
 ROOT=Path(__file__).resolve().parent
 SCHEMA='all-a-direction-estimate-1'
+SUMMARY_SCHEMA='all-a-direction-summary-1'
+SUMMARY_PATH='data/market_direction_summary.json'
+DISPLAY_FIELDS=('date','reference_time','phase','estimated_net_yi','covered','expected','complete')
 COUNT_URL='https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeStockCount?node=hs_a'
 LIST_URL='https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?node=hs_a&num=100&sort=symbol&asc=1&symbol=&_s_r_a=page&page='
 QUOTE_URL='https://qt.gtimg.cn/q='
@@ -136,6 +139,14 @@ def validate(doc):
     return doc
 
 
+def display_summary(doc):
+    # Project validated data verbatim; never recalculate or round the estimate here.
+    return {'schema': SUMMARY_SCHEMA, 'latest': doc['latest'], 'days': {
+        day: {key: row[key] for key in DISPLAY_FIELDS}
+        for day, row in sorted(doc['days'].items())
+    }}
+
+
 def candidate(root=ROOT,now=None):
     p=root/'data/market_direction.json';old=json.loads(p.read_text()) if p.exists() else None
     refdoc=json.loads((root/'data/market_turnover.json').read_text());today=(now or dt.datetime.now(TZ)).date().isoformat()
@@ -149,6 +160,9 @@ def main():
     doc=candidate();path=ROOT/'data/market_direction.json'
     old=json.loads(path.read_text()) if path.exists() else None
     if doc!=old:write_json_atomic(path,doc,ensure_ascii=False,separators=(',',':'))
+    summary=display_summary(validate(doc));target=ROOT/SUMMARY_PATH
+    if not target.exists() or json.loads(target.read_text())!=summary:
+        write_json_atomic(target,summary,ensure_ascii=False,separators=(',',':'))
     r=doc['days'].get(doc['latest'],{})
     print(json.dumps({k:r.get(k) for k in ['date','estimated_net_yi','covered','expected','complete','covered_amount_yi','amount_difference_pct','timing']},ensure_ascii=False))
 
