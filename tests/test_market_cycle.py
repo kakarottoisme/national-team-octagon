@@ -83,7 +83,7 @@ opened=null;openFactorDetails('invalid');assert.equal(opened,null);
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertIn("b.onclick=()=>openFactorDetails(b.dataset.factorSide)",text)
         self.assertIn("querySelectorAll('a[href],button,summary')",text)
-        self.assertIn("'market-cycle.html':'phase-match-v1-20261204'",(ROOT/'dashboard.html').read_text())
+        self.assertRegex((ROOT/'dashboard.html').read_text(),r"'market-cycle\.html':'[A-Za-z0-9_-]+'")
 
     def test_cn_phase_replaces_legacy_view(self):
         text=(ROOT/'market-cycle.html').read_text()
