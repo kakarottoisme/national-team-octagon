@@ -61,8 +61,9 @@ class PostCloseTests(unittest.TestCase):
 
     def test_refresh_and_state_are_isolated(self):
         m=(ROOT/'margin.html').read_text()
-        self.assertIn('Promise.all([refreshMargin(),window.etfFlows.refresh(),window.memberHoldings.refresh()])',m)
-        self.assertIn('setInterval(refreshCombinedIfVisible,5*60*1000)',m)
+        self.assertIn('Promise.all([refreshMargin(),window.etfFlows.refresh()])',m)
+        self.assertIn('new IntersectionObserver',m)
+        self.assertIn('setInterval(refreshCombinedIfVisible,refreshInterval)',m)
         self.assertIn('if(pending)return pending',m)
         self.assertIn('member_product:selProduct,member_window:selWindow,member_metric:selMetric,member_date:selDate',m)
         self.assertIn('memberHoldings.setDate(this.value)',m)

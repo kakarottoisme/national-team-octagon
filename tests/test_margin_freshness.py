@@ -36,6 +36,6 @@ function pack(days){marginData={margin:Object.fromEntries(days.map((d,i)=>[d,100
   self.assertIn('id="marginDate" onchange="selectMarginDay()"',SOURCE)
   self.assertIn('ds.value=marginDates[e.dataIndex];selectMarginDay()',SOURCE)
  def test_visibility_refresh_and_failure_retention_remain(self):
-  for value in ['setInterval(refreshCombinedIfVisible,5*60*1000)',"document.addEventListener('visibilitychange',refreshCombinedIfVisible)","addEventListener('pageshow',refreshCombinedIfVisible)",'if(marginBusy)return','保留上次可用数据']:
+  for value in ['setInterval(refreshCombinedIfVisible,refreshInterval)',"document.addEventListener('visibilitychange',refreshCombinedIfVisible)","addEventListener('pageshow',refreshCombinedIfVisible)",'if(marginBusy)return','保留上次可用数据']:
    self.assertIn(value,SOURCE)
 if __name__=='__main__':unittest.main()

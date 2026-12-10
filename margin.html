@@ -1,10 +1,10 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="dashboard-tabs.js?v=post-close-20261203"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 盘后速览</title>
+<script src="dashboard-tabs.js?v=load-path-20261210"></script><link rel="apple-touch-icon" href="apple-touch-icon.png?v=lk-1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=lk-1"><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=lk-1"><title>捞金自由看板 · 盘后速览</title>
 <script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js'"></script>
 <script>/* Shared safe primitives: no data assumptions or account mutations. */
 window.uiEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.uiNumber=v=>v==null||v===''||!Number.isFinite(+v)?null:+v;
-window.readJSON=async(url)=>{if(window.dashboardReadJSON)return window.dashboardReadJSON(url);const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);try{const r=await fetch(url,{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}};
+window.readJSON||=async(url)=>{const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);try{const r=await fetch(url,{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}};
 window.pageNotice=text=>{let el=document.getElementById('pageNotice');if(!el){el=document.createElement('div');el.id='pageNotice';el.className='data-notice';el.setAttribute('role','status');document.querySelector('main')?.prepend(el)}el.textContent=text;el.hidden=!text};
 window.addEventListener('error',event=>{if(event.target?.tagName==='SCRIPT')window.pageNotice?.('图表组件加载失败。已有文字数据仍可查看，请联网后刷新。')},true);
 window.syncPressed=()=>document.querySelectorAll('button[data-p],button[data-w],button[data-m],button.gchip').forEach(x=>x.setAttribute('aria-pressed',String(x.classList.contains('on'))));
@@ -75,7 +75,7 @@ body{font-variant-numeric:tabular-nums}
 </style>
 </head><body data-ui-version="3" class="ui-page" data-ui-view="margin">
 <header class="top"><div class="wrap shell-head"><div class="brand"><span class="mark" aria-hidden="true"><img src="logo-mark.png?v=lk-1" width="38" height="38" alt="捞金自由看板"></span><div class="brand-copy"><h1>盘后速览</h1><div class="crumb" title="ETF 申赎 · 两融余额 · 期指上榜持仓">ETF 申赎 · 两融余额 · 期指上榜持仓</div></div></div><div class="ctl"><button type="button" onclick="openCombinedGuide()">口径说明</button>
-  <button type="button" id="rb" onclick="refreshCombined()">刷新</button>
+  <button type="button" id="rb" onclick="refreshCombined(true)">刷新</button>
  </div></div><div class="wrap nav-row"><nav class="view-tabs" aria-label="数据视图导航"><a class="view-tab" href="index.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 14V9m5 5V5m5 9V8m4 6V3"/></svg><span>盘面观察</span></a><a class="view-tab" href="margin.html" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h10M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg><span>盘后速览</span></a><a class="view-tab" href="futures-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3h7l4 4v10H6z"/><path d="M13 3v4h4M9 11h5M9 14.5h5"/></svg><span>期指持仓</span></a><a class="view-tab" href="risk-preview.html"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c-2.8 2.8-2.8 10.2 0 13 2.8-2.8 2.8-10.2 0-13Z"/></svg><span>全球风险</span></a></nav></div></header>
 <main class="wrap post-close" id="dashboard">
 <nav class="post-close-jump" aria-label="盘后速览模块">
@@ -356,7 +356,9 @@ addEventListener('resize',()=>{aggChart?.resize();oneChart?.resize()});
 const host=document.getElementById('memberHoldings'),$=id=>document.getElementById(id);
 const PRODUCTS=['IH','IF','IC','IM'];
 const PRODUCT_NAME={IH:'上证50',IF:'沪深300',IC:'中证500',IM:'中证1000'};
-let HIST={}; // {IH: {dates:[...], records:{date:{...}}, latest_date}}
+let HIST={}; // Raw records remain unchanged; date lists are indexed on load.
+const publishedDates=new Map();
+let dropdownDates=null, dailyRender=null;
 
 const initialUI=new URLSearchParams(location.search);let selProduct=['IH','IF','IC','IM'].includes(initialUI.get('member_product'))?initialUI.get('member_product'):'ALL',selWindow=['30','90'].includes(initialUI.get('member_window'))?+initialUI.get('member_window'):(initialUI.get('member_window')==='ALL'?'ALL':90),selMetric=['net','obsl','obss'].includes(initialUI.get('member_metric'))?initialUI.get('member_metric'):'net',selDate=/^\d{4}-\d{2}-\d{2}$/.test(initialUI.get('member_date')||'')?initialUI.get('member_date'):null;
 let chartLine=null;
@@ -370,7 +372,9 @@ async function loadOne(p){
   const j=await readJSON('preview-data/official/futures/'+p+'.json?t='+Date.now());
   if(j.schema_version!=='futures-history-2.0'||!j.records)return null;
   const dates=Object.keys(j.records).sort();
-  HIST[p]={dates,records:j.records,latest:dates[dates.length-1]||null};
+  const previous=HIST[p]?.published;
+  const published=dates.filter(d=>j.records[d]?.source_status==='published');
+  HIST[p]={dates,records:j.records,published:previous&&previous.length===published.length&&published.every((d,i)=>d===previous[i])?previous:published};
   return j;
  }catch(e){return null}
 }
@@ -381,10 +385,10 @@ function nextObservationDate(current, previousLatest, dates){
  return current; // Explicit historical observations remain selected.
 }
 async function refreshHistory(){
- const previousDates=[...new Set(Object.values(HIST).flatMap(h=>h.dates))].sort();
- const previousLatest=previousDates[previousDates.length-1]||null;
+ const previousLatest=Object.values(HIST).map(h=>h.dates.at(-1)).filter(Boolean).sort().at(-1)||null;
   const results=await Promise.all(PRODUCTS.map(loadOne));
   const loaded=PRODUCTS.filter((p,i)=>results[i]!=null);
+  if(loaded.length)dailyRender=null;
   const failed=PRODUCTS.filter(p=>!loaded.includes(p));
   const warning=failed.length?' · 本次未更新 '+failed.join('、'):'';
 
@@ -419,13 +423,11 @@ function getProducts(){
  return Object.keys(HIST).filter(p=>PRODUCTS.includes(p)).sort((a,b)=>PRODUCTS.indexOf(a)-PRODUCTS.indexOf(b));
 }
 function getDates(){
- // Date selector is scoped to the selected product; retain incomplete published observations.
- const set=new Set();
- (selProduct==='ALL'?getProducts():[selProduct].filter(p=>HIST[p])).forEach(p=>HIST[p].dates.forEach(d=>{
-  const rec=HIST[p].records[d];
-  if(rec&&rec.source_status==='published') set.add(d);
- }));
- return [...set].sort();
+ // Keep dates whose observations were published, including partial observations.
+ if(selProduct!=='ALL')return HIST[selProduct]?.published||[];
+ const lists=getProducts().map(p=>HIST[p].published),cached=publishedDates.get('ALL');
+ if(cached?.lists.length===lists.length&&lists.every((list,i)=>list===cached.lists[i]))return cached.dates;
+ const dates=[...new Set(lists.flat())].sort();publishedDates.set('ALL',{lists,dates});return dates;
 }
 function applyWindow(dates){
  if(selWindow==='ALL')return dates;
@@ -451,16 +453,17 @@ function render(){
  // keep selDate even if outside window; if not set, default latest
  if(!selDate||!allDates.includes(selDate)) selDate=allDates[allDates.length-1];
  const selInWindow=dates.includes(selDate);
- if(!allDates.length){$('memberKpis').innerHTML='<div class="kpi">所选品种暂无已发布数据</div>';if(chartLine)chartLine.clear();if(chartBar)chartBar.clear();$('memberTable').innerHTML='<tr><td colspan="8">暂无数据</td></tr>';return}
+ if(!allDates.length){dailyRender=null;$('memberDate').innerHTML='';dropdownDates=null;$('memberKpis').innerHTML='<div class="kpi">所选品种暂无已发布数据</div>';if(chartLine)chartLine.clear();if(chartBar)chartBar.clear();$('memberTable').innerHTML='<tr><td colspan="8">暂无数据</td></tr>';return}
  const sel=$('memberDate');
- sel.innerHTML=allDates.slice().reverse().map(d=>'<option value="'+d+'"'+(d===selDate?' selected':'')+'>'+d+'</option>').join('');
+ if(dropdownDates!==allDates){sel.innerHTML=allDates.slice().reverse().map(d=>'<option value="'+d+'">'+d+'</option>').join('');dropdownDates=allDates}
  sel.value=selDate;
  $('memberAsOf').textContent=selDate;
  $('memberStatus').textContent=$('memberStatus').textContent.replace(/ · 选中 \d{4}-\d{2}-\d{2}$/, ' · 选中 '+selDate);
  renderKpis(products);
  renderLine(products,dates,selInWindow);
- renderBar(products);
- renderTable(products);host.querySelectorAll('.chip[data-p]').forEach(x=>x.classList.toggle('on',x.dataset.p===selProduct));host.querySelectorAll('.chip[data-w]').forEach(x=>x.classList.toggle('on',String(x.dataset.w)===String(selWindow)));host.querySelectorAll('.chip[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m===selMetric));syncPressed();const url=new URL(location.href);Object.entries({member_product:selProduct,member_window:selWindow,member_metric:selMetric,member_date:selDate}).forEach(([k,v])=>url.searchParams.set(k,v));history.replaceState(null,'',url);
+ const dailyKey=selProduct+'|'+selDate;
+ if(dailyRender!==dailyKey){renderBar(products);renderTable(products);dailyRender=dailyKey}
+ host.querySelectorAll('.chip[data-p]').forEach(x=>x.classList.toggle('on',x.dataset.p===selProduct));host.querySelectorAll('.chip[data-w]').forEach(x=>x.classList.toggle('on',String(x.dataset.w)===String(selWindow)));host.querySelectorAll('.chip[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m===selMetric));syncPressed();const url=new URL(location.href);Object.entries({member_product:selProduct,member_window:selWindow,member_metric:selMetric,member_date:selDate}).forEach(([k,v])=>url.searchParams.set(k,v));history.replaceState(null,'',url);
  $('memberStatus').textContent='最新披露 '+allDates.at(-1);
  $('memberLineSide').textContent=({net:'可观测净空（空 − 多）',obsl:'可观察多头',obss:'可观察空头'})[selMetric]+' · '+dates[0]+' 至 '+dates[dates.length-1];
 }
@@ -550,19 +553,33 @@ let pending=null;
 window.memberHoldings={setProduct,setWindow,setMetric,setDate,refresh(){if(pending)return pending;pending=refreshHistory().finally(()=>{pending=null});return pending}};
 })();
 </script><script>
-let combinedPending=null;
-function refreshCombined(){
+let combinedPending=null, combinedVisible=parent===window, memberNear=false, memberRequested=false, memberCheckedAt=-Infinity;
+const refreshInterval=5*60*1000;
+function refreshMember(force=false){
+ if(!force&&(!combinedVisible||document.hidden||!memberNear||Date.now()-memberCheckedAt<refreshInterval))return;
+ memberRequested=true;memberCheckedAt=Date.now();return window.memberHoldings.refresh();
+}
+function refreshCombined(manual=false){
+ if(manual&&memberRequested)refreshMember(true);
  if(combinedPending)return combinedPending;
  const rb=document.getElementById('rb'),main=document.getElementById('dashboard');rb.disabled=true;rb.textContent='刷新中…';main.setAttribute('aria-busy','true');
- combinedPending=Promise.all([refreshMargin(),window.etfFlows.refresh(),window.memberHoldings.refresh()]).finally(()=>{combinedPending=null;rb.disabled=false;rb.textContent='刷新';main.setAttribute('aria-busy','false')});
+ combinedPending=Promise.all([refreshMargin(),window.etfFlows.refresh()]).finally(()=>{combinedPending=null;rb.disabled=false;rb.textContent='刷新';main.setAttribute('aria-busy','false')});
  return combinedPending;
 }
-let combinedVisible=parent===window;
-function refreshCombinedIfVisible(){if(combinedVisible&&!document.hidden)refreshCombined()}
-setInterval(refreshCombinedIfVisible,5*60*1000);
+function refreshCombinedIfVisible(){if(combinedVisible&&!document.hidden){refreshCombined();refreshMember()}}
+setInterval(refreshCombinedIfVisible,refreshInterval);
 addEventListener('message',event=>{if(event.source!==parent||event.origin!==location.origin||event.data?.kind!=='view-visibility'||event.data.page!=='margin.html')return;combinedVisible=!!event.data.visible;if(combinedVisible)refreshCombinedIfVisible()});
 document.addEventListener('visibilitychange',refreshCombinedIfVisible);
 addEventListener('pageshow',refreshCombinedIfVisible);
+const memberSection=document.getElementById('memberHoldings');
+const routeQuery=new URLSearchParams(location.search),memberAnchor=routeQuery.get('section');
+const wantsMember=memberAnchor==='memberHoldings'||location.hash==='#memberHoldings'||(!memberAnchor&&['member_product','member_window','member_metric','member_date'].some(key=>routeQuery.has(key)));
+if('IntersectionObserver' in window){
+ new IntersectionObserver(([entry])=>{memberNear=entry.isIntersecting;if(memberNear)refreshMember()},{rootMargin:'240px 0px'}).observe(memberSection);
+}else refreshMember(true);
+const memberLink=document.querySelector('a[href="#memberHoldings"]');
+memberLink?.addEventListener('click',()=>{if(!memberRequested)refreshMember(true)});
+if(wantsMember)refreshMember(true);
 function openCombinedGuide(){const body=document.querySelector('#combinedGuide .ui-modal-body');let detail=document.getElementById('flowCoverageDetail');if(!detail){detail=document.createElement('p');detail.id='flowCoverageDetail';body.appendChild(detail)}detail.textContent=window.etfFlows.coverageNote?.()||'';uiPanel.open('combinedGuide')}
 refreshCombined();
 </script></body></html>
