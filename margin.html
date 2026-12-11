@@ -107,6 +107,11 @@ body{font-variant-numeric:tabular-nums}
   </div>
   <div class="post-meta margin-readout" id="marginReadout"><span id="marginDayValues" role="status"></span></div>
   <div id="ch" class="ch post-chart"></div>
+  <section class="post-card-head" aria-labelledby="collateralTitle">
+   <div><h3 id="collateralTitle">两融平均维持担保比例</h3><p class="post-meta" id="collateralLatest" role="status">加载中…</p></div>
+   <span class="post-meta">观察区间 240%–260%</span>
+  </section>
+  <div id="collateralChart" class="ch post-chart post-etf-chart" aria-label="两融平均维持担保比例走势"></div>
  </section>
 </section>
 <section id="memberHoldings" class="post-module" aria-labelledby="memberTitle">
@@ -147,7 +152,7 @@ body{font-variant-numeric:tabular-nums}
 <dt>成交均价</dt><dd>当日成交额除以成交量。成交量为 0 或缺失时，不拿收盘价代替。</dd>
 <dt>估算净流入</dt><dd>（当日份额 − 前一官方交易日份额）× 当日成交均价。缺数据不补零，份额拆分或合并不计入申赎。历史合计只加当日可计算的标的，覆盖数随日期变化。</dd>
 <dt>深市</dt><dd>主源为深交所 fund_jjgm 逐基金历史规模接口，每行自带官方 size_date（万份），与沪市同一交易日对齐后才参与计算。接口失败时降级保留基金列表「当前规模」无日期快照，只留痕，不写成交易日，不参与合计。</dd>
-</dl><h4>两融余额与指数</h4><p>日频收盘数据（非分钟级）。两融余额 = 沪市 + 深市融资融券余额（亿元，上图），交易所次日披露，通常滞后 1 个交易日。指数为收盘点位（下图，线性刻度）；通过指数选择器切换。科创板用科创50（000688）。数据：akshare（交易所/新浪）。</p><h4>中信期货代客 · 上榜持仓</h4><div class="foot" id="memberLineFoot">净空折线：仅可观测日连线，未上榜/单边数据为 null 不补 0 不连线。</div><div class="foot">选中某一交易日，看 IH/IF/IC/IM 前20会员上榜汇总的多头、空头和净空，再用折线看 30/90 日趋势。可观测净空 = 空 − 多（仅上榜可观测，未上榜合约不补 0）。</div><div class="foot">仅统计选中日上榜前20合约；中信期货在某合约跌出前20时该合约被剔除，未上榜不代表为 0。</div><dl>
+</dl><h4>两融余额与指数</h4><p>日频收盘数据（非分钟级）。两融余额 = 沪市 + 深市融资融券余额（亿元，上图），交易所次日披露，通常滞后 1 个交易日。指数为收盘点位（下图，线性刻度）；通过指数选择器切换。科创板用科创50（000688）。数据：akshare（交易所/新浪）。</p><p>平均维持担保比例直接取<a href="https://www.csdata.cn/cmsmc/cgfb/rzrqsj/rzrqscmrsjtj/index.html" target="_blank" rel="noopener">中证数据融资融券日报</a>发布的同名字段，是全市场指标，不用两融余额反推。240%–260% 是文章给出的观察区间，不是账户预警线或交易信号。未披露日期不补值。</p><h4>中信期货代客 · 上榜持仓</h4><div class="foot" id="memberLineFoot">净空折线：仅可观测日连线，未上榜/单边数据为 null 不补 0 不连线。</div><div class="foot">选中某一交易日，看 IH/IF/IC/IM 前20会员上榜汇总的多头、空头和净空，再用折线看 30/90 日趋势。可观测净空 = 空 − 多（仅上榜可观测，未上榜合约不补 0）。</div><div class="foot">仅统计选中日上榜前20合约；中信期货在某合约跌出前20时该合约被剔除，未上榜不代表为 0。</div><dl>
   <dt>数据来源</dt><dd>CFFEX 每日约16:30公布分品种分合约前20会员多空持仓（GBK CSV）。</dd>
   <dt>主体</dt><dd id="memberName">—</dd>
   <dt>选中日</dt><dd id="memberAsOf">—</dd>
@@ -184,10 +189,11 @@ function selectMarginDay(){
 function marginDay(){
  const date=document.getElementById('marginDate').value,key=document.getElementById('marginIndex').value;
  const v=uiNumber(marginData?.margin?.[date]),ix=uiNumber(marginData?.index?.[key]?.[date]);
- document.getElementById('marginDayValues').textContent=date+' · 两融余额 '+(v==null?'该日未披露':v.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元')+' · '+key+' '+(ix==null?'该日缺失':ix.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 点');
+ const collateral=typeof marginCollateralDay==='function'?marginCollateralDay(date):'';
+ document.getElementById('marginDayValues').textContent=date+' · 两融余额 '+(v==null?'该日未披露':v.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元')+' · '+key+' '+(ix==null?'该日缺失':ix.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 点')+collateral;
  if(marginChart)marginChart.dispatchAction({type:'showTip',seriesIndex:0,dataIndex:marginDates.indexOf(date)});
 }
-function setMarginRange(n){marginRange=n;document.querySelectorAll('[data-range]').forEach(b=>{const on=String(n)===b.dataset.range;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});drawMargin()}
+function setMarginRange(n){marginRange=n;document.querySelectorAll('[data-range]').forEach(b=>{const on=String(n)===b.dataset.range;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});drawMargin();drawCollateral()}
 function drawMargin(){
  if(!marginData)return;
  const d=marginData,key=document.getElementById('marginIndex').value;
@@ -221,7 +227,41 @@ async function refreshMargin(){
  }catch(e){document.getElementById('st').textContent=marginData?'本次未更新 · 保留上次可用数据':'两融数据暂不可用';if(!marginData)document.getElementById('ch').textContent='暂未加载到数据，点击刷新重试';pageNotice('本次数据未更新成功，缺失不表示余额为零。')}
  finally{marginBusy=false}
 }
-addEventListener('resize',()=>marginChart&&marginChart.resize());
+// The new metric has its own disclosure date and never blocks balances or ETF data.
+let collateralData=null,collateralChart=null,collateralKey=null,collateralFailed=false;
+function marginCollateralDay(day){
+ const value=collateralData?.days[day]?.pct;
+ return day?' · 平均维持担保比例 '+(value==null?'—':value.toFixed(2)+'%'):'';
+}
+function drawCollateral(){
+ if(!collateralData)return;
+ const days=Object.keys(collateralData.days).sort(),latest=days.at(-1),previous=days.at(-2),value=collateralData.days[latest].pct;
+ const change=previous?value-collateralData.days[previous].pct:null;
+ const label=document.getElementById('collateralLatest');
+ label.textContent=value.toFixed(2)+'% · '+latest+(change==null?'':' · 较上一披露日 '+(change>0?'+':'')+change.toFixed(2)+' 个百分点')+(collateralFailed?' · 暂未更新':'');
+ const el=document.getElementById('collateralChart');if(!window.echarts)return;
+ const first=days[0],calendar=Object.keys(marginData?.margin||{}).filter(day=>day>=first&&day<=latest);
+ const dates=observationWindow([...new Set([...days,...calendar])].sort(),marginRange,latest).dates;
+ const values=dates.map(day=>collateralData.days[day]?.pct??null);
+ if(!collateralChart)collateralChart=echarts.init(el,null,{renderer:'svg'});
+ collateralKey=renderIfChanged(collateralKey,[dates,values],()=>collateralChart.setOption({animation:false,
+  grid:{left:52,right:20,top:18,bottom:32},
+  tooltip:{trigger:'axis',confine:true,valueFormatter:v=>v==null?'—':Number(v).toFixed(2)+'%'},
+  xAxis:{type:'category',data:dates,axisLabel:{hideOverlap:true,showMinLabel:true,showMaxLabel:true,formatter:d=>dates.length>120?d:d.slice(5)},axisTick:{show:false}},
+  yAxis:{type:'value',scale:true,min:e=>Math.floor(Math.min(240,e.min)/10)*10,max:e=>Math.ceil(Math.max(260,e.max)/10)*10,axisLabel:{formatter:'{value}%'},splitLine:{lineStyle:{color:'#eef1f4'}}},
+  series:[{name:'平均维持担保比例',type:'line',data:values,connectNulls:false,showSymbol:values.filter(v=>v!=null).length===1,lineStyle:{color:'#3f6baf',width:2},itemStyle:{color:'#3f6baf'},
+   markArea:{silent:true,itemStyle:{color:'rgba(68,107,153,.08)'},label:{show:false},data:[[{yAxis:240},{yAxis:260}]]}}]},true));
+}
+async function refreshCollateral(){
+ try{
+  const next=await readJSON('data/margin_collateral.json?t='+Date.now());
+  const entries=Object.entries(next?.days||{});
+  if(next?.schema!=='csdata-margin-collateral-1'||!entries.length||entries.some(([d,r])=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isFinite(r?.pct)||r.pct<=0||r.pct>=1000))throw Error('invalid collateral data');
+  collateralData=next;collateralFailed=false;
+ }catch(e){collateralFailed=true;document.getElementById('collateralLatest').textContent='担保比例暂不可用'}
+ drawCollateral();if(marginData)marginDay();
+}
+addEventListener('resize',()=>{marginChart?.resize();collateralChart?.resize()});
 </script><script>
 /* ===== Unified dashboard dialogs and route continuity ===== */
 window.uiPanel=(()=>{
@@ -580,7 +620,8 @@ function refreshCombined(manual=false){
  if(manual&&memberRequested)refreshMember(true);
  if(combinedPending)return combinedPending;
  const rb=document.getElementById('rb'),main=document.getElementById('dashboard');rb.disabled=true;rb.textContent='刷新中…';main.setAttribute('aria-busy','true');
- combinedPending=Promise.all([refreshMargin(),window.etfFlows.refresh()]).finally(()=>{combinedPending=null;rb.disabled=false;rb.textContent='刷新';main.setAttribute('aria-busy','false')});
+ const collateralRead=refreshCollateral();
+ combinedPending=Promise.all([refreshMargin(),window.etfFlows.refresh(),collateralRead]).finally(()=>{combinedPending=null;rb.disabled=false;rb.textContent='刷新';main.setAttribute('aria-busy','false')});
  return combinedPending;
 }
 function refreshCombinedIfVisible(){if(combinedVisible&&!document.hidden){refreshCombined();refreshMember()}}

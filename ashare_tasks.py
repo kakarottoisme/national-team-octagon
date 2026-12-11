@@ -460,29 +460,44 @@ def build_margin_update(old, now, expected):
     return out
 
 
+def collect_margin_collateral(expected):
+    # The established balance task also reads the separately disclosed ratio.
+    # Unavailable ratio reports must not suppress balance publication.
+    from margin_collateral import PATH, update
+    if not (ROOT/PATH).is_file():
+        return [], True
+    try:
+        changed, ready, _ = update(ROOT, expected)
+    except Exception:
+        return [], False
+    return ([PATH] if changed else []), ready
+
+
 def margin(now, state, final=False):
     expected = previous_trading_day(now.date()).isoformat()
-    path = ROOT/'data/margin_balance.json'
+    filename = 'data/margin_balance.json'
+    path = ROOT/filename
     old = json.loads(path.read_text())
-    if not margin_missing(old, expected):
-        verify_archive_pages(['data/margin_balance.json'])
-        state['margin_success_data_date'] = expected
-        state.pop('margin_success_day', None)
-        return {'notify':False, 'status':'success', 'data_date':expected, 'reason':'目标数据日已齐全'}
-    out = build_margin_update(old, now, expected)
-    if out is None:
-        missing = margin_missing(old, expected)
+    missing = margin_missing(old, expected)
+    out = build_margin_update(old, now, expected) if missing else None
+    changed, collateral_ready = collect_margin_collateral(expected)
+    if out is not None:
+        write_json_atomic(path, out, ensure_ascii=False, separators=(',',':'))
+        changed.insert(0, filename)
+    if changed:
+        commit_files(changed, f'margin {expected}')
+    if missing and out is None:
+        if changed: verify_archive_pages(changed)
         if final:
             raise ValueError(f'披露后补查结束仍缺两融数据：{", ".join(missing)}；最新入库{max(old.get("margin",{}),default="无")}')
-        return {'notify':False, 'status':'pending', 'data_date':expected,
-                'reason':'目标数据日尚未齐全，需继续补查'}
-    write_json_atomic(path, out, ensure_ascii=False, separators=(',',':'))
-    commit_files(['data/margin_balance.json'], f'margin {expected}')
-    verify_archive_pages(['data/margin_balance.json'])
-    # Both Git push and public Pages bytes are checked before success.
+        return {'notify':False, 'status':'pending', 'data_date':expected, 'reason':'目标数据日尚未齐全，需继续补查'}
+    verify_archive_pages([filename, *(p for p in changed if p != filename)])
     state['margin_success_data_date'] = expected
     state.pop('margin_success_day', None)
-    return {'notify':False, 'status':'success', 'data_date':expected, 'reason':'官方同日数据已入库'}
+    if not collateral_ready:
+        return {'notify':False, 'status':'partial' if final else 'pending', 'data_date':expected,
+                'reason':'两融余额已齐，担保比例尚未取得目标日官方数据'}
+    return {'notify':False, 'status':'success', 'data_date':expected, 'reason':'目标数据日已齐全'}
 
 
 def data_audit(now, state):

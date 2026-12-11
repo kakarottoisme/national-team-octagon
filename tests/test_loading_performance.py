@@ -96,7 +96,7 @@ const parent={},location={search:'',hash:'',origin:'https://test.example'},Date=
 const addEventListener=(key,fn)=>{listeners[key]=fn},setInterval=()=>{};
 const IntersectionObserver=class{constructor(fn){observer=fn}observe(){}};
 const window={IntersectionObserver,memberHoldings:{refresh(){historyReads++;return new Promise(()=>{})}},etfFlows:{refresh(){flowReads++;return Promise.resolve()}}};
-const refreshMargin=async()=>{marginReads++};
+const refreshMargin=async()=>{marginReads++},refreshCollateral=async()=>{};
 '''
   checks=r'''(async()=>{await refreshCombined();assert.equal(historyReads,0);assert.equal(marginReads,1);assert.equal(flowReads,1);
   const visible=(visible)=>listeners.message({source:parent,origin:location.origin,data:{kind:'view-visibility',page:'margin.html',visible}});
