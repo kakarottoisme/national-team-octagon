@@ -4,8 +4,8 @@
  "product": "IM",
  "source": "CFFEX",
  "range_start": "2022-07-22",
- "range_end": "2026-12-10",
- "collected_at": "2026-12-10T16:41:13+08:00",
+ "range_end": "2026-12-11",
+ "collected_at": "2026-12-11T16:11:13+08:00",
  "records": {
   "2022-07-22": {
    "trading_date": "2022-07-22",
@@ -67590,11 +67590,71 @@
    "observed_difference": 32080,
    "coverage_status": "complete_observed",
    "note": ""
+  },
+  "2026-12-11": {
+   "trading_date": "2026-12-11",
+   "source_url": "http://www.cffex.com.cn/sj/ccpm/202612/11/IM_1.csv",
+   "source_sha256": "121acce07225597f6206ea3f9ca3c9c4d2ba57f263eeac868cb4cc6de800992a",
+   "source_status": "published",
+   "source_date_evidence": "2026-12-11",
+   "contracts": [
+    {
+     "contract": "IM2612",
+     "long": 39936,
+     "short": 49156,
+     "long_change": -4850,
+     "short_change": -7438,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IM2701",
+     "long": 6621,
+     "short": 8923,
+     "long_change": 213,
+     "short_change": 164,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IM2703",
+     "long": 31528,
+     "short": 37452,
+     "long_change": -195,
+     "short_change": -1224,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IM2706",
+     "long": 9598,
+     "short": 20634,
+     "long_change": 56,
+     "short_change": 124,
+     "long_rank": 3,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    }
+   ],
+   "both_absent_contracts": [],
+   "long_observed": 87683,
+   "short_observed": 116165,
+   "net_short": 28482,
+   "observed_difference": 28482,
+   "coverage_status": "complete_observed",
+   "note": ""
   }
  },
  "coverage": {
-  "date_count": 1593,
-  "published": 1064,
+  "date_count": 1594,
+  "published": 1065,
   "missing": [
    "2022-07-23",
    "2022-07-24",
