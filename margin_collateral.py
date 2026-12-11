@@ -66,6 +66,7 @@ class Listing(HTMLParser):
 
 def parse_report(raw, day):
     from openpyxl import load_workbook
+    from openpyxl.utils.datetime import from_excel
     if len(raw) > 1_000_000:
         raise ValueError('oversize CSData workbook')
     # CSData's files omit the default style; the actual cell format is explicit.
@@ -80,7 +81,12 @@ def parse_report(raw, day):
             for i, cell in enumerate(row):
                 text = str(cell.value or '').strip()
                 if text == '统计指标':
-                    dates.extend(v.value.date().isoformat() if isinstance(v.value, datetime) else v.value.isoformat() for v in row[i+1:] if isinstance(v.value, date))
+                    for v in row[i+1:]:
+                        raw_date = v.value
+                        if type(raw_date) in (int, float) and 30_000 <= raw_date <= 70_000 and raw_date == int(raw_date):
+                            raw_date = from_excel(raw_date, workbook.epoch)
+                        if isinstance(raw_date, date):
+                            dates.append(raw_date.date().isoformat() if isinstance(raw_date, datetime) else raw_date.isoformat())
                 if text == '平均维持担保比例':
                     ratios.extend((v.value, v.number_format) for v in row[i+1:] if v.value is not None)
         if dates != [day] or len(ratios) != 1:

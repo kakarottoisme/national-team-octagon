@@ -34,6 +34,18 @@ class CollateralTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 source.parse_report(raw, DAY)
 
+    def test_excel_serial_date_must_match_the_report_day(self):
+        from openpyxl.utils.datetime import to_excel
+        raw = workbook()
+        from openpyxl import load_workbook
+        book = load_workbook(io.BytesIO(raw)); cell = book.active['C1']
+        cell.value = to_excel(dt.date.fromisoformat(DAY), book.epoch)
+        cell.number_format = 'General'
+        buf = io.BytesIO(); book.save(buf)
+        self.assertEqual(source.parse_report(buf.getvalue(), DAY), 255.1025)
+        with self.assertRaises(ValueError):
+            source.parse_report(buf.getvalue(), '2026-12-09')
+
     def test_listing_and_append_only(self):
         listing = f'<a href="{REPORT}">融资融券市场每日数据统计20261210</a><a href="https://other.example/report.xlsx">融资融券市场每日数据统计20261211</a>'
         with tempfile.TemporaryDirectory() as tmp:
