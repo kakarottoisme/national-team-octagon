@@ -660738,8 +660738,76 @@
     "source": "eastmoney_push2his",
     "volume_hand": "33780657"
    }
+  },
+  "2026-12-11": {
+   "159353": {
+    "amount_yuan": "149833541",
+    "close": "1.050",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159353",
+    "volume_hand": "1436492"
+   },
+   "159922": {
+    "amount_yuan": "338618332",
+    "close": "2.653",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159922",
+    "volume_hand": "1286402"
+   },
+   "159949": {
+    "amount_yuan": "1985712654",
+    "close": "1.026",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159949",
+    "volume_hand": "19653651"
+   },
+   "159952": {
+    "amount_yuan": "1109193265",
+    "close": "1.421",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159952",
+    "volume_hand": "7921291"
+   },
+   "510180": {
+    "amount_yuan": "99759949.000",
+    "close": "3.688",
+    "source": "eastmoney_push2his",
+    "volume_hand": "271587"
+   },
+   "510300": {
+    "amount_yuan": "4444856259.000",
+    "close": "4.067",
+    "source": "eastmoney_push2his",
+    "volume_hand": "10973909"
+   },
+   "510310": {
+    "amount_yuan": "909934569.000",
+    "close": "3.951",
+    "source": "eastmoney_push2his",
+    "volume_hand": "2311127"
+   },
+   "510330": {
+    "amount_yuan": "386998772.000",
+    "close": "4.242",
+    "source": "eastmoney_push2his",
+    "volume_hand": "915578"
+   },
+   "510580": {
+    "amount_yuan": "235568507",
+    "close": "3.450",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh510580",
+    "volume_hand": "688895"
+   },
+   "563220": {
+    "amount_yuan": "206056507",
+    "close": "1.076",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh563220",
+    "volume_hand": "1928620"
+   }
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-11T00:46:38+08:00"
+ "updated_at": "2026-12-11T15:50:44+08:00"
 }
