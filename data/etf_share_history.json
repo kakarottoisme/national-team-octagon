@@ -1,7 +1,5 @@
 {
- "blocked_dates": [
-  "2026-12-11"
- ],
+ "blocked_dates": [],
  "days": {
   "2012-01-04": {
    "510050": {
@@ -318508,6 +318506,86 @@
     "source": "sse",
     "stat_date": "2026-12-10",
     "tot_vol_wan": "6319062.81"
+   }
+  },
+  "2026-12-11": {
+   "510050": {
+    "sec_name": "上证50ETF",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "2507556.68"
+   },
+   "510180": {
+    "sec_name": "上证180ETF",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "446755.77"
+   },
+   "510300": {
+    "sec_name": "沪深300ETF华泰柏瑞",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "5977578.77"
+   },
+   "510310": {
+    "sec_name": "沪深300ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "3356974.4"
+   },
+   "510330": {
+    "sec_name": "沪深300ETF华夏",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "2346864.98"
+   },
+   "510500": {
+    "sec_name": "中证500ETF南方",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "1461096.86"
+   },
+   "510580": {
+    "sec_name": "中证500ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "141416.83"
+   },
+   "512100": {
+    "sec_name": "中证1000ETF南方",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "3302321.76"
+   },
+   "512500": {
+    "sec_name": "中证500ETF华夏",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "208400.88"
+   },
+   "560010": {
+    "sec_name": "中证1000ETF广发",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "533262.17"
+   },
+   "563220": {
+    "sec_name": "中证A500ETF富国",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "757101.37"
+   },
+   "588000": {
+    "sec_name": "科创50ETF",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "10433666.82"
+   },
+   "588080": {
+    "sec_name": "科创板50ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-11",
+    "tot_vol_wan": "6510462.81"
    }
   }
  },
@@ -660811,5 +660889,5 @@
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-11T16:06:08+08:00"
+ "updated_at": "2026-12-12T15:55:42+08:00"
 }
