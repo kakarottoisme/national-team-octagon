@@ -42,6 +42,12 @@ body{font-variant-numeric:tabular-nums}
 .post-close #etfSelect{max-width:100%;width: min(245px,100%)}
 .post-close .post-grid{display:grid;gap:16px;align-items:start;min-width:0;grid-template-columns:minmax(0,1fr)}
 .post-close .post-chart{min-width:0;margin:8px 8px 4px}
+.post-close #memberCompare{margin:8px 8px 4px}
+.post-close #memberCompare table{min-width:0;table-layout:fixed}
+.post-close #memberCompare th,.post-close #memberCompare td{padding:8px 4px;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.post-close #memberCompare th:first-child{width:3em;text-align:left}
+.post-close #memberCompare tbody th{position:static}
+.post-close #memberCompare .member-point-date{display:block;font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh)}
 .post-close .post-etf-chart{height:260px}
 .post-close #ch{height:380px}
 .post-close #memberLine{height:270px}
@@ -61,6 +67,7 @@ body{font-variant-numeric:tabular-nums}
  .post-close .post-flow-grid .post-card{display:flex;flex-direction:column}
  .post-close .post-flow-grid .post-chart{margin-top:auto}
  .post-close .post-selected-grid{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+ .post-close .post-member-trend{grid-template-columns:minmax(0,2fr) minmax(320px,1fr);align-items:stretch}
 }
 @media(max-width:699px){
  .post-close .kpis>.kpi{padding-inline:12px}
@@ -131,10 +138,19 @@ body{font-variant-numeric:tabular-nums}
  <button type="button" class="chip" data-m="obss" onclick="memberHoldings.setMetric('obss')">可观察空头</button></div></div>
  <div><h3 id="memberKpiTitle">选中日持仓概览</h3><p class="post-meta" id="memberKpiSide"></p></div>
  <div class="kpis" id="memberKpis"></div>
- <section class="panel post-card" aria-labelledby="memberLineTitle">
-  <div class="post-card-head"><div><h3 id="memberLineTitle">持仓走势（手）</h3><p class="post-meta" id="memberLineSide"></p></div></div>
-  <div class="ch post-chart" id="memberLine"></div>
- </section>
+ <div class="post-grid post-member-trend">
+  <section class="panel post-card" aria-labelledby="memberLineTitle">
+   <div class="post-card-head"><div><h3 id="memberLineTitle">持仓走势（手）</h3><p class="post-meta" id="memberLineSide"></p></div></div>
+   <div class="ch post-chart" id="memberLine"></div>
+  </section>
+  <section class="panel post-card" aria-labelledby="memberCompareTitle">
+   <div class="post-card-head"><div><h3 id="memberCompareTitle">区间对比（手）</h3><p class="post-meta" id="memberCompareDate"></p></div></div>
+   <div id="memberCompare"><table aria-labelledby="memberCompareTitle" aria-describedby="memberCompareDate">
+    <thead><tr><th scope="col"><span>品种</span></th><th scope="col"><span>较起点</span></th><th scope="col"><span>较最高点</span></th><th scope="col"><span>较最低点</span></th></tr></thead>
+    <tbody id="memberCompareRows"><tr><td colspan="4"><span>加载中…</span></td></tr></tbody>
+   </table></div>
+  </section>
+ </div>
  <div class="post-grid post-selected-grid">
   <section class="panel post-card" aria-labelledby="memberBarTitle">
    <div class="post-card-head"><div><h3 id="memberBarTitle">选中日多/空对比（手）</h3><p class="post-meta">前20上榜合约汇总</p></div></div>
@@ -450,6 +466,7 @@ async function refreshHistory(){
    $('memberDate').disabled=true;
    $('memberKpis').innerHTML='<div class="kpi">历史数据暂不可用。点击刷新重试；不将缺失值补为零。</div>';
    $('memberTable').innerHTML='<tr><td colspan="8">数据未加载</td></tr>';
+   renderCompare([],[],[],'数据未加载');
    return;
   }
   // union of dates
@@ -505,14 +522,16 @@ function render(){
  // keep selDate even if outside window; if not set, default latest
  if(!selDate||!allDates.includes(selDate)) selDate=allDates[allDates.length-1];
  const selInWindow=dates.includes(selDate);
- if(!allDates.length){dailyRender=null;$('memberDate').innerHTML='';dropdownDates=null;$('memberKpis').innerHTML='<div class="kpi">所选品种暂无已发布数据</div>';if(chartLine)chartLine.clear();if(chartBar)chartBar.clear();lineKey=barKey=null;$('memberTable').innerHTML='<tr><td colspan="8">暂无数据</td></tr>';return}
+ if(!allDates.length){dailyRender=null;$('memberDate').innerHTML='';dropdownDates=null;$('memberKpis').innerHTML='<div class="kpi">所选品种暂无已发布数据</div>';if(chartLine)chartLine.clear();if(chartBar)chartBar.clear();lineKey=barKey=null;$('memberLineSide').textContent='';renderCompare([],[],[],'暂无区间数据');$('memberTable').innerHTML='<tr><td colspan="8">暂无数据</td></tr>';return}
  const sel=$('memberDate');
  if(dropdownDates!==allDates){sel.innerHTML=allDates.slice().reverse().map(d=>'<option value="'+d+'">'+d+'</option>').join('');dropdownDates=allDates}
  sel.value=selDate;
  $('memberAsOf').textContent=selDate;
  $('memberStatus').textContent=$('memberStatus').textContent.replace(/ · 选中 \d{4}-\d{2}-\d{2}$/, ' · 选中 '+selDate);
+ const seriesData=products.map(p=>dates.map(d=>getVal(getRec(p,d))));
  renderKpis(products);
- renderLine(products,dates,selInWindow);
+ renderLine(products,dates,selInWindow,seriesData);
+ renderCompare(products,dates,seriesData);
  const dailyKey=selProduct+'|'+selDate;
  if(dailyRender!==dailyKey){renderBar(products);renderTable(products);dailyRender=dailyKey}
  host.querySelectorAll('.chip[data-p]').forEach(x=>x.classList.toggle('on',x.dataset.p===selProduct));host.querySelectorAll('.chip[data-w]').forEach(x=>x.classList.toggle('on',String(x.dataset.w)===String(selWindow)));host.querySelectorAll('.chip[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m===selMetric));syncPressed();const url=new URL(location.href);Object.entries({member_product:selProduct,member_window:selWindow,member_metric:selMetric,member_date:selDate}).forEach(([k,v])=>url.searchParams.set(k,v));history.replaceState(null,'',url);
@@ -533,10 +552,35 @@ function renderKpis(products){
  $('memberKpiSide').textContent='选中 '+selDate+' · 指标 '+({net:'净空',obsl:'可观察多头',obss:'可观察空头'})[selMetric];
 }
 
-function renderLine(products,dates,selInWindow){
- if(!window.echarts){$('memberLine').textContent='图表组件不可用，请查看上方数据和下方明细';return}
+function memberRangePoints(dates,values){
+ const start={date:dates[0],value:values[0]};
+ let high=null,low=null;
+ values.forEach((value,i)=>{
+  if(value==null)return;
+  if(high==null||value>high.value)high={date:dates[i],value};
+  if(low==null||value<low.value)low={date:dates[i],value};
+ });
+ return [start,high,low];
+}
+
+function renderCompare(products,dates,seriesData,empty='暂无区间数据'){
+ const end=dates.at(-1);
+ $('memberCompareDate').textContent=end?'以 '+end+' 为对比日':'';
+ const cell=(point,last)=>{
+  const change=last==null||point?.value==null?null:last-point.value;
+  return '<td><span>'+(change>0?'+':'')+fmt0(change)+'</span>'+(point?'<time class="member-point-date" datetime="'+uiEsc(point.date)+'">'+uiEsc(point.date)+'</time>':'')+'</td>';
+ };
+ const html=end?products.map((p,i)=>{
+  const values=seriesData[i],last=values.at(-1);
+  return '<tr><th scope="row"><span>'+p+'</span></th>'+memberRangePoints(dates,values).map(point=>cell(point,last)).join('')+'</tr>';
+ }).join(''):'<tr><td colspan="4"><span>'+empty+'</span></td></tr>';
+ const el=$('memberCompareRows');
+ if(el.innerHTML!==html)el.innerHTML=html;
+}
+
+function renderLine(products,dates,selInWindow,seriesData){
+ if(!window.echarts){$('memberLine').textContent='图表组件不可用，请查看区间对比和下方明细';return}
  if(!chartLine)chartLine=echarts.init($('memberLine'));
- const seriesData=products.map(p=>dates.map(d=>getVal(getRec(p,d))));
  const key=JSON.stringify([products,dates,selDate,selMetric,seriesData]);
  if(lineKey===key)return;
  chartLine.off('click');

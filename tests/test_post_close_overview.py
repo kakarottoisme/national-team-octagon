@@ -56,8 +56,45 @@ class PostCloseTests(unittest.TestCase):
         self.assertIn('.post-close th{position:sticky;top:0;',source)
         self.assertIn('hint.hidden=el.scrollWidth<=el.clientWidth+1',source)
         self.assertIn('tabindex="0" role="region" aria-labelledby="memberTableTitle"',source)
-        self.assertEqual(source.count('<th scope="col">'),8)
+        self.assertEqual(source.split('id="memberDetail"',1)[1].split('</section>',1)[0].count('<th scope="col">'),8)
+        self.assertIn('id="memberCompareRows"',source)
         self.assertNotIn('<colgroup>',source)
+
+    def test_member_range_comparison_uses_chart_window_and_handles_missing_values(self):
+        source=(ROOT/'margin.html').read_text()
+        block=source[source.index('function memberRangePoints('):source.index('function renderLine(')]
+        js=r"""
+const assert=require('node:assert/strict');
+const els={memberCompareDate:{},memberCompareRows:{}};
+const $=id=>els[id],uiEsc=String,fmt0=v=>v==null?'—':v.toLocaleString('zh-CN');
+SOURCE
+const dates=['2026-11-03','2026-11-04','2026-11-05','2026-11-06','2026-11-09'];
+const im=[38000,41000,41000,28000,30000];
+const html=()=>els.memberCompareRows.innerHTML;
+const cell=(change,date)=>new RegExp('>'+change+'</span><time[^>]*>'+date+'</time>');
+renderCompare(['IM'],dates,[im]);
+assert.match(els.memberCompareDate.textContent,/2026-11-09/);
+assert.match(html(),cell('-8,000','2026-11-03'));
+assert.match(html(),cell('-11,000','2026-11-04'));
+assert.match(html(),cell('\\+2,000','2026-11-06'));
+assert.doesNotMatch(html(),/2026-11-05/);
+renderCompare(['IM'],dates.slice(-2),[im.slice(-2)]);
+assert.match(html(),cell('0','2026-11-09'));
+assert.doesNotMatch(html(),/2026-11-04/);
+renderCompare(['IC','IM'],dates.slice(0,3),[[0,null,-100],[null,123,null]]);
+assert.match(els.memberCompareDate.textContent,/2026-11-05/);
+assert.match(html(),cell('-100','2026-11-03'));
+assert.match(html(),cell('—','2026-11-03'));
+assert.match(html(),cell('—','2026-11-04'));
+assert.match(html(),cell('0','2026-11-05'));
+renderCompare(['IM'],[dates[0]],[[0]]);
+assert.equal((html().match(/>0<\/span>/g)||[]).length,3);
+renderCompare([],[],[]);
+assert.match(html(),/暂无区间数据/);
+""".replace('SOURCE',block)
+        result=subprocess.run(['node','-'],input=js,text=True,capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('renderLine(products,dates,selInWindow,seriesData);\n renderCompare(products,dates,seriesData);',source)
 
     def test_refresh_and_state_are_isolated(self):
         m=(ROOT/'margin.html').read_text()
