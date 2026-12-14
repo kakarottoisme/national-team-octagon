@@ -92,14 +92,14 @@ const compactHover=(chart,times,fields)=>({times,fields}),charts=E.map(()=>({set
 '''+code+r'''
 (async()=>{
  const archive=JSON.parse(fs.readFileSync('data/archive-index.json'));
- const sample={t:['0934','0935','1455','1456'],p:[1,1,1,1],a:[10,2,3,20]};
- const detail={total:0,excluded:new Set(['0934','1456']),byTime:new Map([['0935',[1,1]],['1455',[4,-1]]])};
- assert.equal(drawEtf(0,sample,detail),0);
+ const sample={t:['0930','0935','1300','1455','1500'],p:[1,1,1,1,1],a:[10,2,3,3,20]};
+ const detail={total:2,excluded:new Set(['1300']),byTime:new Map([['0930',[9,1]],['0935',[1,1]],['1455',[4,-1]],['1500',[19,1]]])};
+ assert.equal(drawEtf(0,sample,detail),2);
  assert.equal(option.series.length,2);
  assert.deepEqual(option.series[1].data.map(d=>d.value),sample.a);
- assert.deepEqual(option.series[1].data.map(d=>d.itemStyle.color),['grey','blue','grey','grey']);
+ assert.deepEqual(option.series[1].data.map(d=>d.itemStyle.color),['blue','blue','grey','grey','blue']);
  const tip=option.tooltip.fields.at(-1);
- assert.equal(tip.format(tip.data[0],0),'不计入');assert.equal(tip.format(tip.data[1],1),'1.00000');assert.equal(tip.format(tip.data[2],2),'-1.00000');
+ assert.equal(tip.format(tip.data[0],0),'1.00000');assert.equal(tip.format(tip.data[2],2),'不计入');assert.equal(tip.format(tip.data[3],3),'-1.00000');assert.equal(tip.format(tip.data[4],4),'1.00000');
  assert.equal(drawEtf(0,{...sample,interval_minutes:5},detail),null);
  assert.deepEqual(option.series[1].data.map(d=>d.value),sample.a);
  assert(option.series[1].data.every(d=>d.itemStyle.color==='grey'));
@@ -109,7 +109,8 @@ const compactHover=(chart,times,fields)=>({times,fields}),charts=E.map(()=>({set
  assert(Math.abs(records.reduce((s,r)=>s+r.total,0)-row.total_yi)<1e-9);
  for(const r of records){
   assert(Math.abs([...r.byTime.values()].reduce((s,p)=>s+p[1],0)-r.total)<1e-9);
-  assert(!r.byTime.has('1500'));assert(r.byTime.has('1455'));
+  assert(r.byTime.has('0930'));assert(r.byTime.has('1500'));assert(!r.byTime.has('1300'));
+  assert.deepEqual([...r.excluded],['1300']);
  }
 })().catch(e=>{console.error(e);process.exitCode=1});
 '''

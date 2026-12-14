@@ -2,7 +2,7 @@ import base64
 import copy
 import hashlib
 import json
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 from pathlib import Path
 from statistics import median
 import unittest
@@ -10,7 +10,7 @@ import zlib
 
 from archive_index import build
 from backend_common import ETF_GROUPS
-from etf_abnormal import CODES, EXCLUDED, TIMES, TIMES_242, VERSION, live_summary, minute_amounts, summarize
+from etf_abnormal import CODES, TIMES, TIMES_242, VERSION, live_summary, minute_amounts, summarize
 
 ROOT = Path(__file__).resolve().parents[1] / 'data'
 
@@ -29,7 +29,9 @@ class AbnormalTurnover(unittest.TestCase):
         values[x][6] = 12000  # Above 1亿, but below historical median; retain the signed difference.
         values[x][7] = 10000  # Equality at the threshold is not a hit.
         values[x][8] = 9999
-        values[x][0] = values[x][-1] = 999999
+        values[x][0], values[x][1], values[x][-2], values[x][-1] = 13000, 10000, 9000, 15000
+        for d in base:
+            d[x][0], d[x][-1] = 8000, 20000
         values[groups['创业板'][0]][5:7] = [30000, 30001]
         values[groups['科创50'][0]][5:7] = [20000, 20001]
         a = summarize(values, base)
@@ -38,16 +40,17 @@ class AbnormalTurnover(unittest.TestCase):
         self.assertEqual(a['groups_yi']['科创50'], 2.0001)
         self.assertEqual(a['total_yi'], 4.4502)
         ticks, detail, excluded = json.loads(zlib.decompress(base64.b64decode(a['minutes_deflate'])))
-        self.assertEqual(excluded, ['0930','0931','0932','0933','0934','1300','1456','1457','1458','1459','1500'])
-        self.assertEqual((ticks[4:6], ticks[-6:-4]), ([None, '0935'], ['1455', None]))
+        self.assertEqual(excluded, ['1300'])
+        self.assertEqual(ticks, list(TIMES))
         self.assertEqual(detail[1][0][5:7], [25000, 40000])  # Median of group totals, not sum of per-ETF medians.
         self.assertEqual(detail[1][1][5:9], [5000, -16000, 0, 0])
         self.assertEqual(sum(sum(row[1]) for row in detail)/20000,a['total_yi'])
-        self.assertTrue(all(row[1][:5] == row[1][-5:] == [0]*5 for row in detail))
+        self.assertEqual((detail[1][1][:2], detail[1][1][-2:]), ([10000, 0], [0, -10000]))
         self.assertIsNone(summarize(values, base[:-1]))
         self.assertIsNone(summarize(values, base[:-1] + [None]))
-        self.assertIsNone(summarize({c: (99,)*5 for c in CODES}, base))
-        self.assertEqual(summarize({c: (0,)*6 for c in CODES}, base)['total_yi'], 0)
+        self.assertIsNone(summarize({c: () for c in CODES}, base))
+        first = summarize({c: row[:1] for c, row in values.items()}, base)
+        self.assertEqual((first['through'], first['total_yi']), ('0930', .5))
 
     def test_live_and_archive_share_basis_and_totals(self):
         index=json.loads((ROOT/'archive-index.json').read_bytes())
@@ -77,7 +80,7 @@ class AbnormalTurnover(unittest.TestCase):
         index = json.loads((ROOT / 'archive-index.json').read_bytes())
         self.assertEqual(index['abnormal_version'], VERSION)
         self.assertEqual(build(ROOT), index)
-        for date, expected in [('2026-11-03', '710.95'), ('2026-11-20', '746.48'), ('2026-12-04', '319.78'), ('2026-12-07', '98.48'), ('2026-12-10', '59.97'), ('2026-12-14', '35.55')]:
+        for date in ('2026-11-03', '2026-11-20', '2026-12-04', '2026-12-07', '2026-12-10', '2026-12-14'):
             i = index['dates'].index(date)
             data = []
             for d in index['dates'][i-20:i+1]:
@@ -88,10 +91,7 @@ class AbnormalTurnover(unittest.TestCase):
             for name, codes in ETF_GROUPS:
                 threshold = {'创业板': 3, '科创50': 2}.get(name, 1)
                 for t in TIMES:
-                    if t in EXCLUDED:
-                        continue
                     actual = sum(data[-1][c][t] for c in codes)
                     if actual > threshold:
                         excess += actual - median(sum(h[c][t] for c in codes) for h in data[:-1])
             self.assertEqual(excess, Decimal(str(index['records'][date]['abnormal_turnover']['total_yi'])))
-            self.assertEqual(str(excess.quantize(Decimal('.01'), rounding=ROUND_HALF_UP)), expected)

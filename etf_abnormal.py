@@ -6,13 +6,11 @@ from math import isfinite
 
 from backend_common import ETF_GROUPS, LARGE_MINUTE_EXCEPTIONS
 
-VERSION = 'etf-abnormal-group-threshold-20d-skip5-v3'
+VERSION = 'etf-abnormal-group-threshold-20d-v4'
 LOOKBACK = 20
-SESSION_EDGE_MINUTES = 5
 CODES = {code for _, codes in ETF_GROUPS for code in codes}
 TIMES = tuple(f'{m//60:02d}{m%60:02d}' for start, end in ((570, 690), (781, 900)) for m in range(start, end + 1))
 TIMES_242 = TIMES[:121] + ('1300',) + TIMES[121:]
-EXCLUDED = frozenset(TIMES[:SESSION_EDGE_MINUTES] + TIMES[-SESSION_EDGE_MINUTES:])
 
 
 def minute_amounts(packet, date, *, partial=False):
@@ -44,15 +42,13 @@ def summarize(current, previous):
     if current is None or len(previous) != LOOKBACK or any(day is None for day in previous):
         return None
     count = len(next(iter(current.values())))
-    if not any(t not in EXCLUDED for t in TIMES[:count]):
+    if not count:
         return None
     groups, detail = {}, []
     for name, codes in ETF_GROUPS:
         threshold = LARGE_MINUTE_EXCEPTIONS.get(name, 1) * 10000
         basis, excess = [0]*count, [0]*count
-        for i, tick in enumerate(TIMES[:count]):
-            if tick in EXCLUDED:
-                continue
+        for i in range(count):
             actual = sum(current[code][i] for code in codes)
             ordered = sorted(sum(day[code][i] for code in codes) for day in previous)
             basis[i] = ordered[LOOKBACK//2-1] + ordered[LOOKBACK//2]
@@ -60,8 +56,7 @@ def summarize(current, previous):
                 excess[i] = 2 * actual - basis[i]
         groups[name] = sum(excess) / 20000
         detail.append([basis, excess])
-    ticks = [t if t not in EXCLUDED else None for t in TIMES[:count]]
-    packed = base64.b64encode(zlib.compress(json.dumps([ticks, detail, sorted(EXCLUDED | {'1300'})], separators=(',', ':')).encode())).decode('ascii')
+    packed = base64.b64encode(zlib.compress(json.dumps([TIMES[:count], detail, ['1300']], separators=(',', ':')).encode())).decode('ascii')
     return {'total_yi': round(sum(groups.values()), 5), 'groups_yi': groups,
             'through': TIMES[count-1], 'minutes_deflate': packed}
 
