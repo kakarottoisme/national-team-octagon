@@ -638,7 +638,7 @@ function renderLine(products,dates,selInWindow,seriesData){
    name:p,type:'line',showSymbol:dates.length===1,connectNulls:false,
    lineStyle:{color:CH[p],width:1.6},itemStyle:{color:CH[p]},
    data:seriesData[i],
-   markPoint:selInWindow&&getVal(getRec(p,selDate))!=null?{data:[{coord:[selDate,getVal(getRec(p,selDate))]}],silent:true,symbolSize:8,label:{show:false}}:null,triggerLineEvent:true,emphasis:{focus:'series'}
+   markPoint:selInWindow&&getVal(getRec(p,selDate))!=null?{data:[{coord:[selDate,getVal(getRec(p,selDate))]}],silent:true,symbol:'circle',symbolSize:5,label:{show:false}}:null,triggerLineEvent:true,emphasis:{focus:'series'}
   }))
  },true);
  lineKey=key;

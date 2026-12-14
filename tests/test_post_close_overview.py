@@ -114,6 +114,14 @@ assert.match(html(),/暂无区间数据/);
         self.assertIn('data:seriesData[i]',trend)
         self.assertIn('data:products}',trend)
 
+    def test_member_trend_selected_day_uses_centered_dot(self):
+        source=(ROOT/'margin.html').read_text()
+        trend=source.split('function renderLine(',1)[1].split('let chartBar=',1)[0]
+        marker=trend.split('markPoint:',1)[1].split('triggerLineEvent:',1)[0]
+        self.assertIn('coord:[selDate,getVal(getRec(p,selDate))]',marker)
+        self.assertIn("symbol:'circle',symbolSize:5",marker)
+        self.assertNotIn('symbolOffset',marker)
+
     def test_refresh_and_state_are_isolated(self):
         m=(ROOT/'margin.html').read_text()
         self.assertIn('Promise.all([refreshMargin(),window.etfFlows.refresh(),collateralRead])',m)
