@@ -41,12 +41,22 @@ body{font-variant-numeric:tabular-nums}
 .post-close #etfSelect{max-width:100%;width: min(245px,100%)}
 .post-close .post-grid{display:grid;gap:16px;align-items:start;min-width:0;grid-template-columns:minmax(0,1fr)}
 .post-close .post-chart{min-width:0;margin:8px 8px 4px}
-.post-close #memberCompare{margin:8px 8px 4px}
+/* 上榜持仓四卡共用列线、卡头和内容留边。仅明细表在卡内滚动。 */
+.post-close .post-member-grid{--member-inset:16px;--member-plot-height:270px}
+.post-close .post-member-grid>.post-card{display:flex;flex-direction:column}
+.post-close .post-member-grid .post-card-head{padding:12px var(--member-inset) 0}
+.post-close .post-member-grid .post-chart{height:var(--member-plot-height);margin:8px var(--member-inset) 12px}
+.post-close #memberCompare,.post-close #memberDetail .tbx{margin:8px var(--member-inset) 12px}
 .post-close #memberCompare table{min-width:0;table-layout:fixed}
-.post-close #memberCompare th,.post-close #memberCompare td{padding:8px 4px;text-align:right;white-space:normal;overflow-wrap:anywhere}
-.post-close #memberCompare th:first-child{width:3em;text-align:left}
+.post-close #memberCompare th,.post-close #memberCompare td{padding:6px 4px;text-align:right;vertical-align:top;white-space:normal;font-size:var(--type-body);line-height:var(--type-body-lh)}
+.post-close #memberCompare thead th,.post-close #memberDetail thead th{font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh)}
+.post-close #memberCompare th:first-child{width:2.5em;text-align:left;padding-left:0}
+.post-close #memberCompare tr>:last-child{padding-right:0}
 .post-close #memberCompare tbody th{position:static}
-.post-close #memberCompare .member-point-date{display:block;font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh)}
+.post-close #memberCompare .member-point-date{display:block;font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh);white-space:nowrap}
+.post-close #memberDetail tr>:first-child{padding-left:0}
+.post-close #memberDetail tr>:last-child{padding-right:0}
+.post-close #memberDetail .scroll-hint{padding-inline:var(--member-inset);margin-top:4px}
 .post-close .post-etf-chart{height:260px}
 .post-close .margin-chart-card{padding:4px 16px 12px}
 .post-close .margin-chart-card .post-controls{padding:8px 0 12px}
@@ -63,10 +73,7 @@ body{font-variant-numeric:tabular-nums}
 .post-close .margin-axis-title:nth-of-type(2){top:138px}
 .post-close .margin-axis-title:nth-of-type(3){top:268px}
 .post-close #ch:focus-visible{outline:3px solid var(--brand-emphasis);outline-offset:2px}
-.post-close #memberLine{height:270px}
-.post-close #memberBar{height:248px}
-.post-close #memberDetail .post-card-head{padding-bottom:8px}
-.post-close .tbx{max-height:248px;border-top:1px solid var(--line-2)}
+.post-close #memberDetail .tbx{max-height:var(--member-plot-height);border-top:1px solid var(--line-2)}
 .post-close .tbx:focus-visible{outline-offset:-3px}
 .post-close table{width:100%;min-width:550px;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 .post-close th,.post-close td{padding:5px 10px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--line-2)}
@@ -78,18 +85,17 @@ body{font-variant-numeric:tabular-nums}
  .post-close .post-flow-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
  .post-close .post-flow-grid .post-card{display:flex;flex-direction:column}
  .post-close .post-flow-grid .post-chart{margin-top:auto}
- .post-close .post-selected-grid{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
- .post-close .post-member-trend{grid-template-columns:minmax(0,2fr) minmax(320px,1fr);align-items:stretch}
+ .post-close .post-member-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 }
 @media(max-width:699px){
  .post-close .kpis>.kpi{padding-inline:12px}
- .post-close .post-etf-chart,.post-close #memberLine{height:240px}
+ .post-close .post-etf-chart{height:240px}
+ .post-close .post-member-grid{--member-inset:12px;--member-plot-height:240px}
  .post-close .margin-chart-card{padding-inline:12px}
  .post-close .margin-chart-card .post-controls{gap:8px 12px}
  .post-close .margin-summary-item{padding-left:8px}
  .post-close .margin-summary-value{font-size:18px;line-height:26px}
  .post-close #ch{height:416px}
- .post-close #memberBar{height:230px}
  .post-close .post-card-head{padding-inline:12px}
  .post-close .post-card-head>.post-select{flex:1 1 100%}
  .post-close .post-controls{padding-inline:12px}
@@ -151,7 +157,7 @@ body{font-variant-numeric:tabular-nums}
  <button type="button" class="chip" data-m="obss" onclick="memberHoldings.setMetric('obss')">可观察空头</button></div></div>
  <div><h3 id="memberKpiTitle">选中日持仓概览</h3><p class="post-meta" id="memberKpiSide"></p></div>
  <div class="kpis" id="memberKpis"></div>
- <div class="post-grid post-member-trend">
+ <div class="post-grid post-member-grid">
   <section class="panel post-card" aria-labelledby="memberLineTitle">
    <div class="post-card-head"><div><h3 id="memberLineTitle">持仓走势（手）</h3><p class="post-meta" id="memberLineSide"></p></div></div>
    <div class="ch post-chart" id="memberLine"></div>
@@ -163,8 +169,6 @@ body{font-variant-numeric:tabular-nums}
     <tbody id="memberCompareRows"><tr><td colspan="4"><span>加载中…</span></td></tr></tbody>
    </table></div>
   </section>
- </div>
- <div class="post-grid post-selected-grid">
   <section class="panel post-card" aria-labelledby="memberBarTitle">
    <div class="post-card-head"><div><h3 id="memberBarTitle">选中日多/空对比（手）</h3><p class="post-meta">前20上榜合约汇总</p></div></div>
    <div class="ch post-chart" id="memberBar"></div>
@@ -626,8 +630,8 @@ function renderLine(products,dates,selInWindow,seriesData){
  chartLine.setOption({
   backgroundColor:'transparent',animation:false,
   legend:{type:'scroll',top:0,left:12,right:12,icon:'roundRect',itemWidth:10,itemHeight:6,textStyle:{fontSize:12,color:'#1f2733'},data:products},
-  grid:{top:32,left:12,right:20,bottom:24,containLabel:true},
-  xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true},axisLine:{lineStyle:{color:'#e1e4e9'}},axisTick:{show:false}},
+  grid:{top:32,left:64,right:34,bottom:30},
+  xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true,showMinLabel:true,showMaxLabel:true,formatter:date=>dates[0]?.slice(0,4)===dates.at(-1)?.slice(0,4)?date.slice(5):date},axisLine:{lineStyle:{color:'#e1e4e9'}},axisTick:{show:false}},
   yAxis:{type:'value',scale:true,name:'',nameTextStyle:{color:'#1f2733',fontSize:10},axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:'#f0f1f4'}}},
   tooltip:{trigger:'axis',order:'valueDesc',confine:true,backgroundColor:'#fff',borderColor:'#e6e8ec',borderWidth:1,padding:[6,10],textStyle:{color:'#1f2733',fontSize:12},extraCssText:'box-shadow:0 6px 18px rgba(31,39,51,.08);border-radius:6px;',axisPointer:{type:'line',lineStyle:{color:'#c3cad3',width:1}}},
   series:products.map((p,i)=>({
@@ -654,8 +658,8 @@ function renderBar(products){
  barKey=renderIfChanged(barKey,[products,longs,shorts],()=>chartBar.setOption({
   backgroundColor:'transparent',animation:false,
   legend:{type:'scroll',top:0,left:12,right:12,icon:'roundRect',itemWidth:10,itemHeight:6,textStyle:{fontSize:12,color:'#1f2733'},data:['多头','空头']},
-  grid:{top:32,left:12,right:20,bottom:22,containLabel:true},
-  xAxis:{type:'category',data:products,axisLabel:{fontSize:11,color:'#1f2733'},axisLine:{lineStyle:{color:'#e1e4e9'}},axisTick:{show:false}},
+  grid:{top:32,left:64,right:34,bottom:30},
+  xAxis:{type:'category',data:products,axisLabel:{fontSize:12,color:'#1f2733'},axisLine:{lineStyle:{color:'#e1e4e9'}},axisTick:{show:false}},
   yAxis:{type:'value',scale:true,name:'',nameTextStyle:{color:'#1f2733',fontSize:10},axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:'#f0f1f4'}}},
   tooltip:{trigger:'axis',confine:true,axisPointer:{type:'shadow'},backgroundColor:'#fff',borderColor:'#e6e8ec',padding:[6,10],textStyle:{color:'#1f2733',fontSize:12},extraCssText:'box-shadow:0 6px 18px rgba(31,39,51,.08);border-radius:6px;'},
   series:[

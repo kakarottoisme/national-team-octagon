@@ -51,7 +51,7 @@ class PostCloseTests(unittest.TestCase):
 
     def test_only_named_layout_uses_dense_scrollable_details(self):
         source=(ROOT/'margin.html').read_text()
-        self.assertIn('.post-close .tbx{max-height:248px;',source)
+        self.assertIn('.post-close #memberDetail .tbx{max-height:var(--member-plot-height);',source)
         self.assertIn('.post-close th,.post-close td{padding:5px 10px;',source)
         self.assertIn('.post-close th{position:sticky;top:0;',source)
         self.assertIn('hint.hidden=el.scrollWidth<=el.clientWidth+1',source)
@@ -59,6 +59,16 @@ class PostCloseTests(unittest.TestCase):
         self.assertEqual(source.split('id="memberDetail"',1)[1].split('</section>',1)[0].count('<th scope="col">'),8)
         self.assertIn('id="memberCompareRows"',source)
         self.assertNotIn('<colgroup>',source)
+
+    def test_member_cards_share_equal_columns_and_reading_order(self):
+        source=(ROOT/'margin.html').read_text()
+        grid=source.split('class="post-grid post-member-grid"',1)[1].split('</main>',1)[0]
+        order=['memberLineTitle','memberCompareTitle','memberBarTitle','memberTableTitle']
+        positions=[grid.index(f'aria-labelledby="{title}"') for title in order]
+        self.assertEqual(positions,sorted(positions))
+        self.assertIn('.post-close .post-member-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}',source)
+        self.assertIn('.post-close .post-member-grid .post-chart{height:var(--member-plot-height);',source)
+        self.assertEqual(source.count('grid:{top:32,left:64,right:34,bottom:30}'),2)
 
     def test_member_range_comparison_uses_chart_window_and_handles_missing_values(self):
         source=(ROOT/'margin.html').read_text()
