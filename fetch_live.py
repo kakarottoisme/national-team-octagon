@@ -74,11 +74,23 @@ def build_payload(fetch=None, now=None):
             "estimates": estimates, "sse": sse, "turnover": overview, "members": members, "group_version": VERSION}
 
 
+def add_abnormal(payload, directory):
+    from etf_abnormal import VERSION as abnormal_version, live_summary
+    try:
+        result = live_summary(directory, payload, iso_market_date(payload['date']))
+    except (OSError, ValueError, KeyError, TypeError):
+        result = None  # Independent metric: never block healthy quotes.
+    payload.update(abnormal_version=abnormal_version, abnormal_turnover=result)
+    return payload
+
+
 def main(output=None, fetch=None, now=None, include_indices=True):
     payload = build_payload(fetch=fetch, now=now)
     if include_indices:
         from index_quotes import fetch_index_minutes
         payload["index_minutes"] = fetch_index_minutes(payload["date"], fetch=fetch)
+    if include_indices:
+        add_abnormal(payload, ROOT / 'data')
     write_json_atomic(output or ROOT / "data" / "live.json", payload, ensure_ascii=False, separators=(",", ":"))
     print(payload["updated"], payload["date"], payload["estimates"])
     return 0

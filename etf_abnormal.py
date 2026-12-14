@@ -1,17 +1,22 @@
 """Daily excess ETF turnover, using only comparable native minute endpoints."""
+import base64
+import json
+import zlib
 from math import isfinite
 
 from backend_common import ETF_GROUPS
 
-VERSION = 'etf-abnormal-20d-2x-v1'
+VERSION = 'etf-abnormal-20d-2x-skip5-v2'
 LOOKBACK = 20
+SESSION_EDGE_MINUTES = 5
 CODES = {code for _, codes in ETF_GROUPS for code in codes}
 TIMES = tuple(f'{m//60:02d}{m%60:02d}' for start, end in ((570, 690), (781, 900)) for m in range(start, end + 1))
 TIMES_242 = TIMES[:121] + ('1300',) + TIMES[121:]
+EXCLUDED = frozenset(TIMES[:SESSION_EDGE_MINUTES] + TIMES[-SESSION_EDGE_MINUTES:])
 
 
-def minute_amounts(packet, date):
-    """Return integer amounts (10,000 yuan per unit), or no eligible sample."""
+def minute_amounts(packet, date, *, partial=False):
+    """Validate native minute samples; live takes the common contiguous prefix."""
     members = packet.get('members')
     if not isinstance(members, dict) or set(members) != CODES:
         return None
@@ -22,29 +27,51 @@ def minute_amounts(packet, date):
         if row.get('interval_minutes', 1) != 1 or row.get('interpolated', False):
             return None
         ticks, values = row.get('t'), row.get('a')
-        if not isinstance(ticks, list) or tuple(ticks) not in (TIMES, TIMES_242) or not isinstance(values, list) or len(values) != len(ticks):
+        if not isinstance(ticks, list) or not ticks or not isinstance(values, list) or len(values) != len(ticks):
+            return None
+        span = tuple(ticks)
+        if span not in ((TIMES[:len(span)], TIMES_242[:len(span)]) if partial else (TIMES, TIMES_242)):
             return None
         if not all(type(v) in (int, float) and isfinite(v) and v >= 0 for v in values):
             return None
         sample[code] = tuple(round(v * 10000) for t, v in zip(ticks, values) if t != '1300')
-    return sample
+    count = min(map(len, sample.values()))
+    return {code: row[:count] for code, row in sample.items()}
 
 
 def summarize(current, previous):
-    """Aggregate excess over the same-minute median, not the full bar amount."""
+    """Compute daily totals and minute detail from the same per-ETF decisions."""
     if current is None or len(previous) != LOOKBACK or any(day is None for day in previous):
         return None
-    # Twice the median and twice the excess are integers, even for half-tick medians.
-    groups = {}
-    total = 0
+    count = len(next(iter(current.values())))
+    if not any(t not in EXCLUDED for t in TIMES[:count]):
+        return None
+    groups, detail = {}, []
     for name, codes in ETF_GROUPS:
-        group = 0
+        basis, excess = [0]*count, [0]*count
         for code in codes:
-            for amount, samples in zip(current[code], zip(*(day[code] for day in previous))):
+            for i, (amount, samples) in enumerate(zip(current[code], zip(*(day[code] for day in previous)))):
+                if TIMES[i] in EXCLUDED:
+                    continue
                 ordered = sorted(samples)
-                twice_median = ordered[9] + ordered[10]
+                twice_median = ordered[LOOKBACK//2-1] + ordered[LOOKBACK//2]
+                basis[i] += twice_median
                 if twice_median and amount >= twice_median:
-                    group += 2 * amount - twice_median
-        groups[name] = group / 20000
-        total += group
-    return {'total_yi': total / 20000, 'groups_yi': groups}
+                    excess[i] += 2 * amount - twice_median
+        groups[name] = sum(excess) / 20000
+        detail.append([basis, excess])
+    ticks = [t if t not in EXCLUDED else None for t in TIMES[:count]]
+    packed = base64.b64encode(zlib.compress(json.dumps([ticks, detail, sorted(EXCLUDED | {'1300'})], separators=(',', ':')).encode())).decode('ascii')
+    return {'total_yi': round(sum(groups.values()), 5), 'groups_yi': groups,
+            'through': TIMES[count-1], 'minutes_deflate': packed}
+
+
+def live_summary(directory, packet, date):
+    """Use the same preceding archive days as the daily index, never the current day."""
+    index = json.loads((directory / 'archive-index.json').read_bytes())
+    dates = [day for day in index['dates'] if day < date][-LOOKBACK:]
+    previous = []
+    for day in dates:
+        raw = json.loads((directory / 'minutes' / (day+'.json')).read_bytes())
+        previous.append(minute_amounts(raw, day))
+    return summarize(minute_amounts(packet, date, partial=True), previous)

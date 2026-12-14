@@ -92,7 +92,7 @@ const negative=adaptiveValueAxis([-8,-7.9]);assert(negative.min<-8&&negative.max
         self.assertNotIn('sharedPctAxis(ms,TODAY)',source)
         self.assertIn('pctAxis=etfPctAxis(m)',source)
         self.assertIn('data:t,min:0,max:t.length-1',source)
-        self.assertIn('amountAxis.max>=1',source)
+        self.assertIn('amountAxis=adaptiveValueAxis(a,0.01,true)',source)
         self.assertIn('pctAxis.min<=0&&pctAxis.max>=0',source)
         self.assertNotIn('{name:"价格",type:"line",data:p',source)
 

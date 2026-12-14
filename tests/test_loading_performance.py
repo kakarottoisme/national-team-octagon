@@ -56,7 +56,7 @@ show('margin.html');const postClose=frames['margin.html'];assert.equal(new URL(p
   source=(ROOT/'index.html').read_text()
   code=source[source.index('let refreshQueued='):source.index('let displayedView=')]
   stub=r'''const assert=require('assert');
-const E=[['ETF','e']],INDEX_CODES=['i'];
+const E=[['ETF','e']],INDEX_CODES=['i'],ARCHIVED=new Set(),ABNORMAL_VERSION='test'; let displayedAbnormal=null;const decodeAbnormal=async v=>v;
 let busy=false,view='live',displayedView='live',TODAY='',LIVE,chartStatusSnapshot,H={},HIST_MINUTES;
 const sel={options:[{}]},minuteCache=new Map();
 const document={getElementById:()=>({style:{},setAttribute(){},classList:{remove(){}}})};
@@ -79,7 +79,7 @@ minuteCache.set('2026-12-03',{date:'2026-12-03',etfs:{e:{t:['1500'],p:[1],a:[1]}
     LIVE.index_minutes.i.collected_at='2026-12-04 10:00:30';
     await refresh();assert.equal(chartCalls,1);assert.equal(statusCalls,2);assert.equal(chartStatusSnapshot.updated,LIVE.updated);
     LIVE.index_minutes.i.p[0]=21;await refresh();assert.equal(chartCalls,2);
-    LIVE.estimates.ETF=3;await refresh();assert.equal(chartCalls,3);
+    LIVE.abnormal_version=ABNORMAL_VERSION;LIVE.abnormal_turnover={minutes_deflate:'fixture'};await refresh();assert.equal(chartCalls,3);
     view='2026-12-03';await refresh();assert.equal(chartCalls,4);
     view='live';await refresh();assert.equal(chartCalls,5);
     LIVE.etfs.e.p[0]=4;await refresh();assert.equal(chartCalls,6);

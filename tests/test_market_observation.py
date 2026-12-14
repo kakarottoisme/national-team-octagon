@@ -53,13 +53,13 @@ click({dataIndex:0});assert.equal(selected,option.xAxis[1].data[0]);assert.equal
   s=(ROOT/'index.html').read_text()
   code=s.split('function head(',1)[1].split('/* ===== Shared ETF percentage axis:',1)[0]
   js="const assert=require('assert'),uiNumber=v=>v==null?null:+v;function head("+code+r'''
-const result=head('沪深300',5.79,-.53,15,{ratio:15,lastT:'15:00',n:242},{x:1.09});
-const row=html=>html.match(/<div class="es" title="[^"]*">(.*?)<\/div>/)[1].replace(/<[^>]*>/g,'');
+const result=head('沪深300',5.79,-.53);
+const row=html=>html.match(/<div class="es">(.*?)<\/div>/)[1].replace(/<[^>]*>/g,'');
 assert(result.includes('沪深300'));assert(result.includes('-0.53%'));
-assert.equal(row(result),'大额5.79亿 · 占比 15%');assert(!result.includes('同时点'));assert(!result.includes('class="m1"'));
-assert.equal(row(head('沪深300',null,null,null,null,null)),'大额—亿 · 占比 —');
-assert.equal(row(head('沪深300',0,0,0,{ratio:0},null)),'大额0.00亿 · 占比 0%');
-assert.equal(row(head('沪深300',null,null,null,null,{x:1.09},5,12.34)),'成交额12.34亿 · 5分钟存档');
+assert.equal(row(result),'异常成交额 5.79亿');assert(!result.includes('同时点'));assert(!result.includes('class="m1"'));
+assert.equal(row(head('沪深300',null,null)),'异常成交额 —');
+assert.equal(row(head('沪深300',0,0)),'异常成交额 0.00亿');
+assert.equal(row(head('沪深300',null,null,5,12.34)),'成交额 12.34亿 · 5分钟存档');
 '''
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_eight_chart_subtitles_share_the_same_typography(self):
@@ -81,31 +81,35 @@ assert.equal(row(head('沪深300',null,null,null,null,{x:1.09},5,12.34)),'成交
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_etf_chart_has_only_price_and_amount_with_time_axis(self):
   s=(ROOT/'index.html').read_text()
-  code=s[s.index('function largeMinuteThreshold('):s.index('function coverageRatio(')]+s[s.index('function drawEtf('):s.index('function noMin(')]
-  js=r'''const assert=require('assert');let option,view='live';
-const E=[['沪深300','code'],['创业板','cy'],['科创50','kc']],V={barHi:'blue',barLo:'grey'},elements={};
+  code=s[s.index('async function decodeAbnormal('):s.index('function historicalSameTime(')]+s[s.index('function drawEtf('):s.index('function noMin(')]
+  js=r'''const assert=require('assert'),fs=require('fs'),zlib=require('zlib');let option;
+const E=Object.keys(JSON.parse(fs.readFileSync('data/archive-index.json')).records['2026-12-10'].abnormal_turnover.groups_yi).map(name=>[name]);
+const V={barHi:'blue',barLo:'grey'},elements={};
 const document={getElementById:id=>elements[id]||(elements[id]={style:{}})};
-const uiNumber=v=>v==null?null:+v,etfPercentSeries=()=>[0,1,2],etfPctAxis=()=>({min:-1,max:3}),adaptiveValueAxis=()=>({max:3});
-const coverageRatio=()=>({}),sameTime=()=>null,historicalSameTime=()=>null,head=()=>'',indexPointField=()=>({}),pointNumber=String;
+const uiNumber=v=>v==null?null:+v,etfPercentSeries=m=>m.p,etfPctAxis=()=>({min:-1,max:3}),adaptiveValueAxis=()=>({max:30});
+const head=(...a)=>a,indexPointField=()=>({}),pointNumber=(v,p)=>v==null?'—':v.toFixed(p);
 const compactHover=(chart,times,fields)=>({times,fields}),charts=E.map(()=>({setOption:o=>option=o}));
 '''+code+r'''
-for(const interval_minutes of [1,5]){
- view=interval_minutes===1?'live':'history';
- drawEtf(0,{t:['0930','0931','0932'],p:[1,1.01,1.02],a:[.5,1,2],interval_minutes},2);
- assert.equal(option.grid.length,2);assert.equal(option.yAxis.length,2);
- assert.deepEqual(option.xAxis.map(x=>x.axisLabel.show),[false,true]);
- assert.deepEqual(option.series.map(s=>s.name),['涨跌幅%','成交额(亿)']);
- assert.deepEqual(option.series[1].data.map(x=>x.value),[.5,1,2]);
- assert.deepEqual(option.series[1].data.map(x=>x.itemStyle.color),interval_minutes===1?['grey','grey','blue']:['grey','grey','grey']);
- assert.deepEqual(option.tooltip.times,['09:30','09:31','09:32']);
-}
-for(const [i,threshold] of [[1,3],[2,2]]){
- for(const interval_minutes of [1,5]){
-  drawEtf(i,{t:['0930','0931','0932'],p:[1,1.01,1.02],a:[threshold-.0001,threshold,threshold+.0001],interval_minutes},threshold);
-  assert.deepEqual(option.series[1].data.map(x=>x.itemStyle.color),interval_minutes===1?['grey','grey','blue']:['grey','grey','grey']);
-  assert.deepEqual(option.series[1].markLine.data,interval_minutes===1?[{yAxis:threshold}]:[]);
+(async()=>{
+ const archive=JSON.parse(fs.readFileSync('data/archive-index.json'));
+ const sample={t:['0934','0935','1455','1456'],p:[1,1,1,1],a:[10,2,3,20]};
+ const detail={total:2.5,excluded:new Set(['0934','1456']),byTime:new Map([['0935',[1,1]],['1455',[1.5,1.5]]])};
+ assert.equal(drawEtf(0,sample,detail),2.5);
+ assert.deepEqual(option.series[1].data,[10,1,1.5,20]);
+ assert.deepEqual(option.series[2].data,[null,1,1.5,null]);
+ const tip=option.tooltip.fields.at(-1);
+ assert.equal(tip.format(tip.data[0],0),'不计入');assert.equal(tip.format(tip.data[1],1),'1.00000');
+ assert.equal(drawEtf(0,{...sample,interval_minutes:5},detail),null);
+ assert.deepEqual(option.series[2].data,[null,null,null,null]);
+ const day='2026-12-10',row=archive.records[day].abnormal_turnover;
+ const records=await decodeAbnormal(row);
+ assert.equal(records.length,7);
+ assert(Math.abs(records.reduce((s,r)=>s+r.total,0)-row.total_yi)<1e-9);
+ for(const r of records){
+  assert(Math.abs([...r.byTime.values()].reduce((s,p)=>s+p[1],0)-r.total)<1e-9);
+  assert(!r.byTime.has('1500'));assert(r.byTime.has('1455'));
  }
-}
+})().catch(e=>{console.error(e);process.exitCode=1});
 '''
   r=subprocess.run(['node','-'],input=js,text=True,capture_output=True);self.assertEqual(r.returncode,0,r.stderr)
  def test_turnover_legend_and_symbols_match_line_colors(self):
