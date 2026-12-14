@@ -93,12 +93,12 @@ const compactHover=(chart,times,fields)=>({times,fields}),charts=E.map(()=>({set
 (async()=>{
  const archive=JSON.parse(fs.readFileSync('data/archive-index.json'));
  const sample={t:['0934','0935','1455','1456'],p:[1,1,1,1],a:[10,2,3,20]};
- const detail={total:2.5,excluded:new Set(['0934','1456']),byTime:new Map([['0935',[1,1]],['1455',[1.5,1.5]]])};
- assert.equal(drawEtf(0,sample,detail),2.5);
- assert.deepEqual(option.series[1].data,[10,1,1.5,20]);
- assert.deepEqual(option.series[2].data,[null,1,1.5,null]);
+ const detail={total:0,excluded:new Set(['0934','1456']),byTime:new Map([['0935',[1,1]],['1455',[4,-1]]])};
+ assert.equal(drawEtf(0,sample,detail),0);
+ assert.deepEqual(option.series[1].data,[10,1,3,20]);
+ assert.deepEqual(option.series[2].data,[null,1,null,null]);
  const tip=option.tooltip.fields.at(-1);
- assert.equal(tip.format(tip.data[0],0),'不计入');assert.equal(tip.format(tip.data[1],1),'1.00000');
+ assert.equal(tip.format(tip.data[0],0),'不计入');assert.equal(tip.format(tip.data[1],1),'1.00000');assert.equal(tip.format(tip.data[2],2),'-1.00000');
  assert.equal(drawEtf(0,{...sample,interval_minutes:5},detail),null);
  assert.deepEqual(option.series[2].data,[null,null,null,null]);
  const day='2026-12-10',row=archive.records[day].abnormal_turnover;

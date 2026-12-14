@@ -4,9 +4,9 @@ import json
 import zlib
 from math import isfinite
 
-from backend_common import ETF_GROUPS
+from backend_common import ETF_GROUPS, LARGE_MINUTE_EXCEPTIONS
 
-VERSION = 'etf-abnormal-20d-2x-skip5-v2'
+VERSION = 'etf-abnormal-group-threshold-20d-skip5-v3'
 LOOKBACK = 20
 SESSION_EDGE_MINUTES = 5
 CODES = {code for _, codes in ETF_GROUPS for code in codes}
@@ -40,7 +40,7 @@ def minute_amounts(packet, date, *, partial=False):
 
 
 def summarize(current, previous):
-    """Compute daily totals and minute detail from the same per-ETF decisions."""
+    """Gate on the group amount, then subtract the median of past group amounts."""
     if current is None or len(previous) != LOOKBACK or any(day is None for day in previous):
         return None
     count = len(next(iter(current.values())))
@@ -48,16 +48,16 @@ def summarize(current, previous):
         return None
     groups, detail = {}, []
     for name, codes in ETF_GROUPS:
+        threshold = LARGE_MINUTE_EXCEPTIONS.get(name, 1) * 10000
         basis, excess = [0]*count, [0]*count
-        for code in codes:
-            for i, (amount, samples) in enumerate(zip(current[code], zip(*(day[code] for day in previous)))):
-                if TIMES[i] in EXCLUDED:
-                    continue
-                ordered = sorted(samples)
-                twice_median = ordered[LOOKBACK//2-1] + ordered[LOOKBACK//2]
-                basis[i] += twice_median
-                if twice_median and amount >= twice_median:
-                    excess[i] += 2 * amount - twice_median
+        for i, tick in enumerate(TIMES[:count]):
+            if tick in EXCLUDED:
+                continue
+            actual = sum(current[code][i] for code in codes)
+            ordered = sorted(sum(day[code][i] for code in codes) for day in previous)
+            basis[i] = ordered[LOOKBACK//2-1] + ordered[LOOKBACK//2]
+            if actual > threshold:
+                excess[i] = 2 * actual - basis[i]
         groups[name] = sum(excess) / 20000
         detail.append([basis, excess])
     ticks = [t if t not in EXCLUDED else None for t in TIMES[:count]]

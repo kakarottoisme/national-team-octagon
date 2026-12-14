@@ -321,15 +321,15 @@ button:hover,select:hover{background:#f8faff;border-color:#bccce1}
    <h4>国家队分时数据</h4><p>本页“国家队”是既有七组宽基ETF观察名单的简称，不代表已确认的国家队实际买卖。异常成交额、主动净买入与同时点倍数仍沿用原七组口径；不与全A大盘数据混算。历史异常额与蓝柱使用原生1分钟存档及统一摘要；全部固定成分同日累计额与日K核对通过后才入库，旧5分钟版本留档，不拆分造分钟。尚未恢复的日期才按原存档粒度展示。历史主动净买入优先采用同日完整的七组成分内外盘方向。缺完整方向时，按22只成分同日15分钟价格变化和成交额估算；能核对的七只主ETF保留旧档方向，其余成分估算。估算不等于真实主动成交，也不代表国家队实际买卖。</p>
    <h4>大盘分时数据</h4><p>固定使用同花顺全A（沪深京）883957原始成交额，与同花顺诊大盘口径对齐，不用沪深指数或ETF合计代替。原生分钟金额单位元，逐分钟累计后每5分钟取真实端点；源原生缺13:00，午休不插值。今昨累计成交额对比以选定日期及其前一交易日为准；最新行情使用本数据源最新真实日期。昨日总成交额取前一交易日同源日额，日额缺失时用完整分时累计。预计今日总成交额 = 当前累计成交额 + 预计剩余成交额。用此前 20 个完整交易日的同刻进度估算剩余量，10:00 起用最近 15 个交易分钟的成交节奏轻量修正；上午再与历史同刻剩余成交额中位数取平均，减轻早盘放量或缩量的过度外推。不足 20 个合格样本不估；缺少节奏数据时不做该项修正。收盘后或选择历史日期只显示实际总额。13:30 起另显示午后成交额相对近 20 个合格交易日同期中位数的差异，午后从 11:30 的累计额起算；该读数不改变预测。日柱最近30个已收盘交易日。分钟全日累计与同源日K金额勾稽，旧完整存档保留；失败保留原值与真实日期。</p><p>同时点倍数=本日该时刻累计额÷前20个完整交易日同刻累计额均值，不足20日不生成基准。主动净买入是沪深京A股逐股内外盘比例乘该股累计成交额后求和的估算，非逐笔主动买卖金额；新浪hs_a完整股票清单，腾讯每股内外盘/成交额，同日与时点校验，不把不同股价的股数直接汇总。清单未验证为883957专属成分，金额与883957只做范围核对，不缩放估算。不完整刷新不覆盖已有完整估算，部分值不放大成全市场；历史从接入日起存档。更早日期另从同花顺公开历史日汇总取每股当日成交额、内盘和外盘，采用同一公式估算；逐股先算再求和，剔除当日尚未上市股票，严格核验字段日期/单位、重复代码及与全A金额的范围误差。旧退市股票池未完全核验，缺方向的股票不计入；历史估算不当作全量、不补零、不按金额覆盖比例放大；历史与腾讯实时方向分类可能不同，不能直接把源切换差异解释为资金变化。已有实时记录优先且不被回溯值覆盖。每股输入、覆盖、原始时间保留后台，同花顺全天预测仍未接入。</p>
    <div class="msteps">
-    <div class="mstep"><i>1</i><b>异常成交额</b> —— 逐只 ETF 判断哪些分钟比平时明显放大，只合计超出平时的金额。</div>
+    <div class="mstep"><i>1</i><b>异常成交额</b> —— 先按组筛出成交额超过门槛的分钟，再累计这些分钟比平时多或少的金额。</div>
     <div class="mstep"><i>2</i><b>主动净买入（推算）</b> —— 方向：主动买更猛还是主动卖更猛，只是方向线索。买方主动接受卖方报价减去卖方主动接受买方报价，非资金净流入。</div>
     <div class="mstep"><i>3</i><b>同时点倍数</b> —— 今天热不热、比平时热多少。1 倍左右算平常，明显放大才叫活跃。</div>
    </div>
-   <div class="mf"><div class="fn">异常成交额</div><div class="fd"><span class="lf">哪些时段的成交比平时明显放大。</span>达到自身历史同期基准 2 倍才计超出基准的金额；开收盘各 5 分钟不计。<em>≠ 大单，≠ 机构痕迹</em></div></div><div class="mf"><div class="fn">主动净买入（推算）</div><div class="fd"><span class="lf">方向：主动买更猛，还是主动卖更猛。</span>逐笔成交落在卖方报价（外盘）还是买方报价（内盘），据此推算主动买减主动卖。它只是方向线索，一二级套利与做市双边报价会稀释它。<em>≠ 资金净流入，≠ ETF 申赎，不含大宗与协议转让，不代表任何机构身份</em></div></div><div class="mf"><div class="fn">同时点倍数</div><div class="fd"><span class="lf">今天热不热、比平时热多少。</span>按固定成分合并当日成交额，除以前20个完整交易日的同一时刻合并成交额均值。1 倍左右算平常，明显放大才叫活跃；11:30 的半天不会直接拿去跟全天均额比。卡片说明只给出「合计额 ÷ 20 日同时点基准」，分子分母与倍数对应。<em>≠ 买卖力量对比，也不能说明是谁在成交</em></div></div><div class="mf"><div class="fn">尾盘占比</div><div class="fd"><span class="lf">收盘后才有：最后半小时成交是不是异常放大。</span>14:30–15:00 的成交额占全天多少，并与 20 日同一区间均值对照；盘中显示「—」，因为收盘前分母（全天）还没定。<em>≠ 尾盘抢筹或砸盘</em></div></div><div class="mf"><div class="fn">七组合计成交额</div><div class="fd"><span class="lf">不再是单独一张卡，现在是倍数卡的分子。</span>这 7 组 ETF 在二级市场一共成交了多少钱（截至所标时刻）。<em>≠ 申购赎回金额，≠ 资金净流入，≠ 机构买入量</em></div></div><div class="mf"><div class="fn">上证收盘</div><div class="fd"><span class="lf">大盘背景，放在第八格多日异常成交额图中。</span>上证综指当日收盘点位与涨跌幅，与 ETF 名单没有对应关系。<em>不作为 ETF 资金判断的依据</em></div></div><div class="mf"><div class="fn">图内元素</div><div class="fd"><span class="lf">分时图里的线、柱分别是什么。</span>涨跌幅线 = 相对昨收的涨跌幅%，<em>不是价格本身</em>；七图分别按各自当日有效涨跌幅最小值与最大值自适应，上下留10%空间并取易读刻度，不共用最大波动、不强制对称；横轴取各自已有时间首尾；分钟成交额从零到本图最大值留空间，价格在悬浮框展示；每根柱的总高度是实际成交额，蓝色仅标异常部分，<em>只标相对放量，不标买卖方向或成交者身份</em>。</div></div>
+   <div class="mf"><div class="fn">异常成交额</div><div class="fd"><span class="lf">哪些时段的成交比平时明显放大。</span>每组单分钟实际额严格超过固定门槛才计入，再减去该组同分钟历史中位数；开收盘各 5 分钟不计。<em>≠ 大单，≠ 机构痕迹</em></div></div><div class="mf"><div class="fn">主动净买入（推算）</div><div class="fd"><span class="lf">方向：主动买更猛，还是主动卖更猛。</span>逐笔成交落在卖方报价（外盘）还是买方报价（内盘），据此推算主动买减主动卖。它只是方向线索，一二级套利与做市双边报价会稀释它。<em>≠ 资金净流入，≠ ETF 申赎，不含大宗与协议转让，不代表任何机构身份</em></div></div><div class="mf"><div class="fn">同时点倍数</div><div class="fd"><span class="lf">今天热不热、比平时热多少。</span>按固定成分合并当日成交额，除以前20个完整交易日的同一时刻合并成交额均值。1 倍左右算平常，明显放大才叫活跃；11:30 的半天不会直接拿去跟全天均额比。卡片说明只给出「合计额 ÷ 20 日同时点基准」，分子分母与倍数对应。<em>≠ 买卖力量对比，也不能说明是谁在成交</em></div></div><div class="mf"><div class="fn">尾盘占比</div><div class="fd"><span class="lf">收盘后才有：最后半小时成交是不是异常放大。</span>14:30–15:00 的成交额占全天多少，并与 20 日同一区间均值对照；盘中显示「—」，因为收盘前分母（全天）还没定。<em>≠ 尾盘抢筹或砸盘</em></div></div><div class="mf"><div class="fn">七组合计成交额</div><div class="fd"><span class="lf">不再是单独一张卡，现在是倍数卡的分子。</span>这 7 组 ETF 在二级市场一共成交了多少钱（截至所标时刻）。<em>≠ 申购赎回金额，≠ 资金净流入，≠ 机构买入量</em></div></div><div class="mf"><div class="fn">上证收盘</div><div class="fd"><span class="lf">大盘背景，放在第八格多日异常成交额图中。</span>上证综指当日收盘点位与涨跌幅，与 ETF 名单没有对应关系。<em>不作为 ETF 资金判断的依据</em></div></div><div class="mf"><div class="fn">图内元素</div><div class="fd"><span class="lf">分时图里的线、柱分别是什么。</span>涨跌幅线 = 相对昨收的涨跌幅%，<em>不是价格本身</em>；七图分别按各自当日有效涨跌幅最小值与最大值自适应，上下留10%空间并取易读刻度，不共用最大波动、不强制对称；横轴取各自已有时间首尾；分钟成交额从零到本图最大值留空间，价格在悬浮框展示；每根柱的总高度是实际成交额，蓝色只标超过门槛且高于历史基准的那部分，<em>只标相对放量，不标买卖方向或成交者身份</em>。</div></div>
    <div class="mmore">
     <h4>成分合计</h4><p>上证50：510050；沪深300：510300,510310,510330,159919；中证A500：159352,563220,159353；中证500：510500,159922,512500,510580；中证1000：512100,159845,560010,159629；创业板：159915,159952,159949,159977；科创50：588000,588080。创业板统一包含创业板50（159949）；固定清单，不按当天成交占比动态增删。上证180属于独立指数，不并入上证50。ETF交易额之和不代表去重资金流。</p><h4>公式</h4>
     <ul>
-     <li>22 只 ETF 逐只、逐分钟计算。用此前 20 个交易日同一分钟的成交额中位数作为基准；基准为正且实际额达到其 2 倍时，只计实际额减基准。再按组和日期汇总。北京时间 09:30–09:34、14:56–15:00 和 13:00 不计异常，原始成交保留。顶部、各组和第八格用同一口径；盘中只累计全部成分已有数据的分钟，不足 20 个完整基准日则留空。</li>
+     <li>先合计同组 ETF 的每分钟实际成交额。创业板严格超过 3 亿、科创50 严格超过 2 亿、其余五组严格超过 1 亿的分钟才统计。逐分钟用实际额减去该组此前 20 个交易日同一分钟成交额的中位数，差额为负也扣减总额，但不画蓝段。北京时间 09:30–09:34、14:56–15:00 和 13:00 不计异常，原始成交保留。顶部、各组和第八格用同一口径；盘中只累计全部成分已有数据的分钟，不足 20 个完整基准日则留空。</li>
      <li>主动净买入 =（外盘 − 内盘）/（外盘 + 内盘）× 累计成交额。</li>
      <li>同时点倍数 = 当日累计成交额 ÷（20 日均额 × 该时点历史平均已走完比例）；分子分母按同一固定成分、同一时刻合并，不相加倍数。</li>
      <li>尾盘占比 = 14:30–15:00 成交额 ÷ 全天成交额，只在收盘后计算。</li>
@@ -471,7 +471,7 @@ function sameTime(code,amt,lastT){
  return {den,x:amt/den,prog:+(prog*100).toFixed(1),done:+(amt/b.avg_amt_yi).toFixed(2),avg:b.avg_amt_yi,n:b.sample_days}
 }
 /* 卡片标题：名称 / 代码 / 涨跌幅标签 / 估算大数字（涨跌只用符号，不用颜色） */
-const ABNORMAL_VERSION='etf-abnormal-20d-2x-skip5-v2';
+const ABNORMAL_VERSION='etf-abnormal-group-threshold-20d-skip5-v3';
 let displayedAbnormal=null;
 async function decodeAbnormal(summary){
  if(!summary?.minutes_deflate)return null;
@@ -519,14 +519,15 @@ function drawEtf(i,m,detail=null){const [n]=E[i];if(!m||!Array.isArray(m.t)||!Ar
  const isMinute=(m.interval_minutes||1)===1,est=isMinute?uiNumber(detail?.total):null;
  const hits=m.t.map(t=>isMinute?detail?.byTime.get(t):null);
  const excess=hits.map(h=>h?.[1]??null),basis=hits.map(h=>h?.[0]??null);
- const remaining=a.map((v,k)=>uiNumber(v)==null?null:Math.max(0,v-(excess[k]??0)));
+ const highlighted=excess.map(v=>v>0?v:null);
+ const remaining=a.map((v,k)=>uiNumber(v)==null?null:Math.max(0,v-(highlighted[k]??0)));
  const last=pct.at(-1)??null;
  document.getElementById("t"+i).innerHTML=head(n,est,last,m.interval_minutes||1,m.total_amt_yi??m.amt);
  const ax=k=>({type:"category",data:t,min:0,max:t.length-1,gridIndex:k,axisLabel:{show:k==1,showMinLabel:true,showMaxLabel:true,alignMinLabel:'left',alignMaxLabel:'right',fontSize:10,color:V.axis,margin:6,hideOverlap:true},axisTick:{show:false},axisLine:{show:k==1,lineStyle:{color:V.base}}});
  const ya=(k,extra)=>Object.assign({gridIndex:k,splitNumber:2,splitLine:{show:false},axisLabel:{fontSize:10,color:V.axis},axisLine:{show:false},axisTick:{show:false}},extra);
  if(!charts[i]){document.getElementById("n"+i).style.display="flex";document.getElementById("n"+i).textContent="图表组件未加载";return est}
  const money=v=>pointNumber(v,4,' 亿');
- const tooltip=compactHover(charts[i],t,[indexPointField(i,m,t,n),{name:'主ETF价格',data:p,format:v=>pointNumber(v,3)},{name:'主ETF涨跌幅',data:pct,format:v=>pointNumber(v,2,'%')},{name:'实际成交额',data:a,format:money},...(isMinute?[{name:'同分钟基准合计',data:basis,format:v=>pointNumber(v,5,' 亿')},{name:'异常成交额',data:excess,format:(v,k)=>v!=null?pointNumber(v,5,' 亿'):detail?.excluded.has(m.t[k])?'不计入':'—'}]:[])]);
+ const tooltip=compactHover(charts[i],t,[indexPointField(i,m,t,n),{name:'主ETF价格',data:p,format:v=>pointNumber(v,3)},{name:'主ETF涨跌幅',data:pct,format:v=>pointNumber(v,2,'%')},{name:'实际成交额',data:a,format:money},...(isMinute?[{name:'本组同分钟中位数',data:basis,format:v=>pointNumber(v,5,' 亿')},{name:'异常成交额',data:excess,format:(v,k)=>v!=null?pointNumber(v,5,' 亿'):detail?.excluded.has(m.t[k])?'不计入':'—'}]:[])]);
  charts[i].setOption({backgroundColor:"transparent",animation:false,tooltip,axisPointer:{link:[{xAxisIndex:"all"}]},
   grid:[{top:6,height:"59%",left:44,right:24},{top:"68%",bottom:22,left:44,right:24}],
   xAxis:[ax(0),ax(1)],yAxis:[
@@ -535,7 +536,7 @@ function drawEtf(i,m,detail=null){const [n]=E[i];if(!m||!Array.isArray(m.t)||!Ar
   series:[{name:"涨跌幅%",type:"line",data:pct,showSymbol:false,lineStyle:{color:V.line,width:1.4},
     markLine:{symbol:"none",silent:true,label:{show:false},lineStyle:{color:V.zero,type:"solid",width:1},data:pctAxis.min<=0&&pctAxis.max>=0?[{yAxis:0}]:[]}},
   {name:"其余成交额",type:"bar",xAxisIndex:1,yAxisIndex:1,stack:'amount',barCategoryGap:"15%",itemStyle:{color:V.barLo},data:remaining},
-  {name:"异常成交额",type:"bar",xAxisIndex:1,yAxisIndex:1,stack:'amount',itemStyle:{color:V.barHi},data:excess}]},true);
+  {name:"异常成交额",type:"bar",xAxisIndex:1,yAxisIndex:1,stack:'amount',itemStyle:{color:V.barHi},data:highlighted}]},true);
  return est}
 function noMin(i){const [n]=E[i];if(charts[i])charts[i].clear();document.getElementById("t"+i).innerHTML=head(n,null,null);const x=document.getElementById("n"+i);x.style.display="flex";x.textContent="该日分时暂不可用"}
 async function sseRows(){if(view=="live"&&LIVE&&LIVE.sse){SSEK=LIVE.sse;return SSEK}if(!SSEK||view=="live"){const k=(await j("https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=sh000001,day,,,60,qfq")).data.sh000001;SSEK=(k.day||k.qfqday)}return SSEK}
@@ -551,7 +552,7 @@ function drawSum(){
  const tooltip=compactHover(charts[7],ds,[{name:'异常成交额',data:total,format:v=>pointNumber(v,2,' 亿')},...E.map(([name],i)=>({name,data:groups[i],format:v=>pointNumber(v,2,' 亿')})),{name:'上证指数',data:close,format:v=>pointNumber(v,2,' 点')}]);
  charts[7].setOption({animation:false,tooltip,legend:{show:false},axisPointer:{link:[{xAxisIndex:'all'}]},
  grid:[{left:52,right:44,top:8,height:'40%'},{left:52,right:44,top:'54%',bottom:32}],
- xAxis:[{...ax(0),axisLabel:{show:false}},ax(1)],yAxis:[{type:'value',gridIndex:0,min:0,name:'',axisLabel:{fontSize:12},splitLine:{lineStyle:{color:V.grid}}},{type:'value',gridIndex:1,scale:true,name:'',axisLabel:{fontSize:12},splitLine:{lineStyle:{color:V.grid}}}],
+ xAxis:[{...ax(0),axisLabel:{show:false}},ax(1)],yAxis:[{type:'value',gridIndex:0,name:'',axisLabel:{fontSize:12},splitLine:{lineStyle:{color:V.grid}}},{type:'value',gridIndex:1,scale:true,name:'',axisLabel:{fontSize:12},splitLine:{lineStyle:{color:V.grid}}}],
  series:E.map((e,i)=>({name:e[0],type:'bar',stack:'r',barMaxWidth:18,itemStyle:{color:COL[i]},data:groups[i]})).concat([{name:'上证指数',type:'line',xAxisIndex:1,yAxisIndex:1,showSymbol:false,connectNulls:false,lineStyle:{color:V.sse,width:1.5},data:close}])},true);
  charts[7].off('click');charts[7].on('click',event=>{if(ds[event.dataIndex]){sel.value=ds[event.dataIndex]===TODAY?'live':ds[event.dataIndex];onSel()}})
 }
