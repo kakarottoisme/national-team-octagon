@@ -27,7 +27,6 @@ body{font-variant-numeric:tabular-nums}
 .post-close .kpis>.kpi{min-height:0;padding:8px 16px}
 .post-close .kpi .vl{margin:0}
 .post-close .kpi .ft:empty{display:none}
-.post-close #marginKpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 .post-close .post-card{min-width:0;margin:0;padding:0}
 .post-close .post-card-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 16px 0}
 .post-close .post-card-head>div{flex:1 1 160px;min-width:0}
@@ -49,10 +48,23 @@ body{font-variant-numeric:tabular-nums}
 .post-close #memberCompare tbody th{position:static}
 .post-close #memberCompare .member-point-date{display:block;font-size:var(--type-sec-meta);line-height:var(--type-sec-meta-lh)}
 .post-close .post-etf-chart{height:260px}
-.post-close #ch{height:380px}
+.post-close .margin-chart-card{padding:4px 16px 12px}
+.post-close .margin-chart-card .post-controls{padding:8px 0 12px}
+.post-close .margin-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line-2);padding:10px 0;gap:8px}
+.post-close .margin-summary-item{min-width:0;padding-left:16px;border-left:1px solid var(--line-2)}
+.post-close .margin-summary-item:first-child{padding-left:0;border-left:0}
+.post-close .margin-summary-label,.post-close .margin-detail{display:block;font-size:13px;line-height:20px}
+.post-close .margin-summary-value{display:block;font-size:22px;line-height:30px;overflow-wrap:normal}
+.post-close .margin-summary-value small{font-size:13px;white-space:nowrap}
+.post-close .margin-summary-status{margin-top:6px}
+.post-close #ch{position:relative;height:428px;margin:6px 0 0}
+.post-close #marginPlot{width:100%;height:100%;overflow:hidden}
+.post-close h3.margin-axis-title{pointer-events:none;position:absolute;z-index:1;left:0;top:8px;margin:0;font-size:14px;line-height:22px;font-weight:600}
+.post-close .margin-axis-title:nth-of-type(2){top:138px}
+.post-close .margin-axis-title:nth-of-type(3){top:268px}
+.post-close #ch:focus-visible{outline:3px solid var(--brand-emphasis);outline-offset:2px}
 .post-close #memberLine{height:270px}
 .post-close #memberBar{height:248px}
-.post-close .margin-readout{padding:0 16px}
 .post-close #memberDetail .post-card-head{padding-bottom:8px}
 .post-close .tbx{max-height:248px;border-top:1px solid var(--line-2)}
 .post-close .tbx:focus-visible{outline-offset:-3px}
@@ -71,13 +83,16 @@ body{font-variant-numeric:tabular-nums}
 }
 @media(max-width:699px){
  .post-close .kpis>.kpi{padding-inline:12px}
- .post-close #marginKpis{grid-template-columns:minmax(0,1fr)}
  .post-close .post-etf-chart,.post-close #memberLine{height:240px}
- .post-close #ch{height:350px}
+ .post-close .margin-chart-card{padding-inline:12px}
+ .post-close .margin-chart-card .post-controls{gap:8px 12px}
+ .post-close .margin-summary-item{padding-left:8px}
+ .post-close .margin-summary-value{font-size:18px;line-height:26px}
+ .post-close #ch{height:416px}
  .post-close #memberBar{height:230px}
  .post-close .post-card-head{padding-inline:12px}
  .post-close .post-card-head>.post-select{flex:1 1 100%}
- .post-close .post-controls,.post-close .margin-readout{padding-inline:12px}
+ .post-close .post-controls{padding-inline:12px}
 }
 </style>
 </head><body data-ui-version="3" class="ui-page" data-ui-view="margin">
@@ -105,20 +120,18 @@ body{font-variant-numeric:tabular-nums}
  </div>
 </section>
 <section id="marginSection" class="post-module" aria-labelledby="marginTitle">
- <div class="sec"><h2 id="marginTitle">两融余额与指数走势</h2><span class="side" id="st">加载中…</span></div>
- <div id="marginKpis" class="kpis"></div>
- <section class="panel post-card" aria-label="两融余额及指数历史对照">
+ <div class="sec"><h2 id="marginTitle">两融余额、担保比例与指数走势</h2><span class="side" id="st">加载中…</span></div>
+ <section class="panel post-card margin-chart-card" aria-label="两融余额、担保比例与指数历史对照">
   <div class="ctl-row post-controls"><div class="date-tools" role="group" aria-label="两融观察区间"><button type="button" data-range="30" onclick="setMarginRange(30)">最近30天</button><button type="button" data-range="90" class="on" onclick="setMarginRange(90)">最近90天</button><button type="button" data-range="1Y" onclick="setMarginRange('1Y')">最近1年</button><button type="button" data-range="3Y" onclick="setMarginRange('3Y')">最近3年</button><button type="button" data-range="ALL" onclick="setMarginRange('ALL')">全部</button></div>
    <label class="post-select" for="marginIndex"><span>对照指数</span><select id="marginIndex" onchange="drawMargin()"></select></label>
    <label class="post-select" for="marginDate"><span>日期</span><select id="marginDate" onchange="selectMarginDay()"></select></label>
   </div>
-  <div class="post-meta margin-readout" id="marginReadout"><span id="marginDayValues" role="status"></span></div>
-  <div id="ch" class="ch post-chart"></div>
-  <section class="post-card-head" aria-labelledby="collateralTitle">
-   <div><h3 id="collateralTitle">两融平均维持担保比例</h3><p class="post-meta" id="collateralLatest" role="status">加载中…</p></div>
-   <span class="post-meta">观察区间 240%–260%</span>
-  </section>
-  <div id="collateralChart" class="ch post-chart post-etf-chart" aria-label="两融平均维持担保比例走势"></div>
+  <div class="margin-summary" id="marginDayValues" role="status"><span>读数加载中…</span></div>
+  <div class="post-meta margin-summary-status" id="collateralLatest" role="status">担保比例加载中…</div>
+  <div id="ch" tabindex="0" aria-label="三项走势，左右方向键选日，Home 和 End 跳至首尾，Esc 关闭悬浮读数" onkeydown="marginKeyboard(event)">
+   <h3 class="margin-axis-title">两融余额（亿元）</h3><h3 class="margin-axis-title">平均维持担保比例（%）</h3><h3 id="marginIndexHeading" class="margin-axis-title">对照指数（点）</h3>
+   <div id="marginPlot" aria-hidden="true"></div>
+  </div>
  </section>
 </section>
 <section id="memberHoldings" class="post-module" aria-labelledby="memberTitle">
@@ -168,7 +181,7 @@ body{font-variant-numeric:tabular-nums}
 <dt>成交均价</dt><dd>当日成交额除以成交量。成交量为 0 或缺失时，不拿收盘价代替。</dd>
 <dt>估算净流入</dt><dd>（当日份额 − 前一官方交易日份额）× 当日成交均价。缺数据不补零，份额拆分或合并不计入申赎。历史合计只加当日可计算的标的，覆盖数随日期变化。</dd>
 <dt>深市</dt><dd>主源为深交所 fund_jjgm 逐基金历史规模接口，每行自带官方 size_date（万份），与沪市同一交易日对齐后才参与计算。接口失败时降级保留基金列表「当前规模」无日期快照，只留痕，不写成交易日，不参与合计。</dd>
-</dl><h4>两融余额与指数</h4><p>日频收盘数据（非分钟级）。两融余额 = 沪市 + 深市融资融券余额（亿元，上图），交易所次日披露，通常滞后 1 个交易日。指数为收盘点位（下图，线性刻度）；通过指数选择器切换。科创板用科创50（000688）。数据：akshare（交易所/新浪）。</p><p>平均维持担保比例直接取<a href="https://www.csdata.cn/cmsmc/cgfb/rzrqsj/rzrqscmrsjtj/index.html" target="_blank" rel="noopener">中证数据融资融券日报</a>发布的同名字段，是全市场指标，不用两融余额反推。240%–260% 是文章给出的观察区间，不是账户预警线或交易信号。未披露日期不补值。</p><h4>中信期货代客 · 上榜持仓</h4><div class="foot" id="memberLineFoot">净空折线：仅可观测日连线，未上榜/单边数据为 null 不补 0 不连线。</div><div class="foot">选中某一交易日，看 IH/IF/IC/IM 前20会员上榜汇总的多头、空头和净空，再用折线看 30/90 日趋势。可观测净空 = 空 − 多（仅上榜可观测，未上榜合约不补 0）。</div><div class="foot">仅统计选中日上榜前20合约；中信期货在某合约跌出前20时该合约被剔除，未上榜不代表为 0。</div><dl>
+</dl><h4>两融余额、担保比例与指数</h4><p>日频收盘数据（非分钟级）。两融余额 = 沪市 + 深市融资融券余额（亿元），交易所次日披露，通常滞后 1 个交易日。指数为收盘点位（线性刻度）；三项按同一交易日对齐，纵轴独立；通过指数选择器切换。余额差额为相邻披露日之差，不等于融资买入额。科创板用科创50（000688）。数据：akshare（交易所/新浪）。</p><p>平均维持担保比例直接取<a href="https://www.csdata.cn/cmsmc/cgfb/rzrqsj/rzrqscmrsjtj/index.html" target="_blank" rel="noopener">中证数据融资融券日报</a>发布的同名字段，是全市场指标，不用两融余额反推。240%–260% 是文章给出的观察区间，不是账户预警线或交易信号。未披露日期不补值。</p><h4>中信期货代客 · 上榜持仓</h4><div class="foot" id="memberLineFoot">净空折线：仅可观测日连线，未上榜/单边数据为 null 不补 0 不连线。</div><div class="foot">选中某一交易日，看 IH/IF/IC/IM 前20会员上榜汇总的多头、空头和净空，再用折线看 30/90 日趋势。可观测净空 = 空 − 多（仅上榜可观测，未上榜合约不补 0）。</div><div class="foot">仅统计选中日上榜前20合约；中信期货在某合约跌出前20时该合约被剔除，未上榜不代表为 0。</div><dl>
   <dt>数据来源</dt><dd>CFFEX 每日约16:30公布分品种分合约前20会员多空持仓（GBK CSV）。</dd>
   <dt>主体</dt><dd id="memberName">—</dd>
   <dt>选中日</dt><dd id="memberAsOf">—</dd>
@@ -197,40 +210,72 @@ function renderIfChanged(previous,inputs,render){
  return next;
 }
 let marginData=null,marginChart=null,marginDates=[],marginRange=90,marginBusy=false,marginFollowLatest=true,marginKey=null,marginIndexKey=null,marginDataKey=null,marginOptionsKey=null;
+let marginBalanceDate=null,marginBalanceDelta=null;
 function selectMarginDay(){
  const selected=document.getElementById('marginDate').value;
- marginFollowLatest=selected===Object.keys(marginData?.margin||{}).sort().at(-1);
+ marginFollowLatest=selected===marginDates.at(-1);
  marginDay();
+}
+function fmtMargin(v,i){
+ return v==null?'—':v.toLocaleString('zh-CN',{minimumFractionDigits:i===1?2:0,maximumFractionDigits:2})+(i===1?'%':i===0?' 亿元':' 点');
 }
 function marginDay(){
  const date=document.getElementById('marginDate').value,key=document.getElementById('marginIndex').value;
- const v=uiNumber(marginData?.margin?.[date]),ix=uiNumber(marginData?.index?.[key]?.[date]);
- const collateral=typeof marginCollateralDay==='function'?marginCollateralDay(date):'';
- document.getElementById('marginDayValues').textContent=date+' · 两融余额 '+(v==null?'该日未披露':v.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元')+' · '+key+' '+(ix==null?'该日缺失':ix.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 点')+collateral;
- if(marginChart)marginChart.dispatchAction({type:'showTip',seriesIndex:0,dataIndex:marginDates.indexOf(date)});
+ if(!date)return;
+ const v=uiNumber(marginData?.margin?.[date]),ix=uiNumber(marginData?.index?.[key]?.[date]),ratio=collateralData?.days?.[date]?.pct;
+ const r=document.getElementById('marginDayValues');
+ r.innerHTML=[['两融余额',v],['担保比例',ratio],[key,ix]].map(([label,value],i)=>{
+  const n=fmtMargin(value,i),unit=n.indexOf(' '),display=unit<0?uiEsc(n):uiEsc(n.slice(0,unit))+' <small>'+uiEsc(n.slice(unit+1))+'</small>';
+  const change=i===0&&date===marginBalanceDate&&marginBalanceDelta!=null?'<span class="margin-detail">较上日 '+(marginBalanceDelta>=0?'+':'')+uiEsc(fmtMargin(marginBalanceDelta,0))+'</span>':'';
+  return '<div class="margin-summary-item"><span class="margin-summary-label">'+uiEsc(label)+'</span><span class="margin-summary-value">'+display+'</span>'+change+'</div>';
+ }).join('');
 }
-function setMarginRange(n){marginRange=n;document.querySelectorAll('[data-range]').forEach(b=>{const on=String(n)===b.dataset.range;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});drawMargin();drawCollateral()}
+function marginKeyboard(e){
+ if(e.key==='Escape'){marginChart?.dispatchAction({type:'hideTip'});marginChart?.dispatchAction({type:'updateAxisPointer',currTrigger:'leave'});return}
+ const ds=document.getElementById('marginDate'),i=marginDates.indexOf(ds.value);
+ const j={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:marginDates.length-1}[e.key];
+ if(j==null||i<0)return;
+ e.preventDefault();ds.value=marginDates[Math.max(0,Math.min(j,marginDates.length-1))];selectMarginDay();
+}
+function setMarginRange(n){marginRange=n;document.querySelectorAll('[data-range]').forEach(b=>{const on=String(n)===b.dataset.range;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});drawMargin()}
 function drawMargin(){
  if(!marginData)return;
  const d=marginData,key=document.getElementById('marginIndex').value;
  const published=Object.keys(d.margin).sort(),latest=published.at(-1),prev=published.at(-2);
- const dates=[...new Set([...published,...Object.keys(d.index[key]||{})])].filter(x=>x>=published[0]).sort();
- marginDates=observationWindow(dates,marginRange,latest).dates;
+ const ratios=collateralData?.days||{},ratioDays=Object.keys(ratios).sort(),first=[published[0],ratioDays[0]].filter(Boolean).sort()[0],end=[latest,ratioDays.at(-1)].filter(Boolean).sort().at(-1);
+ const dates=[...new Set([...published,...ratioDays,...Object.keys(d.index[key]||{})])].filter(x=>x>=first&&x<=end).sort();
+ marginDates=observationWindow(dates,marginRange,end).dates;
  const ds=document.getElementById('marginDate'),old=ds.value;
  marginOptionsKey=renderIfChanged(marginOptionsKey,marginDates,()=>{ds.innerHTML=marginDates.slice().reverse().map(date=>'<option>'+date+'</option>').join('')});
  // Default/latest mode follows new disclosures; only an explicit history choice stays pinned.
  if(!marginFollowLatest&&marginDates.includes(old))ds.value=old;else marginFollowLatest=true;
- const value=uiNumber(d.margin[latest]),change=prev?value-d.margin[prev]:null;
- document.getElementById('marginKpis').innerHTML=[['最新两融余额',value?.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元','数据日 '+latest],['较上一发布日',change==null?'—':(change>=0?'+':'')+change.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元','余额差额，不等于融资买入额']].map(x=>'<div class="kpi"><div class="lb">'+uiEsc(x[0])+'</div><div class="vl">'+uiEsc(x[1])+'</div><div class="ft">'+uiEsc(x[2])+'</div></div>').join('');
- if(!window.echarts){document.getElementById('ch').textContent='图表组件未加载，指定日读数仍可查看';marginDay();return}
- if(!marginChart)marginChart=echarts.init(document.getElementById('ch'),null,{renderer:'svg'});
- const ax=gridIndex=>({type:'category',gridIndex,data:marginDates,axisLabel:{color:'#1f2733',fontSize:12,hideOverlap:true},axisTick:{show:false},axisLine:{lineStyle:{color:'#e1e4e9'}}});
- const balances=marginDates.map(x=>uiNumber(d.margin[x])),closes=marginDates.map(x=>uiNumber(d.index[key]?.[x]));
- marginKey=renderIfChanged(marginKey,[key,marginDates,balances,closes],()=>{marginChart.setOption({backgroundColor:'transparent',animation:false,color:['#3d6a9e','#6b8aae'],tooltip:{trigger:'axis',confine:true,valueFormatter:v=>v==null?'未披露':Number(v).toLocaleString('zh-CN',{maximumFractionDigits:2})},axisPointer:{link:[{xAxisIndex:'all'}]},
- grid:[{top:42,left:16,right:24,height:'37%',containLabel:true},{top:'58%',left:16,right:24,bottom:30,containLabel:true}],
- xAxis:[{...ax(0),axisLabel:{show:false}},ax(1)],yAxis:[{type:'value',gridIndex:0,name:'两融余额（亿元）',scale:true,axisLabel:{fontSize:12},nameTextStyle:{fontSize:14},splitLine:{lineStyle:{color:'#eef1f4'}}},{type:'value',gridIndex:1,name:key+'（点）',scale:true,axisLabel:{fontSize:12},nameTextStyle:{fontSize:14},splitLine:{lineStyle:{color:'#eef1f4'}}}],
- series:[{name:'两融余额（亿元）',type:'line',showSymbol:marginDates.length===1,connectNulls:false,lineStyle:{width:2},data:balances},{name:key+'（点）',type:'line',xAxisIndex:1,yAxisIndex:1,showSymbol:marginDates.length===1,connectNulls:false,data:closes}]},true);
- marginChart.off('click');marginChart.on('click',e=>{if(marginDates[e.dataIndex]){ds.value=marginDates[e.dataIndex];selectMarginDay()}});});marginDay();
+ marginBalanceDate=latest;marginBalanceDelta=prev?uiNumber(d.margin[latest])-uiNumber(d.margin[prev]):null;
+ document.getElementById('marginIndexHeading').textContent=key+'（点）';
+ if(!window.echarts){document.getElementById('marginPlot').textContent='图表暂不可用，仍可按日期查看读数';marginDay();return}
+ if(!marginChart){
+  marginChart=echarts.init(document.getElementById('marginPlot'),null,{renderer:'svg'});
+  marginChart.getZr().on('click',e=>{
+   const point=[e.offsetX,e.offsetY],axis=[0,1,2].find(i=>marginChart.containPixel({gridIndex:i},point));
+   if(axis==null)return;
+   const date=marginDates[marginChart.convertFromPixel({xAxisIndex:axis},point[0])];
+   if(date){document.getElementById('marginDate').value=date;selectMarginDay()}
+  });
+ }
+ const names=['两融余额','平均维持担保比例',key],colors=['#3f6baf','#446b99','#9a7549'],dateFormat=x=>marginDates.length>120?x.slice(0,7):x.slice(5);
+ const ax=i=>({type:'category',gridIndex:i,data:marginDates,boundaryGap:false,axisLabel:{show:i===2,color:'#1f2733',fontSize:12,margin:12,hideOverlap:true,showMinLabel:true,showMaxLabel:true,formatter:dateFormat},axisPointer:{label:{show:false},lineStyle:{color:'#9baec6',type:'dashed'}},axisTick:{show:false},axisLine:{show:i===2,lineStyle:{color:'#ccd5df'}}});
+ const y=i=>({type:'value',gridIndex:i,scale:true,splitNumber:3,axisLabel:{color:'#1f2733',fontSize:12,formatter:v=>v.toLocaleString('zh-CN',{maximumFractionDigits:2})+(i===1?'%':'')},splitLine:{lineStyle:{color:'#f0f1f4'}},axisLine:{show:false},axisTick:{show:false}});
+ const balances=marginDates.map(x=>uiNumber(d.margin[x])),closes=marginDates.map(x=>uiNumber(d.index[key]?.[x])),coverage=marginDates.map(x=>ratios[x]?.pct??null);
+ const grid=i=>({top:34+i*134,height:88,left:62,right:36});
+ const tipPosition=(pos,_items,_el,_rect,size)=>{
+  const [x,y]=pos,[w,h]=size.contentSize,[vw,vh]=size.viewSize;
+  return [Math.max(8,Math.min(x+12+w<=vw-8?x+12:x-w-12,vw-w-8)),Math.max(8,Math.min(y+12+h<=vh-8?y+12:y-h-12,vh-h-8))];
+ };
+ marginKey=renderIfChanged(marginKey,[key,marginDates,balances,closes,coverage],()=>{marginChart.setOption({backgroundColor:'transparent',animation:false,
+  tooltip:{trigger:'axis',triggerOn:'mousemove|click',confine:true,position:tipPosition,textStyle:{fontSize:13,color:'#1f2733'},formatter:rows=>{const p=Array.isArray(rows)?rows[0]:rows,i=p?.dataIndex;if(i==null)return '';return uiEsc(marginDates[i])+'<br>'+[balances,coverage,closes].map((a,j)=>uiEsc(names[j])+'：'+fmtMargin(a[i],j)).join('<br>')}},
+  axisPointer:{link:[{xAxisIndex:'all'}]},grid:[0,1,2].map(grid),
+  xAxis:[ax(0),ax(1),ax(2)],yAxis:[y(0),{...y(1),min:e=>Number.isFinite(e.min)?Math.min(240,Math.floor(e.min/10)*10):240,max:e=>Number.isFinite(e.max)?Math.max(260,Math.ceil(e.max/10)*10):260},y(2)],
+  series:[balances,coverage,closes].map((data,i)=>({name:names[i],type:'line',xAxisIndex:i,yAxisIndex:i,data,connectNulls:false,showSymbol:data.filter(v=>v!=null).length===1,lineStyle:{width:i===2?1.4:2,color:colors[i]},itemStyle:{color:colors[i]},...(i===1&&data.some(v=>v!=null)?{markArea:{silent:true,itemStyle:{color:'rgba(68,107,153,.08)'},label:{show:false},data:[[{yAxis:240},{yAxis:260}]]}}:{})}))},true);});
+ marginDay();
  const u=new URL(location.href);u.searchParams.set('range',marginRange);u.searchParams.set('index',key);history.replaceState(null,'',u);
 }
 async function refreshMargin(){
@@ -240,33 +285,16 @@ async function refreshMargin(){
  marginIndexKey=renderIfChanged(marginIndexKey,keys,()=>{select.replaceChildren();keys.forEach(k=>{const opt=document.createElement('option');opt.value=k;opt.textContent=k;select.append(opt)});select.value=keys.includes(old)?old:(d.index['沪深300']?'沪深300':keys[0])});const q=new URLSearchParams(location.search).get('range');if(['ALL','1Y','3Y','1','30','90'].includes(q))marginRange=q==='1'?'1Y':(['ALL','1Y','3Y'].includes(q)?q:+q);
  if(changed){setMarginRange(marginRange);window.dispatchEvent(new Event('etf-index-ready'));marginDataKey=dataKey}
  document.getElementById('st').textContent='余额截至 '+Object.keys(d.margin).sort().at(-1)+' · 日度数据';pageNotice('')
- }catch(e){document.getElementById('st').textContent=marginData?'本次未更新 · 保留上次可用数据':'两融数据暂不可用';if(!marginData)document.getElementById('ch').textContent='暂未加载到数据，点击刷新重试';pageNotice('本次数据未更新成功，缺失不表示余额为零。')}
+ }catch(e){document.getElementById('st').textContent=marginData?'本次未更新 · 保留上次可用数据':'两融数据暂不可用';if(!marginData)document.getElementById('marginPlot').textContent='暂未加载到数据，点击刷新重试';pageNotice('本次数据未更新成功，缺失不表示余额为零。')}
  finally{marginBusy=false}
 }
 // The new metric has its own disclosure date and never blocks balances or ETF data.
-let collateralData=null,collateralChart=null,collateralKey=null,collateralFailed=false;
-function marginCollateralDay(day){
- const value=collateralData?.days[day]?.pct;
- return day?' · 平均维持担保比例 '+(value==null?'—':value.toFixed(2)+'%'):'';
-}
-function drawCollateral(){
- if(!collateralData)return;
- const days=Object.keys(collateralData.days).sort(),latest=days.at(-1),previous=days.at(-2),value=collateralData.days[latest].pct;
- const change=previous?value-collateralData.days[previous].pct:null;
- const label=document.getElementById('collateralLatest');
- label.textContent=value.toFixed(2)+'% · '+latest+(change==null?'':' · 较上一披露日 '+(change>0?'+':'')+change.toFixed(2)+' 个百分点')+(collateralFailed?' · 暂未更新':'');
- const el=document.getElementById('collateralChart');if(!window.echarts)return;
- const first=days[0],calendar=Object.keys(marginData?.margin||{}).filter(day=>day>=first&&day<=latest);
- const dates=observationWindow([...new Set([...days,...calendar])].sort(),marginRange,latest).dates;
- const values=dates.map(day=>collateralData.days[day]?.pct??null);
- if(!collateralChart)collateralChart=echarts.init(el,null,{renderer:'svg'});
- collateralKey=renderIfChanged(collateralKey,[dates,values],()=>collateralChart.setOption({animation:false,
-  grid:{left:52,right:20,top:18,bottom:32},
-  tooltip:{trigger:'axis',confine:true,valueFormatter:v=>v==null?'—':Number(v).toFixed(2)+'%'},
-  xAxis:{type:'category',data:dates,axisLabel:{hideOverlap:true,showMinLabel:true,showMaxLabel:true,formatter:d=>dates.length>120?d:d.slice(5)},axisTick:{show:false}},
-  yAxis:{type:'value',scale:true,min:e=>Math.floor(Math.min(240,e.min)/10)*10,max:e=>Math.ceil(Math.max(260,e.max)/10)*10,axisLabel:{formatter:'{value}%'},splitLine:{lineStyle:{color:'#eef1f4'}}},
-  series:[{name:'平均维持担保比例',type:'line',data:values,connectNulls:false,showSymbol:values.filter(v=>v!=null).length===1,lineStyle:{color:'#3f6baf',width:2},itemStyle:{color:'#3f6baf'},
-   markArea:{silent:true,itemStyle:{color:'rgba(68,107,153,.08)'},label:{show:false},data:[[{yAxis:240},{yAxis:260}]]}}]},true));
+let collateralData=null,collateralFailed=false;
+function renderCollateralStatus(){
+ const days=Object.keys(collateralData?.days||{}).sort(),latest=days.at(-1);
+ document.getElementById('collateralLatest').textContent=latest
+  ? '比例截至 '+latest+' · 观察区间 240%–260%'+(collateralFailed?' · 暂未更新':'')
+  : '担保比例暂不可用';
 }
 async function refreshCollateral(){
  try{
@@ -274,10 +302,15 @@ async function refreshCollateral(){
   const entries=Object.entries(next?.days||{});
   if(next?.schema!=='csdata-margin-collateral-1'||!entries.length||entries.some(([d,r])=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isFinite(r?.pct)||r.pct<=0||r.pct>=1000))throw Error('invalid collateral data');
   collateralData=next;collateralFailed=false;
- }catch(e){collateralFailed=true;document.getElementById('collateralLatest').textContent='担保比例暂不可用'}
- drawCollateral();if(marginData)marginDay();
+ }catch(e){collateralFailed=true}
+ renderCollateralStatus();if(marginData)drawMargin();
 }
-addEventListener('resize',()=>{marginChart?.resize();collateralChart?.resize()});
+const resizeMargin=()=>{
+ const el=document.getElementById('marginPlot');
+ if(marginChart&&el.clientWidth&&el.clientHeight&&(marginChart.getWidth()!==el.clientWidth||marginChart.getHeight()!==el.clientHeight))marginChart.resize();
+};
+if('ResizeObserver' in window)new ResizeObserver(resizeMargin).observe(document.getElementById('marginPlot'));
+else addEventListener('resize',resizeMargin);
 </script><script>
 /* ===== Unified dashboard dialogs and route continuity ===== */
 window.uiPanel=(()=>{

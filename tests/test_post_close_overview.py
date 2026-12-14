@@ -28,7 +28,7 @@ class PostCloseTests(unittest.TestCase):
         for level, title in [(2,'中信期货代客 · 上榜持仓'),(3,'选中日持仓概览'),(3,'持仓走势（手）'),(3,'选中日多/空对比（手）')]:
             self.assertEqual(len(re.findall(fr'<h{level}[^>]*>'+re.escape(title)+fr'</h{level}>',m)),1)
             self.assertNotRegex(f,r'<h[23][^>]*>'+re.escape(title)+r'</h[23]>')
-        for section,contents in [('shareFlows',('flowKpis','aggChart','oneChart')),('marginSection',('marginKpis','marginIndex','marginDate','marginDayValues','ch')),('memberHoldings',('memberDate','memberKpis','memberLine','memberBar','memberTable'))]:
+        for section,contents in [('shareFlows',('flowKpis','aggChart','oneChart')),('marginSection',('marginIndex','marginDate','marginDayValues','collateralLatest','ch','marginPlot')),('memberHoldings',('memberDate','memberKpis','memberLine','memberBar','memberTable'))]:
             self.assertIn(f'href="#{section}"',m)
             block=m.split(f'<section id="{section}"',1)[1]
             for next_section in ('marginSection','memberHoldings'):
@@ -159,12 +159,12 @@ async function run(code,moved){
 
     def test_original_financial_sections_and_strategy_file_preserved(self):
         current=(ROOT/'margin.html').read_text()
-        base=subprocess.check_output(['git','show',BASE+':margin.html'],cwd=ROOT,text=True)
-        for start,end in [('function observationWindow(','</script><script>'),('const ETF_BENCHMARKS=','</script>')]:
-            a=current.index(start);b=base.index(start)
-            self.assertEqual(current[a:current.index(end,a)],base[b:base.index(end,b)])
-        parent=subprocess.check_output(['git','rev-parse','331d600^'],cwd=ROOT,text=True).strip()
-        old=subprocess.check_output(['git','show',parent+':ic_mo_panel.js'],cwd=ROOT)
+        baseline=subprocess.check_output(['git','show','05b19b4:margin.html'],cwd=ROOT,text=True)
+        # Keep shared time windows and the independent ETF implementation unchanged.
+        for start,end in [('function observationWindow(','\n}'),('const ETF_BENCHMARKS=','</script>')]:
+            a=current.index(start);b=baseline.index(start)
+            self.assertEqual(current[a:current.index(end,a)],baseline[b:baseline.index(end,b)])
+        old=subprocess.check_output(['git','show','05b19b4:ic_mo_panel.js'],cwd=ROOT)
         self.assertEqual((ROOT/'ic_mo_panel.js').read_bytes(),old)
 
     def test_all_affected_javascript_parses(self):
