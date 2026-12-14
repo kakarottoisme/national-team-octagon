@@ -596,7 +596,7 @@ function renderLine(products,dates,selInWindow,seriesData){
   grid:{top:32,left:12,right:20,bottom:24,containLabel:true},
   xAxis:{type:'category',data:dates,axisLabel:{fontSize:12,color:'#1f2733',hideOverlap:true},axisLine:{lineStyle:{color:'#e1e4e9'}},axisTick:{show:false}},
   yAxis:{type:'value',scale:true,name:'',nameTextStyle:{color:'#1f2733',fontSize:10},axisLabel:{fontSize:12,color:'#1f2733'},splitLine:{lineStyle:{color:'#f0f1f4'}}},
-  tooltip:{trigger:'axis',confine:true,backgroundColor:'#fff',borderColor:'#e6e8ec',borderWidth:1,padding:[6,10],textStyle:{color:'#1f2733',fontSize:12},extraCssText:'box-shadow:0 6px 18px rgba(31,39,51,.08);border-radius:6px;',axisPointer:{type:'line',lineStyle:{color:'#c3cad3',width:1}}},
+  tooltip:{trigger:'axis',order:'valueDesc',confine:true,backgroundColor:'#fff',borderColor:'#e6e8ec',borderWidth:1,padding:[6,10],textStyle:{color:'#1f2733',fontSize:12},extraCssText:'box-shadow:0 6px 18px rgba(31,39,51,.08);border-radius:6px;',axisPointer:{type:'line',lineStyle:{color:'#c3cad3',width:1}}},
   series:products.map((p,i)=>({
    name:p,type:'line',showSymbol:dates.length===1,connectNulls:false,
    lineStyle:{color:CH[p],width:1.6},itemStyle:{color:CH[p]},

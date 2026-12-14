@@ -96,6 +96,14 @@ assert.match(html(),/暂无区间数据/);
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertIn('renderLine(products,dates,selInWindow,seriesData);\n renderCompare(products,dates,seriesData);',source)
 
+    def test_member_trend_tooltip_follows_vertical_order_without_reordering_series(self):
+        source=(ROOT/'margin.html').read_text()
+        trend=source.split('function renderLine(',1)[1].split('let chartBar=',1)[0]
+        self.assertRegex(trend,r"tooltip:\{trigger:'axis',order:'valueDesc',")
+        self.assertIn('series:products.map((p,i)=>({',trend)
+        self.assertIn('data:seriesData[i]',trend)
+        self.assertIn('data:products}',trend)
+
     def test_refresh_and_state_are_isolated(self):
         m=(ROOT/'margin.html').read_text()
         self.assertIn('Promise.all([refreshMargin(),window.etfFlows.refresh(),collateralRead])',m)
