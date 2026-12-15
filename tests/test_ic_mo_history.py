@@ -48,6 +48,15 @@ vm.createContext(contexts);vm.runInContext(src,contexts);
  const format=value=>new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
  f.set(p);await f.versionedHistory();const render=()=>el.expectedHistoryBody.innerHTML;
  assert(!render().includes('资金利用率'));assert(!render().includes('中证500指数'));assert.equal(calls.length,1);
+ const headings=[...render().matchAll(/<th><span>(.*?)<\/span><\/th>/g)].map(x=>x[1]);
+ assert.deepEqual(headings,['日期','合约','操作数量','参考价','费用（元）']);
+ const trades=[...rows.values()].sort((a,b)=>a.date.localeCompare(b.date)).flatMap(r=>(r.trades||[]).map(t=>({...t,date:t.date||r.date}))).reverse();
+ for(let page=0;page<Math.ceil(trades.length/100);page++){
+  contexts.window.icmoHistoryPage('trades',page);
+  const body=render().split('<tbody>')[1].split('</tbody>')[0];
+  const visible=[...body.matchAll(/<tr>(.*?)<\/tr>/g)].map(r=>[...r[1].matchAll(/<td><span>(.*?)<\/span><\/td>/g)].map(x=>x[1]));
+  assert.deepEqual(visible,trades.slice(page*100,(page+1)*100).map(t=>[t.date,t.code,`${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}`,format(t.price),format(t.fee)]));
+ }
  contexts.window.icmoHistoryTab('daily');
  assert(render().includes('<th><span>日期</span></th><th><span>中证500指数（点）</span></th><th><span>净资产</span></th><th><span>资金利用率</span></th><th><span>IC</span></th>'));
  contexts.window.icmoHistoryDate('2022-07-22');
