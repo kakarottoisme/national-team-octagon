@@ -108,17 +108,18 @@ class CloseLedger(unittest.TestCase):
   from ic_mo_history import append_live
   p=json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes());sim=p['simulation']
   anchor=sim['reviewed_date'];day=u.next_session(dt.date.fromisoformat(anchor)).isoformat()
-  q=copy.deepcopy(p['close']['snapshot']);q.update(date=day,asof=day+'T15:00:00+08:00',delta_kind='official'); old=next(iter(sim['state']['futures'])); new='IC2706'
-  self.assertIn(old,q['futures']); self.assertIn(new,q['futures']);self.assertNotEqual(old,new)
+  q=copy.deepcopy(p['close']['snapshot']);q.update(date=day,asof=day+'T15:00:00+08:00',delta_kind='official'); old=next(iter(sim['state']['futures'])); new=max(k for k,v in q['futures'].items() if k!=old and v['days']>=12)
+  self.assertIn(old,q['futures']);self.assertNotEqual(old,new)
   q['index500']=6500.;q['ma250']=7800.
   for k,v in q['futures'].items():v.update(close=6500.,settle=6500.)
   q['futures'][new].update(close=6000.,settle=6000.)
   q['atm_iv']={'value':.40,'kind':'settle'}
-  prior=copy.deepcopy(p['history_live']); self.assertTrue(u.simulation.enable_close_ledger(p))
+  prior=copy.deepcopy(p['history_live']); was_enabled=sim.get('accounting')==u.simulation.CLOSE_LEDGER
+  self.assertEqual(u.simulation.enable_close_ledger(p),not was_enabled)
   # A separate preview can propose a roll without touching holdings, costs, events or history.
   before=copy.deepcopy(sim); intraday=copy.deepcopy(q);intraday.update(asof=day+'T14:43:00+08:00',delta_kind='implied-intraday',sources=[{'collected_at':day+'T14:44:00+08:00'}]);
   self.assertTrue(u.simulation.save_preview(p,intraday,u.holdings,day+'T14:44:00+08:00',u.fee_variant(day)))
-  self.assertTrue(ready(p,'preview',day));self.assertEqual({k:v for k,v in sim.items() if k!='preview_saved'},before)
+  self.assertTrue(ready(p,'preview',day));self.assertEqual(sim,before | {'preview_saved':day})
   # The close path must also work when there was no usable preview.
   sim.pop('preview_saved');p['preview']=None
   self.assertTrue(u.simulation.book_close(p,q,u.holdings,day+'T16:30:00+08:00',u.fee_variant(day))); p['latest']=day;append_live(p,q)

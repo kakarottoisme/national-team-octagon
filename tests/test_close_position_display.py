@@ -16,7 +16,7 @@ const f=c.qa,p=JSON.parse(fs.readFileSync('data/ic_mo_strategy.json')),original=
 const prior=p.close;
 const input={...p,simulation:{...p.simulation,holdings:{ic:[],mo:[]}}};
 f.set(input);f.render();const html=elements.icDynamic.innerHTML.split('<h2>当前持仓</h2>')[1];
-assert(html.includes(prior.snapshot.date+' · 15:00 · 按收盘建议估算'));
+assert(html.includes(prior.snapshot.date+' · 15:00 · '+(prior.review?.execution==='same_close_model'?'按收盘模拟':'按收盘建议估算')));
 for(const code of [...Object.keys(prior.ic_target),...Object.keys(prior.mo_target)])assert(html.includes(code));
 assert(!f.expected(null).includes('空仓'));assert(f.expected(null).includes('暂无可用的收盘建议'));
 assert.equal(f.projectExpected({...prior,mo_target:null}),null);
