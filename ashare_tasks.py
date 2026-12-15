@@ -463,14 +463,17 @@ def build_margin_update(old, now, expected):
 def collect_margin_collateral(expected):
     # The established balance task also reads the separately disclosed ratio.
     # Unavailable ratio reports must not suppress balance publication.
-    from margin_collateral import PATH, update
-    if not (ROOT/PATH).is_file():
-        return [], True
+    from margin_collateral import PATH, load_records, recorded_day, update
+    end = dt.date.fromisoformat(expected)
+    needed = [(end-dt.timedelta(days=n)).isoformat() for n in range(20, -1, -1)
+              if is_trading_day(end-dt.timedelta(days=n))]
     try:
-        changed, ready, _ = update(ROOT, expected)
-    except Exception:
-        return [], False
-    return ([PATH] if changed else []), ready
+        changed, _, _ = update(ROOT, expected, pages=3, required_days=needed)
+        saved = load_records(ROOT/PATH) if (ROOT/PATH).is_file() else {}
+    except Exception as exc:
+        return [], False, {'missing': needed, 'source_error': type(exc).__name__}
+    missing = [day for day in needed if not recorded_day(saved, day)]
+    return ([PATH] if changed else []), not missing, {'missing': missing}
 
 
 def margin(now, state, final=False):
@@ -480,7 +483,11 @@ def margin(now, state, final=False):
     old = json.loads(path.read_text())
     missing = margin_missing(old, expected)
     out = build_margin_update(old, now, expected) if missing else None
-    changed, collateral_ready = collect_margin_collateral(expected)
+    from margin_collateral import PATH as collateral_file
+    # An earlier balance-only success is not evidence that both datasets are published.
+    if state.get('margin_success_data_date') == expected:
+        state.pop('margin_success_data_date')
+    changed, collateral_ready, detail = collect_margin_collateral(expected)
     if out is not None:
         write_json_atomic(path, out, ensure_ascii=False, separators=(',',':'))
         changed.insert(0, filename)
@@ -490,14 +497,15 @@ def margin(now, state, final=False):
         if changed: verify_archive_pages(changed)
         if final:
             raise ValueError(f'披露后补查结束仍缺两融数据：{", ".join(missing)}；最新入库{max(old.get("margin",{}),default="无")}')
-        return {'notify':False, 'status':'pending', 'data_date':expected, 'reason':'目标数据日尚未齐全，需继续补查'}
-    verify_archive_pages([filename, *(p for p in changed if p != filename)])
-    state['margin_success_data_date'] = expected
+        return {'notify':False, 'status':'pending', 'data_date':expected,
+                'reason':'目标数据日尚未齐全，需继续补查', 'collateral':detail}
+    verify_archive_pages([filename, collateral_file] if collateral_ready or collateral_file in changed else [filename])
     state.pop('margin_success_day', None)
     if not collateral_ready:
         return {'notify':False, 'status':'partial' if final else 'pending', 'data_date':expected,
-                'reason':'两融余额已齐，担保比例尚未取得目标日官方数据'}
-    return {'notify':False, 'status':'success', 'data_date':expected, 'reason':'目标数据日已齐全'}
+                'reason':'两融余额已齐，担保比例尚有缺项', 'collateral':detail}
+    state['margin_success_data_date'] = expected
+    return {'notify':False, 'status':'success', 'data_date':expected, 'reason':'余额、指数及官方担保比例均已核验发布', 'collateral':detail}
 
 
 def data_audit(now, state):
@@ -632,6 +640,8 @@ def main():
                                      'data_date':result.get('data_date'),
                                      'reason':result.get('reason') or result.get('message'),
                                      'notify':result.get('notify',False)}
+            if args.task=='margin' and 'collateral' in result:
+                state['last_attempt']['collateral'] = result['collateral']
         if args.task=='archive':
             timing.update(finished_at=dt.datetime.now(TZ).isoformat(),execution_seconds=round(time.monotonic()-started,3),business_state=result.get('state',result.get('reason','failed')),notify=result.get('notify',False))
             state['last_execution']=timing

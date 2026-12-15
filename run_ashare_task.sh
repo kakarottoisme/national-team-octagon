@@ -54,6 +54,9 @@ if [[ "$TASK" == margin || "$TASK" == data-audit || "$TASK" == watch-daily ]]; t
   PYTHON="$STATE/margin-env/bin/python"
   "$PYTHON" -c 'import akshare,pandas; assert akshare.__version__ == "1.18.97"' 2>/dev/null || "$PYTHON" -m pip install --quiet 'akshare==1.18.97' pandas
 fi
+if [[ "$TASK" == margin ]]; then
+  "$PYTHON" -c 'from openpyxl import load_workbook' 2>/dev/null || "$PYTHON" -m pip install --quiet 'openpyxl==3.1.5'
+fi
 if [[ "$TASK" == watch-daily ]]; then
   "$PYTHON" -c 'import xlrd; assert xlrd.__version__ == "2.0.2"' 2>/dev/null || "$PYTHON" -m pip install --quiet 'xlrd==2.0.2'
 fi

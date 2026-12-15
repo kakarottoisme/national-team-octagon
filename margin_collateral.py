@@ -99,13 +99,29 @@ def parse_report(raw, day):
         workbook.close()
 
 
-def update(root, through, pages=1, read=fetch):
-    path = Path(root)/PATH
-    old = json.loads(path.read_bytes()) if path.exists() else {'schema': SCHEMA, 'days': {}}
-    if old.get('schema') != SCHEMA or not isinstance(old.get('days'), dict):
+def load_records(path):
+    packet = json.loads(Path(path).read_bytes())
+    if packet.get('schema') != SCHEMA or not isinstance(packet.get('days'), dict):
         raise ValueError('invalid saved maintenance ratios')
-    records = dict(old['days'])
-    if pages == 1 and through in records:
+    return packet['days']
+
+
+def recorded_day(records, day):
+    row = records.get(day)
+    if not isinstance(row, dict):
+        return False
+    value, link = row.get('pct'), row.get('source')
+    return (type(value) in (int, float) and math.isfinite(value) and 0 < value < 1000
+            and isinstance(link, str) and official(link, '.xlsx'))
+
+
+def update(root, through, pages=1, read=fetch, required_days=None):
+    path = Path(root)/PATH
+    old = load_records(path) if path.exists() else {}
+    records = dict(old)
+    required = set(required_days) | {through} if required_days is not None else None
+    wanted = None if required is None else {day for day in required if not recorded_day(records, day)}
+    if wanted == set() or (required is None and pages == 1 and recorded_day(records, through)):
         return False, True, []
     links, url, seen = {}, BASE, set()
     for _ in range(pages):
@@ -117,8 +133,10 @@ def update(root, through, pages=1, read=fetch):
         if not listing.reports:
             raise ValueError('no CSData reports in listing')
         for day, link in listing.reports.items():
-            if day <= through and day not in records:
+            if day <= through and (day in wanted if wanted is not None else day not in records):
                 links.setdefault(day, link)
+        if wanted is not None and wanted.issubset(links):
+            break
         url = listing.next
 
     def row(item):
@@ -135,7 +153,12 @@ def update(root, through, pages=1, read=fetch):
                 missing.append(day)
             else:
                 records[day] = result
-    changed = records != old['days']
+    changed = records != old
     if changed:
         write_json_atomic(path, {'schema': SCHEMA, 'days': dict(sorted(records.items()))}, ensure_ascii=False, separators=(',', ':'))
-    return changed, through in records, missing
+    if required is not None:
+        missing = sorted(day for day in required if not recorded_day(records, day))
+    elif not recorded_day(records, through) and through not in missing:
+        missing.append(through)
+    ready = not missing if required is not None else recorded_day(records, through)
+    return changed, ready, sorted(missing)

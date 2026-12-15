@@ -25,7 +25,7 @@ class DataDateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t);(root/'data').mkdir();p=root/'data/margin_balance.json';p.write_text(json.dumps(old or self.old()))
             before=p.read_bytes();state={} if state is None else state
-            with patch.object(a,'ROOT',root),patch.dict(sys.modules,{'margin':fake}),patch.object(a,'verify_archive_pages'),patch.object(a,'commit_files',return_value=True) as push:
+            with patch.object(a,'ROOT',root),patch.dict(sys.modules,{'margin':fake}),patch.object(a,'collect_margin_collateral',return_value=([],True,{'missing':[]})),patch.object(a,'verify_archive_pages'),patch.object(a,'commit_files',return_value=True) as push:
                 result=a.margin(NOW,state,final)
                 return result,state,json.loads(p.read_text()),before,push.call_count
     def test_monday_expects_friday(self):
