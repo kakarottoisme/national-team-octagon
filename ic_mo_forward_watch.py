@@ -112,8 +112,10 @@ def apply(packet, snap, phase, holdings, published_at):
                                        'coverage': m['coverage'] if m else None,
                                        'margin12': sum(x['qty']*x['mark']*200*.12 for x in m['ic'] if x['mark'] is not None) if m else None,
                                        'start_equity': start_equity}
-        if watch['books']['baseline']['state'] != packet['simulation']['state'] or watch['books']['baseline'].get('pending') != packet['simulation'].get('pending'):
-            raise ValueError('forward control diverged from main ledger')
+        # Frozen comparisons retain their original tail/open execution clock.
+        if phase != 'open' and not packet['simulation'].get('accounting'):
+            if watch['books']['baseline']['state'] != packet['simulation']['state'] or watch['books']['baseline'].get('pending') != packet['simulation'].get('pending'):
+                raise ValueError('forward control diverged from main ledger')
         if phase == 'open':
             phase_row['volume_inputs'] = {k: {f: v.get(f) for f in ('close', 'volume', 'prior_volume', 'quote_time')}
                                           for k, v in snap['options'].items() if v.get('quote_time')}

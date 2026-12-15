@@ -94,10 +94,22 @@ def ready(packet, mode, day):
     if sum(record['ic_target'].values()) != record['ic_lots']:
         raise ValueError('IC目标总数不一致')
     if mode == 'preview':
-        if sim.get('preview_executed') != day or not PREVIEW_REFERENCE_START <= asof.time() < PREVIEW_END:
+        if day not in (sim.get('preview_saved'), sim.get('preview_executed')) or not PREVIEW_REFERENCE_START <= asof.time() < PREVIEW_END:
             return False
         return preview_timing_valid(snapshot, day)
-    return sim.get('reviewed_date') == day and packet.get('latest') == day
+    if sim.get('reviewed_date') != day or packet.get('latest') != day:
+        return False
+    if sim.get('accounting') and day > sim['accounting_anchor']:
+        state, post = sim['state'], record.get('post_close_holdings')
+        if (record.get('review', {}).get('execution') != 'same_close_model' or not post
+                or state.get('date') != day or post.get('state_date') != day
+                or post.get('asof') != snapshot['asof'] or post != sim.get('holdings')
+                or state['futures'] != record['ic_target'] or state['options'] != record['mo_target']
+                or {p['code']:p['qty'] for p in post['ic']} != record['ic_target']
+                or {p['code']:p['qty'] for p in post['mo']} != record['mo_target']
+                or sim.get('pending') is not None):
+            raise ValueError('收盘信号与同批模拟仓不一致')
+    return True
 
 
 def preview_writer_action(packet, started_day, now):
@@ -109,7 +121,7 @@ def preview_writer_action(packet, started_day, now):
     if ready(packet, 'preview', day):
         return 'verify_only'
     previous = packet.get('preview') or {}
-    if packet['simulation'].get('preview_executed') == day or previous.get('snapshot', {}).get('date') == day:
+    if day in (packet['simulation'].get('preview_saved'), packet['simulation'].get('preview_executed')) or previous.get('snapshot', {}).get('date') == day:
         raise ValueError('today preview already exists but is invalid; preserve it, do not replay')
     if not PREVIEW_START <= now.time() < PREVIEW_END:
         raise ValueError('preview window closed or not open; no qualifying packet, no collection')
@@ -126,7 +138,7 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
     packet = json.loads((Path(root)/'data/ic_mo_strategy.json').read_bytes())
     # Any same-day executed preview is immutable, including a pre-adjustment early one.
     # Do not dispatch/re-execute it merely to make its timestamp meet the new window.
-    already_executed=mode=='preview' and packet['simulation'].get('preview_executed')==day and (packet.get('preview') or {}).get('snapshot',{}).get('date')==day
+    already_executed=mode=='preview' and day in (packet['simulation'].get('preview_saved'),packet['simulation'].get('preview_executed')) and (packet.get('preview') or {}).get('snapshot',{}).get('date')==day
     if already_executed and not ready(packet,mode,day):
         return {'state':'existing_preview_outside_new_window','notify':False,'date':day,'mode':mode,'reference_time':packet['preview']['snapshot']['asof']}
     if ready(packet, mode, day):

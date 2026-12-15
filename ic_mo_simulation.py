@@ -1,12 +1,54 @@
-"""One persisted simulation: saved 14:45 execution, close review, next-open differences.
-The previous execution state is preserved in the versioned upgrade archive.
-"""
+"""Main same-close ledger and isolated legacy tail/open comparison routines."""
 import copy, datetime as dt
 from ic_mo_engine import step, replay_costs, CFG, contract_capacity, roll_bridge_size
 from ic_mo_fees import trade_fee, book_ic_fill, ic_opened_today
 from ic_mo_iv import policy,RULE_VERSION,EFFECTIVE_DATE
 
 VERSION='preview-primary-1'
+CLOSE_LEDGER='official-same-close-1'
+
+def enable_close_ledger(packet):
+ """Carry the last completed main book, never replace it with the research state."""
+ sim=packet['simulation']
+ if sim.get('accounting')==CLOSE_LEDGER:return False
+ if sim.get('reviewed_date')!=sim['state']['date'] or sim.get('asof')!=(packet.get('close') or {}).get('snapshot',{}).get('asof'):
+  raise ValueError('收盘记账须从最后已复核的主仓承接')
+ if any(e['date']>sim['reviewed_date'] for e in sim['events']):
+  raise ValueError('主仓有尚未收盘的执行，停止切换')
+ sim.update(accounting=CLOSE_LEDGER, accounting_anchor=sim['state']['date'])
+ packet['basis']='官方同日收盘代理历史；主模拟按收盘结账，既有前向记录保留'
+ return True
+
+def save_preview(packet,snap,holdings,published_at,variant=None):
+ sim=packet['simulation'];day=snap['date']
+ if sim.get('preview_saved')==day or (packet.get('preview') or {}).get('snapshot',{}).get('date')==day:return False
+ if sim['reviewed_date']>=day:raise ValueError('收盘后不倒填预判')
+ before=sim['state'];_,rec=record(before,snap,'preview',variant)
+ rec.update(expected=holdings(before,snap),published_at=published_at,order_note='尾盘预判仅作参考，不写入收盘模拟仓')
+ packet['preview']=rec;archive(packet,rec,'preview');sim['preview_saved']=day
+ return True
+
+def book_close(packet,snap,holdings,published_at,variant=None):
+ sim=packet['simulation'];day=snap['date']
+ if sim.get('reviewed_date')==day:return False
+ if (snap.get('delta_kind')!='official' or not snap.get('sources') or
+     snap.get('asof')!=day+'T15:00:00+08:00' or sim['state']['date']>=day):
+  raise ValueError('收盘记账须使用有效同日官方收盘快照与前日主仓')
+ before=sim['state'];after,rec=record(before,snap,'close',variant)
+ for trade in rec['trades']:
+  trade['phase']='expiry' if trade['tag']=='expiry_cash' else 'close_execution'
+ # Store the tagged FIFO batches as the sole source of the post-close projection.
+ after['batches']=fifo(before.get('batches',{}),rec['trades'])
+ post=holdings(after,snap)
+ rec.update(expected=holdings(before,snap),post_close_holdings=post,published_at=published_at,
+            order_note='按当日各合约官方收盘价更新模拟持仓；预判不入账',
+            review={'execution':'same_close_model','preview_available':sim.get('preview_saved')==day,'correction_next_open':False})
+ expire_open_residual(packet,day) # Preserve a legacy residual in audit; never fill it at the open.
+ sim['before_day']={'date':day,'state':copy.deepcopy(before)}
+ event(sim,after,rec['trades'],'close_execution',snap)
+ sim.update(reviewed_date=day,pending=None,holdings=post)
+ packet['close']=rec;archive(packet,rec,'close')
+ return True
 
 def mark(state,snap,settle_expiry=False):
  s=copy.deepcopy(state)

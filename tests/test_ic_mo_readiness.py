@@ -101,4 +101,32 @@ class OfficialReadiness(unittest.TestCase):
    root=Path(temp);(root/'data').mkdir();target=root/'data/ic_mo_strategy.json';before=json.dumps(packet).encode();target.write_bytes(before);get=Mock(side_effect=AssertionError('must not fetch'))
    self.assertEqual(u.run(root,'close',now=now,get=get)['state'],'already_current');self.assertEqual(target.read_bytes(),before);get.assert_not_called()
 
+class CloseLedger(unittest.TestCase):
+ def test_same_close_roll_persists_once_without_preview(self):
+  import copy
+  from ic_mo_coordinator import ready
+  from ic_mo_history import append_live
+  p=json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes());sim=p['simulation']
+  anchor=sim['reviewed_date'];day=u.next_session(dt.date.fromisoformat(anchor)).isoformat()
+  q=copy.deepcopy(p['close']['snapshot']);q.update(date=day,asof=day+'T15:00:00+08:00',delta_kind='official'); old=next(iter(sim['state']['futures'])); new='IC2706'
+  self.assertIn(old,q['futures']); self.assertIn(new,q['futures']);self.assertNotEqual(old,new)
+  q['index500']=6500.;q['ma250']=7800.
+  for k,v in q['futures'].items():v.update(close=6500.,settle=6500.)
+  q['futures'][new].update(close=6000.,settle=6000.)
+  q['atm_iv']={'value':.40,'kind':'settle'}
+  prior=copy.deepcopy(p['history_live']); self.assertTrue(u.simulation.enable_close_ledger(p))
+  # A separate preview can propose a roll without touching holdings, costs, events or history.
+  before=copy.deepcopy(sim); intraday=copy.deepcopy(q);intraday.update(asof=day+'T14:43:00+08:00',delta_kind='implied-intraday',sources=[{'collected_at':day+'T14:44:00+08:00'}]);
+  self.assertTrue(u.simulation.save_preview(p,intraday,u.holdings,day+'T14:44:00+08:00',u.fee_variant(day)))
+  self.assertTrue(ready(p,'preview',day));self.assertEqual({k:v for k,v in sim.items() if k!='preview_saved'},before)
+  # The close path must also work when there was no usable preview.
+  sim.pop('preview_saved');p['preview']=None
+  self.assertTrue(u.simulation.book_close(p,q,u.holdings,day+'T16:30:00+08:00',u.fee_variant(day))); p['latest']=day;append_live(p,q)
+  r=p['close'];self.assertTrue(ready(p,'close',day));self.assertFalse(r['review']['preview_available']);self.assertIsNone(sim['pending']);self.assertEqual(sim['state']['futures'],{new:r['ic_lots']});self.assertGreater(r['ic_lots'],0)
+  self.assertEqual([(t['code'],t['price'],t['phase']) for t in r['trades'] if t['asset']=='future'],[(old,6500.,'close_execution'),(new,6000.,'close_execution')]);self.assertEqual(r['post_close_holdings']['ic'][0]['average'],6000.)
+  self.assertEqual(p['history_live'][:-1],prior);self.assertEqual(p['history_live'][-1]['trades'],r['trades']); self.assertEqual(p['history_live'][-1]['equity'],sim['state']['equity'])
+  saved=copy.deepcopy(p);self.assertFalse(u.simulation.book_close(p,q,u.holdings,day+'T17:00:00+08:00',u.fee_variant(day)));append_live(p,q);self.assertEqual(p,saved)
+  sim['holdings']=None
+  with self.assertRaisesRegex(ValueError,'同批模拟仓不一致'):ready(p,'close',day)
+
 if __name__=='__main__':unittest.main()

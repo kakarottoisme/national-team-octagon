@@ -335,25 +335,23 @@ def run(root,mode,now=None,get=None):
  if packet.get('rule_version')!=RULE_VERSION:raise ValueError('策略数据版本与引擎不一致；先执行对应版本迁移，不得混跑')
  if mode=='preview' and (not is_trading_day(now.date()) or not PREVIEW_START<=now.time()<PREVIEW_END):return {'state':'skip_window'}
  if mode=='open' and (not is_trading_day(now.date()) or not dt.time(9,30)<=now.time()<dt.time(10,0)):return {'state':'skip_window'}
+ if mode not in ('preview','close','open','migrate','policy','watch-init'):raise ValueError('unsupported IC/MO mode')
  if simulation.initialize(packet):
   # Keep the old daily research state/history intact as a migration origin.
   snap=packet['previous_signal'];_,rec=simulation.record(state,snap,'close');rec['published_at']=packet.get('close',{}).get('published_at',now.isoformat(timespec='seconds'));rec['expected']=holdings(state,snap)
   rec['review']={'execution':'migration_reference_only','correction_next_open':False};packet['close']=rec;simulation.archive(packet,rec,'close');packet['simulation']['reviewed_date']=snap['date'];changed=True
   simulation.import_saved_preview(packet,holdings)
  sim=packet['simulation']
+ if (mode=='preview' and (packet.get('preview') or {}).get('snapshot',{}).get('date')!=now.date().isoformat()) or (mode=='close' and state['date']<date):
+  changed=simulation.enable_close_ledger(packet) or changed
  if mode=='policy':changed=activate_rule(packet,now,custom_get) or changed
  if mode=='watch-init':
   if not forward_watch.initialize(packet) and forward_watch.KEY not in packet:raise ValueError('forward comparison requires a reviewed official seed with no pending correction')
   changed=forward_watch.KEY not in json.loads(rawold) or changed
  if mode=='open':
-  ds=now.date().isoformat();pending=sim.get('pending');codes,observe=forward_watch.opening_codes(packet,ds)
-  if pending or observe:
-   if pending and next_session(dt.date.fromisoformat(pending['signal_date']))!=now.date():raise ValueError('missed next-open correction; no later-date substitution')
-   if sim.get('open_attempt_day')==ds and not observe:return {'state':'already_current','date':ds,'mode':mode}
-   base=packet['previous_signal']
-   if pending:codes|=sim['state']['options'].keys()|pending['mo_target'].keys()
-   snap=opening_snapshot(base,now.date(),get=get,now=now,option_codes=codes)
-   changed=simulation.correct(packet,snap,fee_variant(ds)) or changed
+  ds=now.date().isoformat();codes,observe=forward_watch.opening_codes(packet,ds)
+  if observe:
+   snap=opening_snapshot(packet['previous_signal'],now.date(),get=get,now=now,option_codes=codes)
    changed=forward_watch.apply(packet,snap,'open',holdings,now.isoformat(timespec='seconds')) or changed
  elif mode not in ('migrate','policy','watch-init') and state['date']<date:
   with ThreadPoolExecutor(max_workers=2) as pool:r0,r1=list(pool.map(get,[legacy.INDEX_URL,INDEX1000]))
@@ -369,22 +367,19 @@ def run(root,mode,now=None,get=None):
     raw,snap,meta=fetch_official_snapshot(u,ds,ix[ds],im[ds],math.fsum(prices)/250,get=custom_get)
     snap['sources']=[{'url':u,'sha256':hashlib.sha256(raw).hexdigest(),**{k:meta[k] for k in ('collected_at','status','content_type','last_modified') if k in meta}},{'url':legacy.INDEX_URL,'sha256':hashlib.sha256(r0).hexdigest()},{'url':INDEX1000,'sha256':hashlib.sha256(r1).hexdigest()}]
     bind_prior_volume(snap,packet['previous_signal'])
-    # Without a saved opening snapshot there is no proof of opening capacity.
-    simulation.expire_open_residual(packet,ds)
-    # Current-rule daily reference track; old research track is immutable in the upgrade archive.
+    # Keep the legacy next-session reference track separate from the main close ledger.
     new,tr=step(state,packet['previous_signal'],snap,ds,iv_gate=True,**fee_variant(ds));new['batches']=replay_costs(state.get('batches',{}),tr['trades']);state=new;packet['state']=new;packet['previous_signal']=snap;packet['history']=(packet['history']+[{'date':ds,'trades':tr['trades']}])[-90:];packet['index_history']=[{'date':d,'close':hist[d]} for d in sorted(hist) if d<=ds][-251:]
-    stamp=now.isoformat(timespec='seconds');simulation.review(packet,snap,holdings,stamp,fee_variant(ds));forward_watch.apply(packet,snap,'close',holdings,stamp);append_live(packet,snap);packet['latest']=ds;changed=True
+    stamp=now.isoformat(timespec='seconds');simulation.book_close(packet,snap,holdings,stamp,fee_variant(ds));forward_watch.apply(packet,snap,'close',holdings,stamp);append_live(packet,snap);packet['latest']=ds;changed=True
    day+=dt.timedelta(days=1)
  if mode=='preview':
-  if sim['preview_executed']==now.date().isoformat():
+  if now.date().isoformat() in (sim.get('preview_executed'),sim.get('preview_saved')):
    if not changed:return {'state':'already_current','date':now.date().isoformat(),'mode':mode}
   else:
    if packet['state']['date']!=completed_day(now).isoformat():raise ValueError('previous close gap')
    snap=live_snapshot(packet['previous_signal'],now,get=get,clock=None if fixed_now else lambda:dt.datetime.now(TZ));history=packet['index_history'];snap['ma250']=(sum(x['close'] for x in history[-249:])+snap['index500'])/250
    if any(k not in snap['options'] for k in sim['state']['options']):raise ValueError('held MO live quote unavailable')
    if not fixed_now:now=dt.datetime.fromisoformat(snap['sources'][0]['collected_at'])
-   simulation.expire_open_residual(packet,snap['date'])
-   stamp=now.isoformat(timespec='seconds');changed=simulation.preview(packet,snap,holdings,stamp,fee_variant(snap['date'])) or changed
+   stamp=now.isoformat(timespec='seconds');changed=simulation.save_preview(packet,snap,holdings,stamp,fee_variant(snap['date'])) or changed
    changed=forward_watch.apply(packet,snap,'preview',holdings,stamp) or changed
  if not changed:return {'state':'already_current','date':date,'mode':mode}
  if mode!='watch-init':

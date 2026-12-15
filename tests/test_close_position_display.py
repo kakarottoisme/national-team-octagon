@@ -31,6 +31,10 @@ assert.equal(o.mo[0].average,140);assert.equal(o.mo[0].batches[0].qty,1);assert.
 const view=f.expected(r);assert(!view.includes('IC2612'));assert(view.includes('6,501.00（参考）'));assert(view.includes('46.80 万'));
 const blank=structuredClone(r);blank.expected.mo=[];assert(f.expected(blank).includes('批次数据暂缺'));assert(!f.expected(blank).includes('空仓'));
 const empty={...r,ic_target:{},mo_target:{}};assert.equal(f.projectExpected(empty).mo.length,0);assert(f.expected(empty).includes('空仓'));
+const booked={...r,review:{execution:'same_close_model'},post_close_holdings:{...o,state_date:r.snapshot.date}};
+booked.post_close_holdings.ic=[{...o.ic[0],average:6500,batches:[{qty:3,price:6500,asof:r.snapshot.asof}]}];
+const bookedHtml=f.expected(booked);assert(bookedHtml.includes('按收盘模拟'));assert(bookedHtml.includes('6,500.00'));assert(!bookedHtml.includes('6,501.00'));
+assert(f.expected({...booked,post_close_holdings:null}).includes('暂无可用'));
 assert.equal(JSON.stringify(r),unchanged);assert.equal(JSON.stringify(p),original);
 '''
         result = subprocess.run(['node', '-'], cwd=ROOT, input=js, text=True, capture_output=True)
