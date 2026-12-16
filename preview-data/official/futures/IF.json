@@ -4,8 +4,8 @@
  "product": "IF",
  "source": "CFFEX",
  "range_start": "2010-04-16",
- "range_end": "2026-12-15",
- "collected_at": "2026-12-15T18:00:10+08:00",
+ "range_end": "2026-12-16",
+ "collected_at": "2026-12-16T16:00:45+08:00",
  "records": {
   "2010-04-16": {
    "trading_date": "2010-04-16",
@@ -209690,11 +209690,71 @@
    "observed_difference": 18730,
    "coverage_status": "complete_observed",
    "note": ""
+  },
+  "2026-12-16": {
+   "trading_date": "2026-12-16",
+   "source_url": "http://www.cffex.com.cn/sj/ccpm/202612/16/IF_1.csv",
+   "source_sha256": "dffe41fb89b48e0d5a66a3a47c011840fb68407937edba715aeb053e1a26750d",
+   "source_status": "published",
+   "source_date_evidence": "2026-12-16",
+   "contracts": [
+    {
+     "contract": "IF2612",
+     "long": 12889,
+     "short": 9645,
+     "long_change": -2304,
+     "short_change": -6239,
+     "long_rank": 1,
+     "short_rank": 2,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IF2701",
+     "long": 7928,
+     "short": 7133,
+     "long_change": 2492,
+     "short_change": 2224,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IF2703",
+     "long": 13096,
+     "short": 25908,
+     "long_change": 1312,
+     "short_change": 3170,
+     "long_rank": 2,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IF2706",
+     "long": 5015,
+     "short": 14723,
+     "long_change": -37,
+     "short_change": 2059,
+     "long_rank": 3,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    }
+   ],
+   "both_absent_contracts": [],
+   "long_observed": 38928,
+   "short_observed": 57409,
+   "net_short": 18481,
+   "observed_difference": 18481,
+   "coverage_status": "complete_observed",
+   "note": ""
   }
  },
  "coverage": {
-  "date_count": 6076,
-  "published": 4048,
+  "date_count": 6077,
+  "published": 4049,
   "missing": [
    "2010-04-17",
    "2010-04-18",
