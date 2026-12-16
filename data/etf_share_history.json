@@ -661416,8 +661416,76 @@
     "source_url": "https://qt.gtimg.cn/q=sh563220",
     "volume_hand": "1214043"
    }
+  },
+  "2026-12-16": {
+   "159353": {
+    "amount_yuan": "154520804",
+    "close": "1.054",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159353",
+    "volume_hand": "1467174"
+   },
+   "159919": {
+    "amount_yuan": "760058792.772",
+    "close": "4.250",
+    "source": "eastmoney_push2his",
+    "volume_hand": "1788633"
+   },
+   "159922": {
+    "amount_yuan": "2612834421",
+    "close": "2.683",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159922",
+    "volume_hand": "9740482"
+   },
+   "159949": {
+    "amount_yuan": "2042838175",
+    "close": "1.046",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159949",
+    "volume_hand": "19623193"
+   },
+   "159952": {
+    "amount_yuan": "1220940046",
+    "close": "1.442",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159952",
+    "volume_hand": "8506584"
+   },
+   "510300": {
+    "amount_yuan": "3927037986.000",
+    "close": "4.071",
+    "source": "eastmoney_push2his",
+    "volume_hand": "9644298"
+   },
+   "510310": {
+    "amount_yuan": "1036061876.000",
+    "close": "3.958",
+    "source": "eastmoney_push2his",
+    "volume_hand": "2619296"
+   },
+   "510330": {
+    "amount_yuan": "481579016.000",
+    "close": "4.250",
+    "source": "eastmoney_push2his",
+    "volume_hand": "1134134"
+   },
+   "510580": {
+    "amount_yuan": "185567857",
+    "close": "3.496",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh510580",
+    "volume_hand": "530530"
+   },
+   "563220": {
+    "amount_yuan": "117330476",
+    "close": "1.077",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh563220",
+    "volume_hand": "1089021"
+   }
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-16T00:46:51+08:00"
+ "updated_at": "2026-12-16T15:30:57+08:00"
 }
