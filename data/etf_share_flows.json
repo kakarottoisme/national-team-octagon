@@ -3628,9 +3628,9 @@
    23,
    23,
    23,
-   13,
-   13,
-   13
+   14,
+   14,
+   14
   ],
   "cumulative_yi": [
    null,
@@ -7260,9 +7260,9 @@
    "4734.1962",
    "4770.7413",
    "4804.7256",
-   "4835.0603",
-   "4823.2974",
-   "4855.1799"
+   "4841.2013",
+   "4826.1981",
+   "4856.8206"
   ],
   "inflow_yi": [
    null,
@@ -10892,9 +10892,9 @@
    "35.1768",
    "36.5451",
    "33.9843",
-   "30.3347",
-   "-11.7629",
-   "31.8825"
+   "36.4757",
+   "-15.0032",
+   "30.6225"
   ]
  },
  "as_of": "2026-12-15",
@@ -160374,20 +160374,20 @@
    "anomaly_1d": null,
    "anomaly_20d": null,
    "anomaly_5d": null,
-   "aum_yi": null,
-   "close": null,
+   "aum_yi": "326.09",
+   "close": "1.078",
    "code": "159352",
-   "coverage_1d": "窗口内有日期缺少成交均价",
-   "coverage_20d": "窗口内有日期缺少成交均价",
-   "coverage_5d": "窗口内有日期缺少成交均价",
+   "coverage_1d": null,
+   "coverage_20d": null,
+   "coverage_5d": null,
    "delta_1d_yi": "-1.1700",
    "delta_20d_yi": "-10.4400",
    "delta_5d_yi": "2.3700",
    "exch": "SZ",
    "full": "南方中证A500ETF",
-   "inflow_1d_yi": null,
-   "inflow_20d_yi": null,
-   "inflow_5d_yi": null,
+   "inflow_1d_yi": "-1.2600",
+   "inflow_20d_yi": "-11.5277",
+   "inflow_5d_yi": "2.5405",
    "inflow_series": [
     null,
     null,
@@ -164016,12 +164016,12 @@
     "-1.3235",
     "-2.0038",
     "2.9036",
-    null,
-    null,
-    null
+    "6.1410",
+    "-3.2403",
+    "-1.2600"
    ],
    "name": "中证A500ETF南方",
-   "quote_source": null,
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -167661,7 +167661,7 @@
    "tot_vol_wan": "3024910.17",
    "undated_snapshot_note": null,
    "undated_snapshot_yi": null,
-   "vwap": null
+   "vwap": "1.0769"
   },
   {
    "anomaly_1d": null,
@@ -182248,19 +182248,19 @@
    "vwap": "1.0760"
   }
  ],
- "generated_at": "2026-12-16T15:30:57+08:00",
+ "generated_at": "2026-12-16T15:45:19+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {
-  "aum_covered": 13,
+  "aum_covered": 14,
   "aum_note": "只加总统计日与收盘价同一天的标的。fund_jjgm 失败日的深市无日期快照不计入。",
-  "aum_yi": "8329.72",
-  "inflow_1d_covered": 13,
-  "inflow_1d_yi": "31.8825",
-  "inflow_20d_covered": 13,
-  "inflow_20d_yi": "1988.8077",
-  "inflow_5d_covered": 13,
-  "inflow_5d_yi": "102.4663",
+  "aum_yi": "8655.81",
+  "inflow_1d_covered": 14,
+  "inflow_1d_yi": "30.6225",
+  "inflow_20d_covered": 14,
+  "inflow_20d_yi": "1977.2800",
+  "inflow_5d_covered": 14,
+  "inflow_5d_yi": "105.0068",
   "universe": 23
  },
  "szse_snapshot": {
