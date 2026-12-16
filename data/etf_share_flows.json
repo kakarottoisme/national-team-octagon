@@ -3628,10 +3628,10 @@
    23,
    23,
    23,
-   14,
-   14,
-   14,
-   14
+   15,
+   15,
+   15,
+   15
   ],
   "cumulative_yi": [
    null,
@@ -7261,10 +7261,10 @@
    "4734.1962",
    "4770.7413",
    "4804.7256",
-   "4841.2013",
-   "4826.1981",
-   "4856.8206",
-   "4899.5618"
+   "4842.5562",
+   "4826.6881",
+   "4857.4298",
+   "4903.0219"
   ],
   "inflow_yi": [
    null,
@@ -10894,10 +10894,10 @@
    "35.1768",
    "36.5451",
    "33.9843",
-   "36.4757",
-   "-15.0032",
-   "30.6225",
-   "42.7412"
+   "37.8306",
+   "-15.8681",
+   "30.7417",
+   "45.5921"
   ]
  },
  "as_of": "2026-12-16",
@@ -65595,20 +65595,20 @@
    "anomaly_1d": null,
    "anomaly_20d": null,
    "anomaly_5d": null,
-   "aum_yi": null,
-   "close": null,
+   "aum_yi": "80.14",
+   "close": "3.745",
    "code": "512500",
-   "coverage_1d": "窗口内有日期缺少成交均价",
-   "coverage_20d": "窗口内有日期缺少成交均价",
-   "coverage_5d": "窗口内有日期缺少成交均价",
+   "coverage_1d": null,
+   "coverage_20d": null,
+   "coverage_5d": null,
    "delta_1d_yi": "0.7600",
    "delta_20d_yi": "1.6400",
    "delta_5d_yi": "1.0640",
    "exch": "SH",
    "full": "华夏中证500ETF",
-   "inflow_1d_yi": null,
-   "inflow_20d_yi": null,
-   "inflow_5d_yi": null,
+   "inflow_1d_yi": "2.8509",
+   "inflow_20d_yi": "5.6740",
+   "inflow_5d_yi": "3.9687",
    "inflow_series": [
     null,
     null,
@@ -69237,13 +69237,13 @@
     "0.5286",
     "-0.6791",
     "0.5087",
-    null,
-    null,
-    null,
-    null
+    "1.3549",
+    "-0.8649",
+    "0.1191",
+    "2.8509"
    ],
    "name": "中证500ETF华夏",
-   "quote_source": null,
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -72882,7 +72882,7 @@
    "shares_yi": "21.4001",
    "stat_date": "2026-12-16",
    "tot_vol_wan": "214000.88",
-   "vwap": null
+   "vwap": "3.7511"
   },
   {
    "anomaly_1d": null,
@@ -72900,8 +72900,8 @@
    "exch": "SZ",
    "full": "嘉实中证500ETF",
    "inflow_1d_yi": "23.8201",
-   "inflow_20d_yi": "85.1308",
-   "inflow_5d_yi": "42.7906",
+   "inflow_20d_yi": "85.1309",
+   "inflow_5d_yi": "42.7907",
    "inflow_series": [
     null,
     null,
@@ -76532,7 +76532,7 @@
     "4.1819",
     "0.1843",
     "-0.6696",
-    "15.2739",
+    "15.2740",
     "23.8201"
    ],
    "name": "中证500ETF嘉实",
@@ -182298,19 +182298,19 @@
    "vwap": "1.0774"
   }
  ],
- "generated_at": "2026-12-17T06:48:07+08:00",
+ "generated_at": "2026-12-17T07:03:35+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {
-  "aum_covered": 14,
+  "aum_covered": 15,
   "aum_note": "只加总统计日与收盘价同一天的标的。fund_jjgm 失败日的深市无日期快照不计入。",
-  "aum_yi": "8717.53",
-  "inflow_1d_covered": 14,
-  "inflow_1d_yi": "42.7412",
-  "inflow_20d_covered": 14,
-  "inflow_20d_yi": "1920.5298",
-  "inflow_5d_covered": 14,
-  "inflow_5d_yi": "117.0646",
+  "aum_yi": "8797.67",
+  "inflow_1d_covered": 15,
+  "inflow_1d_yi": "45.5921",
+  "inflow_20d_covered": 15,
+  "inflow_20d_yi": "1926.2039",
+  "inflow_5d_covered": 15,
+  "inflow_5d_yi": "121.0334",
   "universe": 23
  },
  "szse_snapshot": {
