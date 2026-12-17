@@ -5,6 +5,15 @@ STRATEGY_CODE='R7520'
 PREVIOUS_RULE_VERSION='45d-otm5-delta95-Atail2-IV30-B10S20-RX'
 PRIOR_C95_RULE_VERSION=PREVIOUS_RULE_VERSION+'-GROSS4-ENTRY'
 RULE_VERSION='45d-otm5-delta75-Atail2-IV30-B10S20-RX-ROLL20-GROSS4-ENTRY-CFFEX'
+D_PROTECTION_RULE_VERSION=RULE_VERSION+'-D2-HEDGE20'
+
+
+def record_version_matches(packet, version, day):
+ transition=packet.get('d_protection_transition') or {}
+ effective=transition.get('effective_date')
+ if effective and isinstance(day,str) and day<effective:
+  return version==transition.get('previous_rule')
+ return version==packet.get('rule_version')
 EFFECTIVE_DATE='2026-12-02'
 THRESHOLD=.30
 

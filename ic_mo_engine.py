@@ -42,7 +42,27 @@ def roll_bridge_size(options,sold,chain,new_code,spot,nominal,floor):
  return (math.floor(min(release,room)/abs(delta[new_code])+1e-10),release*unit,now*unit/nominal)
 
 
-def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None,day_caps=None,weak_exit=None,put_cover=None,gross_cap_force_reduce=False,fee_policy=None,roll_cover_floor=None):
+D_PROTECTION_FLOOR=.20
+D_PROTECTION_MAX=2
+
+
+def d_protection_cap(state, prior, gate, d):
+ """Only a dated previous close can supply coverage; no proxy for missing Delta."""
+ coverage=None
+ if prior and prior.get('delta_kind')=='official' and prior.get('date')==state['date'] and prior.get('asof')==state['date']+'T15:00:00+08:00' and state['futures']:
+  values=[(prior.get('futures',{}).get(k,{}).get('close'),n) for k,n in state['futures'].items()]
+  deltas=[(prior.get('options',{}).get(k,{}).get('delta'),n) for k,n in state['options'].items()]
+  spot=prior.get('index1000')
+  valid=lambda x:isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x)
+  if all(valid(p) and p>0 for p,_ in values) and all(valid(x) and -1<=x<=0 for x,_ in deltas) and valid(spot) and spot>0:
+   nominal=sum(p*n*200 for p,n in values)
+   if nominal>0:coverage=sum(abs(x)*n*spot*100 for x,n in deltas)/nominal
+ blocked=gate['enabled'] and not gate['allowed']
+ capped=coverage is not None and coverage<D_PROTECTION_FLOOR and blocked
+ return {'coverage':coverage,'coverage_date':prior.get('date') if coverage is not None else None,'floor':D_PROTECTION_FLOOR,'max_lots':D_PROTECTION_MAX,'iv_blocked':blocked,'active':capped,'raw_lots':d,'applied_lots':min(d,D_PROTECTION_MAX) if capped else d}
+
+
+def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_gate=None,day_caps=None,weak_exit=None,put_cover=None,gross_cap_force_reduce=False,fee_policy=None,roll_cover_floor=None,d_protection_prior=None):
  """Signals known before execution. Same snapshot is allowed only for labelled preview planning."""
  s=copy.deepcopy(state);c=CFG; cash=s['cash'];cumf=s['cumf'];fut=s['futures'];opts=s['options'];used={};trades=[];attempts=[];fees=0
  ic_today=ic_opened_today(s,execution_date) if fee_policy else {}
@@ -121,7 +141,8 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
  held=next(iter(fut),None);code=select_future(sigq,spot,held)
  if not code:raise ValueError('no eligible IC future')
  if base>0 and spot>=ma*.99:d=max(d,min(4,max(0,10-base),int(.5*max(0,profit_signal-anchor)/(sigq[code]['close']*200*.12))))
- model=base+d;target=max(0,min(model,int(max(0,s['equity'])*2/(sigq[code]['close']*200)),10));risk_reason=[]
+ d_protection=d_protection_cap(state,d_protection_prior,gate,d) if d_protection_prior is not None else None
+ model=base+(d_protection['applied_lots'] if d_protection is not None else d);target=max(0,min(model,int(max(0,s['equity'])*2/(sigq[code]['close']*200)),10));risk_reason=[]
  if cool:target=0;risk_reason.append('回撤冷却')
  if code not in fq or fq[code]['days']<=0:
   elig=[k for k in sorted(sigq) if k in fq and fq[k]['days']>0]
@@ -191,6 +212,8 @@ def step(state,signal,quotes,execution_date,apply=True,*,settle_expiry=True,iv_g
   if k:fillfuture(min(sum(fut.values()),max(0,int((settlement_cash()-eq()*.10)/(fq[k]['close']*200*(fm+.10))))),k,'emergency_delever');risk_reason.append('压力现金紧急减仓')
  s.update(date=execution_date,cash=cash,cumf=cumf,danchor=anchor,b=b,c=cl,d=d,cinfo=cinfo,peak=max(peak,eq()),cool=cool,equity=eq(),fprev={k:fq[k]['close'] for k in fut},futures=fut,options=opts,rolling_exits=sorted(rolling_exits),option_day_usage={'date':execution_date,'buy':buy_used,'sell':sell_used,'contracts':used})
  trace={'signal_date':signal['date'],'date':execution_date,'a':a,'b':b,'c':cl,'d':d,'model':model,'ic_lots':sum(fut.values()),'ic_code':next(iter(fut),code),'risk_reason':risk_reason,'put':putinfo,'d_pnl':profit_signal-anchor,'d_need':None if d>=min(4,10-base) else max(0,(d+1)*sigq[code]['close']*200*.12/.5-(profit_signal-anchor)),'cool':cool,'cinfo':cinfo,'margin':margin(),'free':settlement_cash()-margin(),'equity':eq(),'trades':trades,'attempts':attempts,'rolling_exits':sorted(rolling_exits),'option_day_usage':copy.deepcopy(s['option_day_usage'])}
+ if d_protection is not None:
+  trace['d_protection']=d_protection;trace['d']=d_protection['applied_lots']
  if transfer:trace['roll_transfer']=transfer
  if fee_policy:
   s['ic_day_open']={'date':execution_date,'contracts':ic_today}

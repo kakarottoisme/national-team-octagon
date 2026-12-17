@@ -75,7 +75,8 @@ def apply(packet, snap, phase, holdings, published_at):
         return False
     watch = copy.deepcopy(original)
     try:
-        if (watch['version'], watch['rule_version'], watch['config_hash'], watch['variants_hash']) != (VERSION, RULE_VERSION, digest(CFG), digest(VARIANTS)):
+        comparison_rule = (packet.get('d_protection_transition') or {}).get('previous_rule', RULE_VERSION)
+        if (watch['version'], watch['rule_version'], watch['config_hash'], watch['variants_hash']) != (VERSION, comparison_rule, digest(CFG), digest(VARIANTS)):
             raise ValueError('forward configuration changed; do not mix observation versions')
         row = watch['days'].setdefault(day, {})
         phase_row = {'asof': snap['asof'], 'recorded_at': published_at, 'snapshot_sha256': fingerprint,

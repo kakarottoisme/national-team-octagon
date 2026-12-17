@@ -12,6 +12,7 @@ import subprocess
 
 from backend_io import write_json_atomic
 from market_calendar import TZ, is_trading_day
+from ic_mo_iv import record_version_matches
 
 ROOT = Path(__file__).resolve().parent
 REPO = 'kakarottoisme/national-team-octagon'
@@ -193,8 +194,8 @@ def combination_snapshot(raw, now):
     if day != now.date():
         return None
     row = raw['close']
-    version = raw['rule_version']
-    if not version or row.get('rule_version') != version or raw.get('policy', {}).get('version') != version:
+    version = row.get('rule_version')
+    if not version or not record_version_matches(raw, version, day.isoformat()) or raw.get('policy', {}).get('version') != raw['rule_version']:
         raise ValueError('组合收盘信号与当前策略版本不一致')
     if row.get('phase') != 'close' or any(row.get(k) != raw['latest'] for k in ('date', 'signal_date', 'valid_for')) or row['snapshot'].get('date') != raw['latest']:
         raise ValueError('组合收盘信号日期或模式不一致')

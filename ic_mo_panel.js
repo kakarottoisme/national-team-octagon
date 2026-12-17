@@ -13,7 +13,7 @@ const formula=r=>`A${legAmount(r.a)} · B${legAmount(r.b)} · C${legAmount(r.c)}
 const grid=[{max:5000,label:'≤ 5,000',lots:10},{max:5250,label:'5,000 &lt; 指数 ≤ 5,250',lots:8},{max:5500,label:'5,250 &lt; 指数 ≤ 5,500',lots:6},{max:6000,label:'5,500 &lt; 指数 ≤ 6,000',lots:4},{max:Infinity,label:'&gt; 6,000',lots:2}];
 const aIndex=p=>grid.findIndex(g=>p<=g.max);const aLots=p=>grid[aIndex(p)].lots;
 function targetAt(r,spot){
- const p=r.snapshot,base=Math.max(0,Math.min(10,aLots(spot)+r.b+r.c));let d=r.d;if(spot<p.ma250*.99||base===0)d=0;d=Math.min(d,4,10-base);
+ const p=r.snapshot,base=Math.max(0,Math.min(10,aLots(spot)+r.b+r.c));let d=r.d;if(spot<p.ma250*.99||base===0)d=0;d=Math.min(d,r.d_protection?.active?r.d_protection.max_lots:4,10-base);
  const maxLev=Math.floor(r.equity*2/(p.futures[r.ic_code]?.close*200));return Math.max(0,Math.min(base+d,r.cool?0:10,maxLev));
 }
 const known=v=>typeof v==='number'&&Number.isFinite(v);
@@ -55,9 +55,11 @@ function icCard(r,phase){
  const cKnown=known(r.c)&&known(ci.rate)&&ci.date&&ci.code,cInitial=r.c===0&&Object.keys(ci).length===0;
  const cNow=cKnown?`${esc(ci.date)}判定${esc(ci.code)}贴水 ${pct(ci.rate)} → ${legAmount(r.c)} 手`:cInitial?'尚无换月判定，初始状态 → 0 手':missing('换月贴水判定');
  const cDetail=cKnown&&r.c<0?'底仓扣除项':'';
- const base=known(r.a)&&known(r.b)&&known(r.c)?Math.max(0,Math.min(10,r.a+r.b+r.c)):null,limit=base==null?null:Math.min(4,10-base);
+ const dp=r.d_protection,change=PACK.d_protection_transition,showCap=!!change||!!dp;
+ const base=known(r.a)&&known(r.b)&&known(r.c)?Math.max(0,Math.min(10,r.a+r.b+r.c)):null,limit=base==null?null:Math.min(dp?.active?dp.max_lots:4,10-base);
  const dNow=validMA?`${maLabel} · ${lowerLabel}`:missing('MA250');
- const dDetail=[known(r.d_pnl)?`累计期货净盈利 ${money(r.d_pnl)}`:'',validMA&&(!inTrend||base==null||!known(r.d)||!known(r.d_pnl))?missing('D判定所需数据'):''].filter(Boolean).join('<br>');
+ const coverStatus=dp?`${dp.coverage_date?esc(dp.coverage_date)+' 收盘覆盖 '+pct(dp.coverage):'前一收盘覆盖待确认'} · ${dp.iv_blocked?'隐波门槛暂停新增':'隐波门槛允许新增'} · ${dp.active?`D 临时上限 ${dp.max_lots} 手`:'未触发临时上限'}`:change?'从下一有效信号起判定':'';
+ const dDetail=[known(r.d_pnl)?`累计期货净盈利 ${money(r.d_pnl)}`:'',coverStatus,validMA&&(!inTrend||base==null||!known(r.d)||!known(r.d_pnl))?missing('D判定所需数据'):''].filter(Boolean).join('<br>');
  let dThreshold;
  if(!inTrend||base==null||!known(r.d)||!known(r.d_pnl))dThreshold=missing('D触发条件');
  else if(r.cool)dThreshold='回撤冷却中，结束后按当时条件重算';
@@ -73,7 +75,7 @@ function icCard(r,phase){
  const cHit=cKnown&&r.c===[2,-2,0][cRule],dReset=dHit&&(base===0||below)&&r.d===0,dGain=dHit&&!below&&base>0&&r.d>0;
  const bRules=[rule('指数 &gt; 上轨（MA250 × 1.01） → 2 手',bRule===0),rule('指数 &lt; 下轨（MA250 × 0.99） → 0 手',bRule===1)].join('<br>');
  const cRules='仅在到期换月时，按新近月年化贴水判定<br>'+[rule('≥10% → 2 手（计入底仓）',cHit&&cRule===0),rule('&lt;3% → 2 手（扣除底仓）',cHit&&cRule===1),rule('其余 → 0 手',cHit&&cRule===2)].join('；');
- const dRules=rule('重置后累计期货净盈利的50%覆盖一手12%估算保证金 → 每档 1 手，最多 4 手（'+dThreshold+'）',dGain)+'<br>'+rule('底仓为 0 或指数跌破下轨（MA250 × 0.99） → 0 手',dReset);
+ const dRules=rule('重置后累计期货净盈利的50%覆盖一手12%估算保证金 → 每档 1 手，最多 4 手（'+dThreshold+'）',dGain&&!dp?.active)+'<br>'+rule('底仓为 0 或指数跌破下轨（MA250 × 0.99） → 0 手',dReset)+(showCap?'<br>'+rule('前一收盘 Put 实际 Delta 覆盖 &lt; 20%，且隐波门槛暂停新增 → D 最多 2 手',dp?.active&&!dReset):'');
  return `<section class="model icmo-model"><header class="model-h"><div class="model-total"><span class="k">IC 目标</span><b>${model}</b><small>手</small></div><div class="model-formula">${formula(r)}${r.model!==model?` · 模型 ${r.model} → 最终 ${model} 手`:''}</div></header><div class="leg-row icmo-legs">
  ${leg('A 网格',legAmount(r.a),b('规则',aTable)+judgment(aNow))}
  ${leg('B 趋势',legAmount(r.b),b('规则','',bRules)+judgment(bNow,bDetail))}
@@ -106,6 +108,7 @@ function orderReason(t,r){
   if(t.quantity<0)return `${forced?'临近到期':advantage?'主动切换':'换约'}，平旧约换至 ${next}`;
   pieces.push(forced?'强制换月，开新约':advantage?`年化贴水多 ${n((nb-ob)*100,2)} 个百分点（门槛 3）`:'换约后开新约');
  }
+ if(r.d_protection?.active&&r.d_protection.raw_lots>r.d_protection.applied_lots)pieces.push(`保护不足且隐波门槛暂停新增，D 限 ${r.d_protection.max_lots} 手`);
  if(oldLots!==newLots){
   const prevSpot=(PACK.index_history||[]).filter(z=>z.date<r.snapshot.date).at(-1)?.close,prevA=prevSpot==null?null:aLots(prevSpot);
   if(prevA!=null&&prevA!==r.a)pieces.push(`A 网格 ${prevA} → ${r.a} 手`);
@@ -290,7 +293,8 @@ function historyPager(tab,count){
 }
 function mergeHistoryRows(){
  const byDate=new Map((HISTORY?.rows||[]).map(x=>[x.date,x]));
- for(const x of PACK.history_live||[])if(x.rule_version===HISTORY?.rule_version&&x.phase==='forward_close'&&x.date>HISTORY.metrics?.end)byDate.set(x.date,x);
+ const cutover=PACK.d_protection_transition;
+ for(const x of PACK.history_live||[])if((x.rule_version===HISTORY?.rule_version||(cutover&&HISTORY?.rule_version===cutover.previous_rule&&x.rule_version===PACK.rule_version&&x.date>=cutover.effective_date))&&x.phase==='forward_close'&&x.date>HISTORY.metrics?.end)byDate.set(x.date,x);
  const ascending=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
  HISTORY_ROWS=ascending.slice().reverse();HISTORY_TRADES=ascending.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:t.phase||d.phase,date:t.date||d.date}))).reverse();
 }
@@ -314,7 +318,7 @@ function renderHistory(){
 }
 async function versionedHistory(){
  const body=document.getElementById('expectedHistoryBody'),h=PACK?.history_refresh;
- if(!h?.path||h.rule_version!==PACK.rule_version){body.innerHTML='<p>当前规则历史尚未就绪</p>';return;}
+ if(!h?.path||(h.rule_version!==PACK.rule_version&&h.rule_version!==PACK.d_protection_transition?.previous_rule)){body.innerHTML='<p>持仓历史尚未就绪</p>';return;}
  const key=h.path+'?v='+encodeURIComponent(h.generated_at);
  if(HISTORY_KEY!==key){
   body.innerHTML='<p>读取当前规则历史…</p>';
@@ -356,7 +360,10 @@ function render(){
  const signature=JSON.stringify([PACK.generation,PACK.close?.published_at,PACK.preview?.published_at,PACK.simulation?.asof]);
  if(host.dataset?.renderedSignature===signature)return;
  if(host.dataset)host.dataset.renderedSignature=signature;
- const valid=r=>!!r&&(r.rule_version===PACK.rule_version||(r.rule_version===PACK.roll20_transition?.previous_rule&&r.snapshot?.date<PACK.policy?.execution_effective_date));
+ const valid=r=>{if(!r)return false;const cut=PACK.d_protection_transition,day=r.snapshot?.date;
+  if(cut&&day>=cut.effective_date)return r.rule_version===PACK.rule_version;
+  return r.rule_version===PACK.rule_version||(cut&&r.rule_version===cut.previous_rule&&day<cut.effective_date)||(r.rule_version===PACK.roll20_transition?.previous_rule&&day<PACK.policy?.execution_effective_date);
+ };
  const close=valid(PACK.close)?PACK.close:null,preview=valid(PACK.preview)?PACK.preview:null;
  stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}`:'暂无策略信号';
  let html=`<section class="panel current-signal" data-signal="close">${close?`<div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>`:'<div class="foot">暂无策略信号</div>'}${orderTable(close,'close')}${orderTable(preview,'preview')}</section>`;

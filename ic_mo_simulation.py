@@ -2,7 +2,7 @@
 import copy, datetime as dt
 from ic_mo_engine import step, replay_costs, CFG, contract_capacity, roll_bridge_size
 from ic_mo_fees import trade_fee, book_ic_fill, ic_opened_today
-from ic_mo_iv import policy,RULE_VERSION,EFFECTIVE_DATE
+from ic_mo_iv import policy,RULE_VERSION,D_PROTECTION_RULE_VERSION,EFFECTIVE_DATE
 
 VERSION='preview-primary-1'
 CLOSE_LEDGER='official-same-close-1'
@@ -19,11 +19,20 @@ def enable_close_ledger(packet):
  packet['basis']='官方同日收盘代理历史；主模拟按收盘结账，既有前向记录保留'
  return True
 
+def main_variant(packet,snap,variant):
+ result=dict(variant or {})
+ transition=packet.get('d_protection_transition') or {}
+ effective=transition.get('effective_date')
+ if effective and snap['date']>=effective:
+  result['d_protection_prior']=packet['simulation'].get('snapshot') or {}
+ return result
+
+
 def save_preview(packet,snap,holdings,published_at,variant=None):
  sim=packet['simulation'];day=snap['date']
  if sim.get('preview_saved')==day or (packet.get('preview') or {}).get('snapshot',{}).get('date')==day:return False
  if sim['reviewed_date']>=day:raise ValueError('收盘后不倒填预判')
- before=sim['state'];_,rec=record(before,snap,'preview',variant)
+ before=sim['state'];_,rec=record(before,snap,'preview',main_variant(packet,snap,variant))
  rec.update(expected=holdings(before,snap),published_at=published_at,order_note='尾盘预判仅作参考，不写入收盘模拟仓')
  packet['preview']=rec;archive(packet,rec,'preview');sim['preview_saved']=day
  return True
@@ -34,7 +43,7 @@ def book_close(packet,snap,holdings,published_at,variant=None):
  if (snap.get('delta_kind')!='official' or not snap.get('sources') or
      snap.get('asof')!=day+'T15:00:00+08:00' or sim['state']['date']>=day):
   raise ValueError('收盘记账须使用有效同日官方收盘快照与前日主仓')
- before=sim['state'];after,rec=record(before,snap,'close',variant)
+ before=sim['state'];after,rec=record(before,snap,'close',main_variant(packet,snap,variant))
  for trade in rec['trades']:
   trade['phase']='expiry' if trade['tag']=='expiry_cash' else 'close_execution'
  # Store the tagged FIFO batches as the sole source of the post-close projection.
@@ -105,7 +114,7 @@ def record(state,snap,phase,variant=None):
  trades=tr['trades']
  for t in trades:t.update(signal_date=snap['date'],phase=phase,asof=snap['asof'])
  after['batches']=fifo(state.get('batches',{}),trades)
- return after,{**tr,'rule_version':RULE_VERSION,'snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'尾盘执行一次；收盘信号只复核，差额次日开盘校准'}
+ return after,{**tr,'rule_version':D_PROTECTION_RULE_VERSION if (variant or {}).get('d_protection_prior') is not None else RULE_VERSION,'snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'尾盘执行一次；收盘信号只复核，差额次日开盘校准'}
 
 def preserve_signal_time(rec,previous,recomputed_at):
  """Keep the original displayed signal clock, not the strategy rebuild clock.

@@ -10,6 +10,7 @@ import time
 from backend_io import write_json_atomic
 from market_calendar import TZ, is_trading_day
 from ic_mo_update import PREVIEW_START,PREVIEW_REFERENCE_START,PREVIEW_END
+from ic_mo_iv import record_version_matches
 from futures_pages_sync import served
 
 ROOT = Path(__file__).resolve().parent
@@ -73,7 +74,7 @@ def ready(packet, mode, day):
     sim = packet['simulation']
     if not record or record.get('snapshot', {}).get('date') != day:
         return False
-    if record.get('rule_version') != packet.get('rule_version'):
+    if not record_version_matches(packet, record.get('rule_version'), day):
         return False
     snapshot = record['snapshot']
     asof = dt.datetime.fromisoformat(snapshot['asof'])
