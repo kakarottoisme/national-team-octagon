@@ -35,11 +35,10 @@ class DLimit(unittest.TestCase):
         self.assertEqual(check(dict(state,options={}),prior,False)['coverage'],0)
 
     def test_forward_cutover_and_immutable_old_values(self):
-        p=json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes()); day=p['latest']; at=dt.datetime.fromisoformat(day+'T21:00:00+08:00')
-        if p['rule_version']==RULE_VERSION:
-            old=copy.deepcopy(p);p=prepare(p,at)
-            for k in ['close','preview','signal_history','simulation','history_refresh','history_live','state','forward_watch']:
-                self.assertEqual(old[k],p[k],k)
+        old=json.loads(subprocess.check_output(['git','show','45951f027c172f0d3a5cb9113706dbabc9a7ce06:data/ic_mo_strategy.json'],cwd=ROOT))
+        day=old['latest']; at=dt.datetime.fromisoformat(day+'T21:00:00+08:00'); p=prepare(old,at)
+        for k in ['close','preview','signal_history','simulation','history_refresh','history_live','state','forward_watch']:
+            self.assertEqual(old[k],p[k],k)
         cut=p['d_protection_transition']; effective=cut['effective_date']
         self.assertTrue(ready(p,'close',day)); self.assertTrue(record_version_matches(p,D_PROTECTION_RULE_VERSION,effective));self.assertFalse(record_version_matches(p,RULE_VERSION,effective))
         self.assertEqual(main_variant(p,p['close']['snapshot'],{}) ,{})
