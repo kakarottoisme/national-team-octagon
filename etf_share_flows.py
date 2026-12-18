@@ -675,9 +675,12 @@ def pull_szse_dated(beg: dt.date, end: dt.date, get, sleep, pages=SZSE_JJGM_PAGE
         try:
             while seg_end >= beg:
                 seg_start = max(beg, seg_end - dt.timedelta(days=SZSE_SEGMENT_DAYS - 1))
-                series.update(fetch_szse_jjgm(code, seg_start, seg_end, pages=pages, get=get))
+                # A single residual Saturday/Sunday has no SZSE session. Do
+                # not let that empty query discard already dated recent rows.
+                if seg_start != seg_end or seg_start.weekday() < 5:
+                    series.update(fetch_szse_jjgm(code, seg_start, seg_end, pages=pages, get=get))
+                    sleep(SZSE_REQUEST_GAP)
                 seg_end = seg_start - dt.timedelta(days=1)
-                sleep(SZSE_REQUEST_GAP)
             series_map[code] = series
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{code}: {type(exc).__name__}: {exc}")

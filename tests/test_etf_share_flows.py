@@ -141,6 +141,38 @@ class ParseTests(unittest.TestCase):
             self.assertEqual(len(calls), 3)
             self.assertEqual(waits, [2, 5])
 
+    def test_szse_segment_on_weekend_keeps_confirmed_recent_rows(self):
+        from unittest.mock import patch
+        seen = []
+
+        def get(url, **kwargs):
+            seen.append(url)
+            if 'txtStart=2026-11-22' in url and 'txtEnd=2026-12-19' in url:
+                return 200, jjgm_body([('2026-12-18', '159919', '2131221.66')])
+            return 200, jjgm_body([])
+
+        with patch.object(f, 'SZ_CODES', ['159919']):
+            rows, errors = f.pull_szse_dated(dt.date(2026, 11, 21), dt.date(2026, 12, 19),
+                                             get, lambda _: None, pages=1)
+        self.assertEqual(rows, {'159919': {'2026-12-18': '2131221.66'}})
+        self.assertEqual(errors, [])
+        self.assertEqual(len(seen), 1)
+
+    def test_szse_empty_trading_day_segment_still_reported(self):
+        from unittest.mock import patch
+        seen = []
+
+        def get(url, **kwargs):
+            seen.append(url)
+            return 200, jjgm_body([])
+
+        with patch.object(f, 'SZ_CODES', ['159919']):
+            rows, errors = f.pull_szse_dated(dt.date(2026, 12, 18), dt.date(2026, 12, 18),
+                                             get, lambda _: None, pages=1)
+        self.assertEqual(rows, {})
+        self.assertEqual(len(seen), 3)
+        self.assertIn('无有效规模记录', errors[0])
+
     def test_merge_szse_series_respects_sh_cap_day(self):
         history = f.empty_history()
         n = f.merge_szse_series(history, "159919",
