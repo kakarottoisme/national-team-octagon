@@ -78,6 +78,32 @@ def meaningful(payload):
     return {key: value for key, value in payload.items() if key != 'updated'}
 
 
+def merge_live_indices(day, candidate, prior):
+    """Keep intact native same-day index observations when optional refresh regresses."""
+    from index_quotes import INDEX_UNIVERSE
+    times = [f'{m//60:02d}{m%60:02d}' for start, end in ((570, 690), (780, 900))
+             for m in range(start, end + 1)]
+
+    def valid(row):
+        if not isinstance(row, dict) or row.get('date') != day:
+            return False
+        ticks, prices = row.get('t'), row.get('p')
+        return (isinstance(ticks, list) and isinstance(prices, list) and
+                0 < len(ticks) == len(prices) and ticks == times[:len(ticks)] and
+                all(type(x) in (int, float) and math.isfinite(x) and x > 0 for x in prices))
+
+    merged = {}
+    for _, code in INDEX_UNIVERSE:
+        current = candidate.get(code) if isinstance(candidate, dict) else None
+        previous = prior.get(code) if isinstance(prior, dict) else None
+        current, previous = (row if valid(row) else None for row in (current, previous))
+        if current and (not previous or len(current['t']) >= len(previous['t'])):
+            merged[code] = current
+        elif previous:
+            merged[code] = previous
+    return merged
+
+
 def git(*args, capture=False):
     result = subprocess.run(['git', *args], cwd=ROOT, timeout=60,
                             capture_output=True, text=True)
@@ -158,6 +184,13 @@ def publish_once(clock=None, collect=None, market_collect=None, direction_collec
         raise PublishError('concurrent direction estimate changed; candidate discarded')
     target = ROOT / 'data' / 'live.json'
     old = json.loads(target.read_text(encoding='utf-8'))
+    if payload is not None and ('index_minutes' in payload or 'index_minutes' in old):
+        payload_indices = payload.get('index_minutes')
+        indices = merge_live_indices(payload['date'], payload_indices, old.get('index_minutes'))
+        raw_indices = payload_indices if isinstance(payload_indices, dict) else {}
+        payload['index_minutes'] = indices
+        if len(indices) != 7 or any(indices[c] is not raw_indices.get(c) for c in indices):
+            print(f'optional index refresh incomplete; kept {len(indices)}/7 same-day native series', flush=True)
     paths = []
     if payload is not None and meaningful(payload) != meaningful(old):
         write_json_atomic(target, payload, ensure_ascii=False, separators=(',', ':'))

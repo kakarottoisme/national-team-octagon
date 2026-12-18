@@ -108,6 +108,31 @@ class LiveRunnerTests(unittest.TestCase):
                 self.assertEqual(git.call_args_list[-1].args, ('push', 'origin', 'HEAD:main'))
                 self.assertEqual((root / 'data/holdings.json').read_text(), 'protected')
 
+    def test_optional_index_outage_does_not_publish_only_a_data_loss(self):
+        old = payload()
+        old['index_minutes'] = {'sh000688': {'date': '20261119', 't': ['0930', '0931'], 'p': [100, 101]}}
+        candidate = payload()
+        candidate['index_minutes'] = {}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); (root / 'data').mkdir()
+            (root / 'data/live.json').write_text(json.dumps(old))
+            with patch.object(runner, 'ROOT', root), patch.object(runner, 'sync_main'), patch.object(runner, 'git') as git:
+                self.assertEqual(runner.publish_once(clock=lambda: at(10, 0), collect=lambda: candidate), 'no meaningful change')
+                git.assert_not_called()
+                self.assertEqual(json.loads((root / 'data/live.json').read_text()), old)
+
+    def test_optional_index_outage_keeps_native_same_day_observation(self):
+        code = 'sh000688'
+        prior = {'date': '20261119', 't': ['0930', '0931', '0932'], 'p': [100, 101, 102]}
+        for candidate in ({}, {code: {**prior, 't': ['0930', '0931'], 'p': [100, 101]}},
+                          {code: {**prior, 'date': '20261118'}},
+                          {code: {**prior, 't': ['0930', '0932'], 'p': [100, 102]}}):
+            self.assertEqual(runner.merge_live_indices('20261119', candidate, {code: prior}), {code: prior})
+        newest = {**prior, 't': prior['t'] + ['0933'], 'p': prior['p'] + [103]}
+        self.assertEqual(runner.merge_live_indices('20261119', {code: newest}, {code: prior}), {code: newest})
+        self.assertEqual(runner.merge_live_indices('20261120', {}, {code: prior}), {})
+        self.assertEqual(runner.merge_live_indices('20261119', {}, {code: {**prior, 'p': [100, 0, 102]}}), {})
+
     def test_unknown_local_write_not_replayed(self):
         with patch.object(runner, 'git', return_value='unconfirmed') as git:
             with self.assertRaises(runner.PublishError): runner.sync_main()
