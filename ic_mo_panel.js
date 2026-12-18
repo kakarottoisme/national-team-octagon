@@ -94,6 +94,44 @@ function freshPut(p){
   rows.push({code,q,score:Math.abs(q.days-45)/45+Math.abs(q.strike/p.index1000-.95)/.025});
  }return rows.sort((a,b)=>a.score-b.score||b.q.volume-a.q.volume||a.code.localeCompare(b.code))[0]||null;
 }
+function priorIcDecision(r){
+ const day=r.state_date,held=r.before_state?.futures;
+ if(!day||day>=r.snapshot?.date||!held)return null;
+ const matches=positions=>positions&&Object.keys({...held,...positions}).every(code=>(held[code]||0)===(positions[code]||0));
+ const signal=(PACK.signal_history||[]).find(s=>s.phase==='close'&&s.snapshot?.date===day&&matches(s.ic_target));
+ return signal||(PACK.history_live||[]).find(s=>s.date===day&&matches(s.futures))||null;
+}
+function icLegReasons(r){
+ const prev=priorIcDecision(r),p=r.snapshot,ci=r.cinfo,dp=r.d_protection,oldDp=prev?.d_protection;
+ if(!prev)return [];
+ const changed=k=>known(prev[k])&&known(r[k])&&prev[k]!==r[k],out=[];
+ if(changed('a')&&known(p.index500)){
+  const g=aIndex(p.index500),higher=r.a<prev.a;
+  if(g>=0&&grid[g].lots===r.a){
+   const edge=higher?grid[g-1]?.max:grid[g].max;
+   if(known(edge))out.push(`A 网格：中证500 ${n(p.index500,2)} 点，${higher?'高于':'不高于'} ${n(edge)} 点，进入${higher?'减仓':'加仓'}档`);
+  }
+ }
+ if(changed('b')&&known(p.ma250)&&p.ma250>0&&known(p.index500)){
+  if(r.b>prev.b&&p.index500>p.ma250*1.01)out.push(`B 趋势：中证500高于上轨 ${n(p.ma250*1.01,2)} 点，增加趋势仓`);
+  if(r.b<prev.b&&p.index500<p.ma250*.99)out.push(`B 趋势：中证500低于下轨 ${n(p.ma250*.99,2)} 点，撤掉趋势仓`);
+ }
+ if(changed('c')&&ci?.date===p.date&&ci.code&&known(ci.rate)){
+  const rounded=Number((ci.rate*100).toFixed(2)),boundary=ci.rate<.10&&rounded===10?10:ci.rate<.03&&rounded===3?3:null;
+  const rate=boundary?`略低于 ${boundary}%`:`${n(ci.rate*100,2)}%`;
+  const detail=ci.rate>=.10?`${rate}，达到 10%，计入底仓`:ci.rate<.03?`${rate}${boundary===3?'':'，低于 3%'}，扣除底仓`:prev.c>0?`${rate}${boundary===10?'':'，未达 10%'}，不再计入底仓`:`${rate}，不低于 3%，不再扣除底仓`;
+  out.push(`C 换月贴水：${ci.code} 年化贴水 ${detail}`);
+ }
+ const capped=d=>d?.active&&d.raw_lots>d.applied_lots;
+ if(capped(dp)&&(!capped(oldDp)||dp.applied_lots!==oldDp.applied_lots))out.push(`D 盈利再投：前收保护不足且隐波门槛不允许新增，临时最多 ${dp.max_lots} 手`);
+ else if(!capped(dp)&&capped(oldDp)&&r.d>=oldDp.raw_lots)out.push('D 盈利再投：保护限制解除，恢复盈利仓');
+ else if(changed('d')&&r.d>prev.d&&!capped(dp))out.push('D 盈利再投：累计期货净盈利达到加仓档');
+ else if(changed('d')&&r.d===0){
+  if(known(p.index500)&&known(p.ma250)&&p.ma250>0&&p.index500<p.ma250*.99)out.push('D 盈利再投：中证500跌破下轨，撤掉盈利仓');
+  else if([r.a,r.b,r.c].every(known)&&r.a+r.b+r.c<=0)out.push('D 盈利再投：底仓归零，撤掉盈利仓');
+ }
+ return out;
+}
 function orderReason(t,r){
  if(t.asset!=='future'){
   if(t.tag==='put_roll_transfer')return '旧约部分卖出后覆盖不足，提前接新约';
@@ -108,12 +146,10 @@ function orderReason(t,r){
   if(t.quantity<0)return `${forced?'临近到期':advantage?'主动切换':'换约'}，平旧约换至 ${next}`;
   pieces.push(forced?'强制换月，开新约':advantage?`年化贴水多 ${n((nb-ob)*100,2)} 个百分点（门槛 3）`:'换约后开新约');
  }
- if(r.d_protection?.active&&r.d_protection.raw_lots>r.d_protection.applied_lots)pieces.push(`保护不足且隐波门槛暂停新增，D 限 ${r.d_protection.max_lots} 手`);
  if(oldLots!==newLots){
-  const prevSpot=(PACK.index_history||[]).filter(z=>z.date<r.snapshot.date).at(-1)?.close,prevA=prevSpot==null?null:aLots(prevSpot);
-  if(prevA!=null&&prevA!==r.a)pieces.push(`A 网格 ${prevA} → ${r.a} 手`);
+  pieces.push(...icLegReasons(r));
   if(r.model!==newLots)pieces.push((r.risk_reason||[]).join('、')||'资金或敞口约束');
-  if(!pieces.length)pieces.push(`ABCD 目标 ${r.model} 手`);
+  if(!pieces.length)return '本次信号未记录具体调仓原因';
  }
  return pieces.join('；')||'按 IC 信号调整';
 }
