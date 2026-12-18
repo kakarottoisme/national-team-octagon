@@ -6,10 +6,11 @@ on:
     - cron: '41 6 * * 1-5' # prewarm fallback when 14:30 did not run
     - cron: '48 6 * * 1-5' # last fallback, same writer; no replay after 15:00 CST
     - cron: '31,35,40 1 * * 1-5' # only pending next-open corrections; no fresh signal orders
-    # Official CSV Last-Modified samples: 16:00/16:18/16:48/16:24 CST.
-    # Trial 16:30 CST official-close collection; keep bounded readiness fallbacks.
-    - cron: '30,40,50 8 * * 1-5'
-    - cron: '10 12,14 * * 1-5'
+    # Beijing: ten checks from 16:30 to 17:15, then every 30 minutes to 23:45.
+    - cron: '30-55/5 8 * * 1-5'
+    - cron: '0-15/5 9 * * 1-5'
+    - cron: '45 9 * * 1-5'
+    - cron: '15,45 10-15 * * 1-5'
   workflow_dispatch:
     inputs:
       mode:
@@ -43,7 +44,7 @@ jobs:
           import datetime as dt,json,os,subprocess,time
           from pathlib import Path
           from ic_mo_update import TZ,PREVIEW_START,run,workflow_mode,is_trading_day
-          from ic_mo_coordinator import preview_writer_action, ready
+          from ic_mo_coordinator import close_writer_action, preview_writer_action, ready
           from futures_pages_sync import served
           started=dt.datetime.now(TZ);clock=time.monotonic()
           mode=workflow_mode(os.getenv('REQUESTED_MODE'),os.getenv('TRIGGER_SCHEDULE'),started)
@@ -69,7 +70,16 @@ jobs:
               if action=='verify_only':
                   if not served([str(packet_path)]):raise ValueError('existing preview not verified on Pages; no replay')
                   log('publication_verified_existing');output(False);raise SystemExit(0)
+          scheduled_close=mode=='close' and bool(os.getenv('TRIGGER_SCHEDULE'))
+          if scheduled_close:
+              action=close_writer_action(json.loads(packet_path.read_bytes()),started)
+              log('close_writer_action',action=action)
+              if action=='skip_window':output(False);raise SystemExit(0)
+              if action=='verify_only':
+                  output(not served([str(packet_path)]));raise SystemExit(0)
           log('collection_started');result=run(Path.cwd(),mode);log('collection_finished',result=result)
+          if scheduled_close and not ready(json.loads(packet_path.read_bytes()),mode,started.date().isoformat()):
+              raise ValueError('today close not produced; old bytes are not success')
           if mode=='preview' and (result['state']=='skip_window' or not ready(json.loads(packet_path.read_bytes()),mode,started.date().isoformat())):
               raise ValueError('today preview not produced; old bytes are not success')
           output(result['state']!='skip_window')

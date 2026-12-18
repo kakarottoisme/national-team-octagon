@@ -81,7 +81,7 @@ class OfficialReadiness(unittest.TestCase):
   for k,v in details.items():self.assertEqual(meta[k],v)
   self.assertIn('sha256',meta);self.assertIn('collected_at',meta)
 
- def test_failure_keeps_packet_and_does_not_refetch_indices(self):
+ def test_close_failure_keeps_packet_and_waits_for_next_scheduled_run(self):
   packet=json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes());day=u.next_session(dt.date.fromisoformat(packet['state']['date']))
   now=dt.datetime.combine(day,dt.time(17),tzinfo=u.TZ);ds=day.isoformat()
   ix=[{'day':z['date'],'close':z['close']} for z in packet['index_history']]+[{'day':ds,'close':6300}]
@@ -93,7 +93,7 @@ class OfficialReadiness(unittest.TestCase):
    root=Path(temp);(root/'data').mkdir();target=root/'data/ic_mo_strategy.json';before=json.dumps(packet).encode();target.write_bytes(before)
    with patch.object(u.time,'sleep') as sleep,redirect_stderr(io.StringIO()),self.assertRaisesRegex(ValueError,'未就绪'):u.run(root,'close',now=now,get=get)
    self.assertEqual(target.read_bytes(),before);self.assertEqual(calls[u.legacy.INDEX_URL],1);self.assertEqual(calls[u.INDEX1000],1)
-   self.assertEqual([v for k,v in calls.items() if k.endswith('.csv')],[2]);sleep.assert_called_once_with(30)
+   self.assertEqual([v for k,v in calls.items() if k.endswith('.csv')],[1]);sleep.assert_not_called()
 
  def test_already_current_no_fetch(self):
   packet=json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes());now=dt.datetime.combine(dt.date.fromisoformat(packet['state']['date']),dt.time(17),tzinfo=u.TZ)

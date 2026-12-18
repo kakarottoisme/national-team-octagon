@@ -26,7 +26,8 @@ PREVIEW_END=dt.time(15,0)
 PREVIEW_SCHEDULE='30 6 * * 1-5'
 PREVIEW_FALLBACK_SCHEDULES={'41 6 * * 1-5','48 6 * * 1-5'}
 OPEN_SCHEDULE='31,35,40 1 * * 1-5'
-CLOSE_SCHEDULES={'30,40,50 8 * * 1-5','10 12,14 * * 1-5'}
+CLOSE_SCHEDULES={'30-55/5 8 * * 1-5','0-15/5 9 * * 1-5','45 9 * * 1-5','15,45 10-15 * * 1-5'}
+CLOSE_SCHEDULE_START=dt.time(16,30)
 
 def workflow_mode(requested,schedule,now):
  # The triggering node, never the delayed runner hour, owns scheduled intent.
@@ -64,9 +65,9 @@ def official_response(url):
  with urllib.request.urlopen(urllib.request.Request(url,headers={**UA,'Cache-Control':'no-cache'}),timeout=18) as r:
   return r.read(),{'status':r.status,'content_type':r.headers.get('Content-Type'),'last_modified':r.headers.get('Last-Modified'),'url':r.geturl()}
 
-def fetch_official_snapshot(url,date,idx500,idx1000,ma,*,get=None,sleep=None):
+def fetch_official_snapshot(url,date,idx500,idx1000,ma,*,get=None,sleep=None,attempts=2):
  sleep=sleep or time.sleep
- for attempt in (1,2):
+ for attempt in range(1,attempts+1):
   meta={'url':url,'data_date':date,'attempt':attempt}
   try:
    if get is None:raw,details=official_response(url);meta.update(details)
@@ -79,7 +80,7 @@ def fetch_official_snapshot(url,date,idx500,idx1000,ma,*,get=None,sleep=None):
   except (OSError,http.client.HTTPException,ValueError) as exc:
    retryable=isinstance(exc,(OSError,http.client.HTTPException,OfficialCSVNotReady))
    if isinstance(exc,urllib.error.HTTPError):meta['status']=exc.code;retryable=exc.code in (404,408,429) or 500<=exc.code<600
-   retry=retryable and attempt==1
+   retry=retryable and attempt<attempts
    meta.update(reason=str(exc),retry=retry,retry_delay_seconds=OFFICIAL_RETRY_DELAY if retry else 0)
    print(json.dumps({'event':'official_csv_unavailable' if retryable else 'official_csv_invalid',**meta},ensure_ascii=False),file=sys.stderr,flush=True)
    if not retry:
@@ -365,7 +366,7 @@ def run(root,mode,now=None,get=None):
     prices=[hist[d] for d in sorted(hist) if d<=ds][-250:]
     if len(prices)<250:raise ValueError('MA250 data insufficient')
     ymd=ds.replace('-','');u=CSV_URL.format(ym=ymd[:6],dd=ymd[6:],ymd=ymd)
-    raw,snap,meta=fetch_official_snapshot(u,ds,ix[ds],im[ds],math.fsum(prices)/250,get=custom_get)
+    raw,snap,meta=fetch_official_snapshot(u,ds,ix[ds],im[ds],math.fsum(prices)/250,get=custom_get,attempts=1 if mode=='close' else 2)
     snap['sources']=[{'url':u,'sha256':hashlib.sha256(raw).hexdigest(),**{k:meta[k] for k in ('collected_at','status','content_type','last_modified') if k in meta}},{'url':legacy.INDEX_URL,'sha256':hashlib.sha256(r0).hexdigest()},{'url':INDEX1000,'sha256':hashlib.sha256(r1).hexdigest()}]
     bind_prior_volume(snap,packet['previous_signal'])
     # Keep the legacy next-session reference track separate from the main close ledger.

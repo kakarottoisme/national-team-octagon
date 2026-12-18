@@ -154,8 +154,9 @@ class MOCollection(unittest.TestCase):
   late=self.now.replace(hour=16,minute=40)
   self.assertEqual(u.workflow_mode('',u.PREVIEW_SCHEDULE,late),'preview')
   self.assertEqual(u.workflow_mode('',u.OPEN_SCHEDULE,late),'open')
-  self.assertEqual(u.workflow_mode('','30,40,50 8 * * 1-5',self.now),'close')
-  self.assertEqual(u.workflow_mode('preview','30,40,50 8 * * 1-5',late),'preview')
+  for schedule in u.CLOSE_SCHEDULES:
+   self.assertEqual(u.workflow_mode('',schedule,self.now),'close')
+   self.assertEqual(u.workflow_mode('preview',schedule,late),'preview')
   with self.assertRaises(ValueError):u.workflow_mode('','unknown',late)
   workflow=(ROOT/'.github/workflows/ic-mo-signal.yml').read_text()
   self.assertIn("cron: '30 6 * * 1-5'",workflow)

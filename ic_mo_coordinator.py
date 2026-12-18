@@ -9,7 +9,7 @@ import subprocess
 import time
 from backend_io import write_json_atomic
 from market_calendar import TZ, is_trading_day
-from ic_mo_update import PREVIEW_START,PREVIEW_REFERENCE_START,PREVIEW_END
+from ic_mo_update import CLOSE_SCHEDULE_START,PREVIEW_START,PREVIEW_REFERENCE_START,PREVIEW_END
 from ic_mo_iv import record_version_matches
 from futures_pages_sync import served
 
@@ -129,10 +129,25 @@ def preview_writer_action(packet, started_day, now):
     return 'collect'
 
 
+def close_writer_action(packet, now):
+    """Only scheduled, same-day close runs use this gate; manual repair is unchanged."""
+    now = now.astimezone(TZ)
+    day = now.date().isoformat()
+    if now.time() < CLOSE_SCHEDULE_START or not is_trading_day(now.date()):
+        return 'skip_window'
+    if ready(packet, 'close', day):
+        return 'verify_only'
+    record = packet.get('close') or {}
+    if (packet.get('latest') == day or packet['simulation'].get('reviewed_date') == day
+            or record.get('snapshot', {}).get('date') == day):
+        raise ValueError('today close already exists but is invalid; preserve it, do not replay')
+    return 'collect'
+
+
 def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
                check=served, trading=is_trading_day):
     now = now.astimezone(TZ)
-    start, end = (dt.time(14, 30), dt.time(15, 0)) if mode == 'preview' else (dt.time(16, 30), dt.time(23, 30))
+    start, end = (dt.time(14, 30), dt.time(15, 0)) if mode == 'preview' else (CLOSE_SCHEDULE_START, dt.time(23, 59, 59, 999999))
     if not start <= now.time() < end or not trading(now.date()):
         return {'state': 'skip_window', 'notify': False}
     day = now.date().isoformat()
@@ -148,7 +163,13 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
                     'reference_time': packet[mode]['snapshot']['asof']}
         followup = now+dt.timedelta(minutes=1)
         result = {'state': 'publication_pending', 'notify': False, 'date': day}
-        if followup.time() < end:
+        if followup.date() == now.date() and followup.time() < end:
+            result['followup_at'] = followup.isoformat(timespec='seconds')
+        return result
+    if mode == 'close':
+        result = {'state': 'awaiting_scheduled_close', 'notify': False, 'date': day, 'mode': mode}
+        followup = now+dt.timedelta(minutes=10)
+        if followup.date() == now.date() and followup.time() < end:
             result['followup_at'] = followup.isoformat(timespec='seconds')
         return result
     key = day+'-'+mode
@@ -164,11 +185,8 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
         state[key] = 'accepted'
         persist(state)
         status = 'writer_requested'
-    if mode == 'preview':
-        targets = [PREVIEW_START, dt.time(14, 45), dt.time(14, 46), dt.time(14, 50)]
-        followup = next((dt.datetime.combine(now.date(), t, TZ) for t in targets if t > now.time()), None)
-    else:
-        followup = now+dt.timedelta(minutes=10)
+    targets = [PREVIEW_START, dt.time(14, 45), dt.time(14, 46), dt.time(14, 50)]
+    followup = next((dt.datetime.combine(now.date(), t, TZ) for t in targets if t > now.time()), None)
     result = {'state': status, 'notify': False, 'date': day, 'mode': mode}
     if followup and followup.time() < end:
         result['followup_at'] = followup.isoformat(timespec='seconds')

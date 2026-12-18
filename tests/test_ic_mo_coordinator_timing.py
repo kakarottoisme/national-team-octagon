@@ -169,4 +169,55 @@ class PreviewWriterFallback(unittest.TestCase):
             self.decide(packet(), 14, 48, next_day=True)
 
 
+class CloseWriterSchedule(unittest.TestCase):
+    def test_schedules_replace_old_triggers_and_match_runtime_modes(self):
+        import re
+        from ic_mo_update import CLOSE_SCHEDULES, workflow_mode
+        text=(ROOT/'.github/workflows/ic-mo-signal.yml').read_text()
+        specs=re.findall(r"- cron: '([^']+)'",text)
+        now=dt.datetime(2026,12,18,17,30,tzinfo=c.TZ)
+        self.assertEqual({s for s in specs if workflow_mode('',s,now)=='close'},CLOSE_SCHEDULES)
+        self.assertNotIn('30,40,50 8 * * 1-5',specs)
+        self.assertNotIn('10 12,14 * * 1-5',specs)
+        def expand(field):
+            for part in field.split(','):
+                pair, _, stride=part.partition('/')
+                lo, _, hi=pair.partition('-')
+                yield from range(int(lo),int(hi or lo)+1,int(stride or '1'))
+        slots=[]
+        for spec in CLOSE_SCHEDULES:
+            mm,hh,dom,mon,dow=spec.split()
+            self.assertEqual((dom,mon,dow),('*','*','1-5'))
+            slots.extend((h+8)*60+m for h in expand(hh) for m in expand(mm))
+        self.assertEqual(sorted(slots),list(range(16*60+30,17*60+16,5))+list(range(17*60+45,23*60+46,30)))
+        block=text.split("python3 - <<'PY'\n",1)[1].split('\n          PY',1)[0]
+        from textwrap import dedent
+        compile(dedent(block),'workflow-close','exec')
+
+    def test_close_skips_holidays_and_early_runs_and_never_replays_saved_close(self):
+        from unittest.mock import patch
+        p=packet();p['close']['snapshot']['asof']=DAY+'T15:00:00+08:00'
+        now=dt.datetime.fromisoformat(DAY+'T16:30:00+08:00')
+        with patch.object(c,'is_trading_day',return_value=False):
+            self.assertEqual(c.close_writer_action(p,now),'skip_window')
+        with patch.object(c,'is_trading_day',return_value=True):
+            self.assertEqual(c.close_writer_action(p,now-dt.timedelta(minutes=1)),'skip_window')
+            self.assertEqual(c.close_writer_action(p,now),'verify_only')
+            p['simulation']['reviewed_date']=None
+            with self.assertRaisesRegex(ValueError,'do not replay'):c.close_writer_action(p,now)
+            p['latest']='2026-12-02';p['close']=None
+            self.assertEqual(c.close_writer_action(p,now),'collect')
+
+    def test_cloud_close_never_dispatches_even_if_nothing_running(self):
+        p=packet();p['close']=None
+        with tempfile.TemporaryDirectory() as t:
+            d=Path(t)/'data';d.mkdir();path=d/'ic_mo_strategy.json';path.write_text(json.dumps(p));old=path.read_bytes()
+            active, call,persist,check=Mock(),Mock(),Mock(),Mock()
+            for ts, followup in [('T16:30:00+08:00',True),('T23:55:00+08:00',False)]:
+                r=c.coordinate(t,'close',dt.datetime.fromisoformat(DAY+ts),{},persist,active=active,call=call,check=check,trading=lambda d: True)
+                self.assertEqual(r['state'],'awaiting_scheduled_close');self.assertEqual('followup_at' in r,followup)
+            for fn in (active,call,persist,check):fn.assert_not_called()
+            self.assertEqual(path.read_bytes(),old)
+
+
 if __name__ == '__main__': unittest.main()
