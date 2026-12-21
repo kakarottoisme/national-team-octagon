@@ -3250,6 +3250,78 @@
    },
    "time": "15:00",
    "total_amt_yi": 480.0377
+  },
+  "2026-12-15": {
+   "net_buy_yi": 53.453,
+   "net_covered": 7,
+   "same_time_covered": 7,
+   "same_time_den_yi": 790.0548875323173,
+   "same_time_ratio": 0.6401055268192535,
+   "source": {
+    "baseline_commit": "b79fa9826612a2713537300b3fa190a5b090c1e1",
+    "baseline_last_day": "2026-12-11",
+    "baseline_sha256": "393e088aea29a1194574904fb6d857f956bd138a586f55f101f91f8c8f1a34c4",
+    "snapshot_commit": "d889856a86994a5f6c06412e7256fa791f37bdb4",
+    "snapshot_sha256": "d5f2019f01b4c53eac11b03e11649cf2a496c8fe3cf8b00cca0823925615e7c7",
+    "snapshot_updated": "2026-12-15 15:01:53",
+    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/d889856a86994a5f6c06412e7256fa791f37bdb4"
+   },
+   "time": "15:00",
+   "total_amt_yi": 505.7185
+  },
+  "2026-12-16": {
+   "net_buy_yi": 70.167,
+   "net_covered": 7,
+   "same_time_covered": 7,
+   "same_time_den_yi": 767.9892607938018,
+   "same_time_ratio": 0.7902896967239705,
+   "source": {
+    "baseline_commit": "123d903f8efd40ba85b715b36841fdab2e98d2f0",
+    "baseline_last_day": "2026-12-15",
+    "baseline_sha256": "254755b3d536ed22ad4604a07ced4f38ebbe032291451442e768e9f65302bf4e",
+    "snapshot_commit": "70abc5b9c258b1f70ab295d0fab2164f48da8093",
+    "snapshot_sha256": "cc4c5bb7e714790587240c611ed02cfcc12939f408d98e0d0e3efacf91cf75da",
+    "snapshot_updated": "2026-12-16 15:00:54",
+    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/70abc5b9c258b1f70ab295d0fab2164f48da8093"
+   },
+   "time": "15:00",
+   "total_amt_yi": 606.934
+  },
+  "2026-12-17": {
+   "net_buy_yi": 26.533,
+   "net_covered": 7,
+   "same_time_covered": 7,
+   "same_time_den_yi": 765.7046597261992,
+   "same_time_ratio": 0.6589535450658247,
+   "source": {
+    "baseline_commit": "2f3b27446026ab82030f7c393dd7e26578c2c699",
+    "baseline_last_day": "2026-12-16",
+    "baseline_sha256": "019d9fac44b4d37c9c0a30be599b7220b9886076bfdd44d29d6ccd833102dc19",
+    "snapshot_commit": "a351b393d03224da4f87ebe905260d8a736c0f29",
+    "snapshot_sha256": "d383ae3fd6c716baa032ae5806ff65925352536158612d5fe7e6c5ab4198dcfa",
+    "snapshot_updated": "2026-12-17 15:01:44",
+    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/a351b393d03224da4f87ebe905260d8a736c0f29"
+   },
+   "time": "15:00",
+   "total_amt_yi": 504.5638
+  },
+  "2026-12-18": {
+   "net_buy_yi": 87.68,
+   "net_covered": 7,
+   "same_time_covered": 7,
+   "same_time_den_yi": 739.0646865978161,
+   "same_time_ratio": 0.8781581798849781,
+   "source": {
+    "baseline_commit": "38823ec0bc091d542c68994f5ebfec0721c26ce2",
+    "baseline_last_day": "2026-12-17",
+    "baseline_sha256": "5ae8ffafbb2ff62c44ad0338e63b3f19baface80bea2430108f4b7739061cd74",
+    "snapshot_commit": "69568855c58861d80fa274617b4d65d05c157d47",
+    "snapshot_sha256": "616ca02f33adb6b057af0d6d8ff8fc0acf06a8b28e2af72181d14079c5657445",
+    "snapshot_updated": "2026-12-18 15:01:31",
+    "snapshot_url": "https://github.com/kakarottoisme/national-team-octagon/commit/69568855c58861d80fa274617b4d65d05c157d47"
+   },
+   "time": "15:00",
+   "total_amt_yi": 649.0157
   }
  },
  "method": "Preserved same-day complete close snapshot; prior 20-day baseline only; no interpolation",
