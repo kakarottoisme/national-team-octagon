@@ -3633,7 +3633,9 @@
    23,
    23,
    23,
-   23
+   23,
+   0,
+   0
   ],
   "cumulative_yi": [
    null,
@@ -7268,7 +7270,9 @@
    "5121.8491",
    "5267.3642",
    "5323.9335",
-   "5464.3235"
+   "5464.3235",
+   null,
+   null
   ],
   "inflow_yi": [
    null,
@@ -10903,12 +10907,14 @@
    "82.1381",
    "145.5151",
    "56.5693",
-   "140.3900"
+   "140.3900",
+   null,
+   null
   ]
  },
  "as_of": "2026-12-18",
  "as_of_confirmed_by": "sse_stat_date+szse_size_date",
- "backfill_end": "2026-12-18",
+ "backfill_end": "2026-12-22",
  "backfill_start": "2012-01-04",
  "dates": [
   "2012-01-04",
@@ -14543,7 +14549,9 @@
   "2026-12-15",
   "2026-12-16",
   "2026-12-17",
-  "2026-12-18"
+  "2026-12-18",
+  "2026-12-21",
+  "2026-12-22"
  ],
  "etfs": [
   {
@@ -18197,7 +18205,9 @@
     "4.9388",
     "4.2510",
     "27.8987",
-    "112.6469"
+    "112.6469",
+    null,
+    null
    ],
    "name": "沪深300ETF华泰柏瑞",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -21834,7 +21844,9 @@
     "599.3239",
     "600.3679",
     "607.2169",
-    "634.9009"
+    "634.9009",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -25494,7 +25506,9 @@
     "0.6394",
     "4.4855",
     "-0.4281",
-    "-3.5260"
+    "-3.5260",
+    null,
+    null
    ],
    "name": "沪深300ETF易方达",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -29131,7 +29145,9 @@
     "335.9944",
     "337.1284",
     "337.0204",
-    "336.1294"
+    "336.1294",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -32791,7 +32807,9 @@
     "-0.3432",
     "-0.6497",
     "-0.4590",
-    "-1.6810"
+    "-1.6810",
+    null,
+    null
    ],
    "name": "沪深300ETF华夏",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -36428,7 +36446,9 @@
     "234.7045",
     "234.5515",
     "234.4435",
-    "234.0475"
+    "234.0475",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -40088,7 +40108,9 @@
     "0.0382",
     "1.8357",
     "0.1149",
-    "-1.1077"
+    "-1.1077",
+    null,
+    null
    ],
    "name": "沪深300ETF嘉实",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -43725,7 +43747,9 @@
     "212.9242",
     "213.3562",
     "213.3832",
-    "213.1222"
+    "213.1222",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159919&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -47387,7 +47411,9 @@
     "-0.0257",
     "0.0256",
     "-0.8959",
-    "6.1602"
+    "6.1602",
+    null,
+    null
    ],
    "name": "上证50ETF",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -51024,7 +51050,9 @@
     "250.0627",
     "250.0717",
     "249.7567",
-    "251.9167"
+    "251.9167",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -54684,7 +54712,9 @@
     "0.0919",
     "-0.0183",
     "-0.0183",
-    "-0.0183"
+    "-0.0183",
+    null,
+    null
    ],
    "name": "上证180ETF",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -58321,7 +58351,9 @@
     "44.6706",
     "44.6656",
     "44.6606",
-    "44.6556"
+    "44.6556",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -61981,7 +62013,9 @@
     "10.2263",
     "15.6851",
     "-3.4663",
-    "-11.7093"
+    "-11.7093",
+    null,
+    null
    ],
    "name": "中证500ETF南方",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -65618,7 +65652,9 @@
     "145.6257",
     "147.9937",
     "147.4697",
-    "145.6897"
+    "145.6897",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -69278,7 +69314,9 @@
     "0.1191",
     "2.8509",
     "5.6973",
-    "27.8072"
+    "27.8072",
+    null,
+    null
    ],
    "name": "中证500ETF华夏",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -72915,7 +72953,9 @@
     "20.6401",
     "21.4001",
     "22.9201",
-    "30.4321"
+    "30.4321",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -76575,7 +76615,9 @@
     "15.2739",
     "23.8201",
     "0.0268",
-    "-2.2084"
+    "-2.2084",
+    null,
+    null
    ],
    "name": "中证500ETF嘉实",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -80212,7 +80254,9 @@
     "55.9768",
     "64.8568",
     "64.8668",
-    "64.0368"
+    "64.0368",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159922&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -83874,7 +83918,9 @@
     "0.1389",
     "0.3078",
     "0.2521",
-    "-0.4162"
+    "-0.4162",
+    null,
+    null
    ],
    "name": "中证500ETF易方达",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -87511,7 +87557,9 @@
     "14.1577",
     "14.2457",
     "14.3177",
-    "14.1977"
+    "14.1977",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -91171,7 +91219,9 @@
     "0.7537",
     "16.2477",
     "-8.2764",
-    "-11.1459"
+    "-11.1459",
+    null,
+    null
    ],
    "name": "中证1000ETF南方",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -94808,7 +94858,9 @@
     "326.9522",
     "333.3722",
     "330.1122",
-    "325.6922"
+    "325.6922",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -98468,7 +98520,9 @@
     "2.2494",
     "10.0638",
     "0.3131",
-    "-3.4142"
+    "-3.4142",
+    null,
+    null
    ],
    "name": "中证1000ETF华夏",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -102105,7 +102159,9 @@
     "27.8743",
     "31.7443",
     "31.8643",
-    "30.5443"
+    "30.5443",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159845&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -105767,7 +105823,9 @@
     "21.1857",
     "39.5047",
     "1.0413",
-    "-1.6008"
+    "-1.6008",
+    null,
+    null
    ],
    "name": "中证1000ETF广发",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -109404,7 +109462,9 @@
     "60.6062",
     "75.8462",
     "76.2462",
-    "75.6262"
+    "75.6262",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -113064,7 +113124,9 @@
     "0.6741",
     "2.4482",
     "0.1047",
-    "0.2602"
+    "0.2602",
+    null,
+    null
    ],
    "name": "中证1000ETF富国",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -116701,7 +116763,9 @@
     "9.8725",
     "10.8125",
     "10.8525",
-    "10.9525"
+    "10.9525",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159629&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -120363,7 +120427,9 @@
     "-1.8675",
     "-0.4273",
     "3.8836",
-    "-0.6837"
+    "-0.6837",
+    null,
+    null
    ],
    "name": "科创50ETF",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -124000,7 +124066,9 @@
     "1057.8867",
     "1057.5867",
     "1060.3167",
-    "1059.8367"
+    "1059.8367",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -127660,7 +127728,9 @@
     "27.0802",
     "34.6720",
     "33.3737",
-    "15.5394"
+    "15.5394",
+    null,
+    null
    ],
    "name": "科创板50ETF易方达",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -131297,7 +131367,9 @@
     "698.1763",
     "723.3463",
     "747.5563",
-    "758.8363"
+    "758.8363",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -134957,7 +135029,9 @@
     "0.8612",
     "-3.0780",
     "0.8386",
-    "13.9247"
+    "13.9247",
+    null,
+    null
    ],
    "name": "创业板ETF易方达",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -138594,7 +138668,9 @@
     "627.8445",
     "626.5445",
     "626.8945",
-    "632.7445"
+    "632.7445",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159915&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -142256,7 +142332,9 @@
     "0.4597",
     "0.4919",
     "0.2734",
-    "1.1109"
+    "1.1109",
+    null,
+    null
    ],
    "name": "创业板ETF天弘",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -145893,7 +145971,9 @@
     "69.3587",
     "69.7587",
     "69.9787",
-    "70.8787"
+    "70.8787",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159977&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -149555,7 +149635,9 @@
     "0.1201",
     "-2.0740",
     "-0.3459",
-    "6.0519"
+    "6.0519",
+    null,
+    null
    ],
    "name": "创业板ETF广发",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -153192,7 +153274,9 @@
     "169.0768",
     "167.6318",
     "167.3938",
-    "171.5928"
+    "171.5928",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159952&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -156854,7 +156938,9 @@
     "0.8768",
     "-2.2070",
     "-0.2324",
-    "2.0249"
+    "2.0249",
+    null,
+    null
    ],
    "name": "创业板50ETF华安",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -160491,7 +160577,9 @@
     "259.6079",
     "257.4879",
     "257.2679",
-    "259.1979"
+    "259.1979",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159949&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -164153,7 +164241,9 @@
     "-1.2600",
     "-2.5913",
     "-1.3308",
-    "-6.5343"
+    "-6.5343",
+    null,
+    null
    ],
    "name": "中证A500ETF南方",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -167790,7 +167880,9 @@
     "302.4910",
     "300.0910",
     "298.8610",
-    "292.8010"
+    "292.8010",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159352&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -171452,7 +171544,9 @@
     "-0.1575",
     "0.0000",
     "-0.7276",
-    "-0.4106"
+    "-0.4106",
+    null,
+    null
    ],
    "name": "中证A500ETF景顺",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -175089,7 +175183,9 @@
     "38.8116",
     "38.8116",
     "38.1216",
-    "37.7316"
+    "37.7316",
+    null,
+    null
    ],
    "share_source": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&txtDm=159353&txtStart=2026-12-18&txtEnd=2026-12-18&pageno=1",
    "shares_status": "official_confirmed",
@@ -178751,7 +178847,9 @@
     "0.0646",
     "-0.1293",
     "-1.0682",
-    "-0.6799"
+    "-0.6799",
+    null,
+    null
    ],
    "name": "中证A500ETF富国",
    "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
@@ -182388,7 +182486,9 @@
     "75.8301",
     "75.7101",
     "74.7201",
-    "74.0901"
+    "74.0901",
+    null,
+    null
    ],
    "share_source": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-18",
    "shares_status": "official_confirmed",
@@ -182398,7 +182498,7 @@
    "vwap": "1.0791"
   }
  ],
- "generated_at": "2026-12-19T04:31:22+08:00",
+ "generated_at": "2026-12-22T00:45:51+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {
