@@ -153,22 +153,27 @@ jobs:
           fi
           git commit -m "preview official data ${STAMP}"
 
-          # push: 失败则 fetch + rebase(快进),冲突即保留工作树并 fail,绝不 reset --hard/force
+          # After a failed push the remote might already contain our commit.
+          # Retry only a read-only fetch first; never replay a write of unknown outcome.
+          auth_failed() { grep -Eiq '403|401|authentication failed|permission denied|repository not found' "$1"; }
           for attempt in 1 2 3; do
-            if git push origin HEAD:main; then
-              echo "已推送 preview-data/"
-              exit 0
+            if git push origin HEAD:main 2>"$RUNNER_TEMP/preview-push.err"; then exit 0; fi
+            if auth_failed "$RUNNER_TEMP/preview-push.err"; then
+              echo "::error::Push permission denied, no retry"; exit 1
             fi
-            echo "push 第 ${attempt} 次失败,尝试 fetch + rebase origin/main"
-            git fetch --depth=20 origin main
-            if ! git rebase origin/main; then
-              echo "::error::rebase 冲突,保留工作树,不自动解决、不force;请人工处理后由前端 agent 发布"
-              git rebase --abort || true
-              exit 1
-            fi
+            synced=false
+            for delay in 0 3 10; do
+              sleep "$delay"
+              if git fetch --quiet origin main 2>"$RUNNER_TEMP/preview-fetch.err"; then synced=true; break; fi
+              if auth_failed "$RUNNER_TEMP/preview-fetch.err"; then break; fi
+            done
+            if [[ "$synced" != true ]]; then echo "::error::Remote state unconfirmed; no repeat push"; exit 1; fi
+            if git merge-base --is-ancestor HEAD origin/main; then exit 0; fi
+            if ! git merge-base HEAD origin/main >/dev/null; then echo "::error::History boundary unknown; no replay"; exit 1; fi
+            if [[ "$attempt" == 3 ]]; then break; fi
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
           done
-          echo "::error::多次 push 失败,已保留提交与工作树"
-          exit 1
+          echo "::error::Bounded publish attempts exhausted; no force push"; exit 1
 
       - name: Ensure collected futures data is served by GitHub Pages
         id: pages

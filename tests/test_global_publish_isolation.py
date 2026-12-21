@@ -41,6 +41,24 @@ class IsolatedPublishing(unittest.TestCase):
             binary.write_text('#!/bin/sh\ncase "$*" in *--verify-date*) exit 99;; esac\n');binary.chmod(0o755)
             p=subprocess.run(['bash','-c',code],env=os.environ|{'PATH':t+':'+os.environ['PATH'],'PUBLISH_PATHS':'preview-data/global.json','VERIFY_PUBLISH':'false','EXPECTED_DATA_DATE':''},capture_output=True,text=True)
             self.assertEqual(p.returncode,0,p.stderr)
+    def test_bounded_transport_recovery_no_blind_repeat_push(self):
+        steps=yaml.safe_load((ROOT/'.github/workflows/preview-data.yml').read_text())['jobs']['refresh']['steps']
+        run=next(s['run'] for s in steps if s.get('id')=='publish_data');code='set -euo pipefail\n'+run[run.index('auth_failed()'):]
+        for case,want,pushes,reads in [('transport',0,2,2),('uncertain',1,1,3),('accepted',0,1,1),('denied',1,1,0),('conflict',1,1,1)]:
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as t:
+                root=Path(t); fake=root/'git';fake.write_text('''#!/bin/bash
+printf '%s\\n' "$1" >>"$RUNNER_TEMP/calls"
+case "$1" in
+push) if [[ "$SCENARIO" == denied ]]; then printf 'permission denied' >&2;exit 1;fi; if [[ $(grep -c '^push$' "$RUNNER_TEMP/calls") -gt 1 ]];then exit 0;fi;exit 1;;
+fetch) if [[ "$SCENARIO" == uncertain ]] || [[ "$SCENARIO" == transport && $(grep -c '^fetch$' "$RUNNER_TEMP/calls") == 1 ]];then exit 1;fi;;
+merge-base) if [[ "$2" == --is-ancestor ]];then [[ "$SCENARIO" == accepted ]];exit $?;fi;;
+rebase) if [[ "$SCENARIO" == conflict ]];then exit 1;fi;;
+esac
+exit 0
+''');fake.chmod(0o755);sleep=root/'sleep';sleep.write_text('#!/bin/sh\nexit 0\n');sleep.chmod(0o755)
+                p=subprocess.run(['bash','-c',code],env=os.environ|{'PATH':t+':'+os.environ['PATH'],'SCENARIO':case,'RUNNER_TEMP':t},capture_output=True,text=True)
+                calls=(root/'calls').read_text().splitlines();self.assertEqual((p.returncode,calls.count('push'),calls.count('fetch')),(want,pushes,reads),p.stderr)
+
     def test_frontend_polling_preserves_source_date(self):
         text=(ROOT/'risk-preview.html').read_text()
         self.assertIn('5*60*1000',text)
