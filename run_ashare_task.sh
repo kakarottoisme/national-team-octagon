@@ -3,7 +3,8 @@
 set -euo pipefail
 TASK="${1:?task required}"
 STATE="${2:?absolute state directory required}"
-case "$TASK" in ic|archive|margin|live-health|live-recover|ic-signal|data-audit|watch-intraday|watch-daily) ;; *) exit 2;; esac
+# Retired duplicate watchers have no scheduled execution path; diagnostics may remain standalone.
+case "$TASK" in ic|archive|margin|ic-signal|watch-intraday|watch-daily) ;; *) exit 2;; esac
 case "$STATE" in /*) ;; *) exit 2;; esac
 export GIT_TERMINAL_PROMPT=0
 if [[ "$TASK" == archive ]]; then
@@ -49,7 +50,7 @@ if [[ "$TASK" == archive ]]; then
   export ARCHIVE_CLONE_SECONDS="$((SECONDS-CLONE_START))"
 fi
 PYTHON=python3
-if [[ "$TASK" == margin || "$TASK" == data-audit || "$TASK" == watch-daily ]]; then
+if [[ "$TASK" == margin || "$TASK" == watch-daily ]]; then
   python3 -m venv "$STATE/margin-env"
   PYTHON="$STATE/margin-env/bin/python"
   "$PYTHON" -c 'import akshare,pandas; assert akshare.__version__ == "1.18.97"' 2>/dev/null || "$PYTHON" -m pip install --quiet 'akshare==1.18.97' pandas
@@ -62,12 +63,12 @@ if [[ "$TASK" == watch-daily ]]; then
 fi
 if [[ "$TASK" == watch-intraday || "$TASK" == watch-daily ]]; then
   WATCH_EXTRA=()
-  if [[ "${3:-}" == --followup ]]; then WATCH_EXTRA=(--followup); fi
+  case "${3:-}" in --followup|--check-only) WATCH_EXTRA=("$3");; '') ;; *) exit 2;; esac
   "$PYTHON" "$RUN/repo/dashboard_watchdog.py" "${TASK#watch-}" --state-dir "$STATE" "${WATCH_EXTRA[@]}"
   exit $?
 fi
 SCRIPT=ashare_tasks.py
-case "$TASK" in live-recover|ic-signal) SCRIPT=ashare_observers.py;; esac
+case "$TASK" in ic-signal) SCRIPT=ashare_observers.py;; esac
 # Only the retry controller may explicitly mark the last attempt final.
 EXTRA=()
 if [[ "${3:-}" == --final ]]; then EXTRA=(--final); fi

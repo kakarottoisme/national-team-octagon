@@ -17,10 +17,10 @@ class AllTabFreshness(unittest.TestCase):
    r=Path(t);hp=r/'h.json';hp.write_text(json.dumps(h))
    with patch.object(flows,'HISTORY_PATH',hp),patch.object(flows,'FLOWS_PATH',r/'f.json'),patch.object(flows,'SZSE_PATH',r/'s.json'),patch.object(flows,'fetch_kline',quote),patch.object(flows,'fetch_sse',return_value=(0,{})),patch.object(flows,'pull_szse_dated',return_value=({},[])):
     x=flows.update_recent(now=dt.datetime(2026,11,27,17,tzinfo=dt.timezone(dt.timedelta(hours=8))),sleep=lambda _:None)
-    self.assertTrue(x['changed']);saved=json.loads(hp.read_text());self.assertEqual(len(saved['quotes']['2026-11-26']),17)
+    self.assertTrue(x['changed']);saved=json.loads(hp.read_text());self.assertEqual(set(saved['quotes']['2026-11-26']),set(flows.BY_CODE))
  def test_benchmark_append_no_old_revision_no_future_bar(self):
   with tempfile.TemporaryDirectory() as t:
-   p=Path(t)/'index.json';p.write_text(json.dumps({'indices':{'上证180':{'code':'sh000010','as_of':'2026-11-25','dates':{'2026-11-25':100}}}}))
+   p=Path(t)/'index.json';p.write_text(json.dumps({'indices':{name:{'code':code,'as_of':'2026-11-25','dates':{'2026-11-25':100}} for name,code in overlay.BENCHMARKS.items()}}))
    raw='x('+json.dumps([{'day':'2026-11-25','close':999},{'day':'2026-11-26','close':110},{'day':'2026-11-27','close':120}])+')'
    overlay.update(p,dt.datetime(2026,11,27,9),lambda u:raw);x=json.loads(p.read_text())['indices']['上证180'];self.assertEqual(x['dates'],{'2026-11-25':100,'2026-11-26':110})
  def test_all_scheduled_publishers_cover_their_actual_files(self):

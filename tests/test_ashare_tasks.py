@@ -47,18 +47,15 @@ class AutomationTests(unittest.TestCase):
         fake=types.SimpleNamespace(margin=lambda:{'2026-11-17':100},IDX={},ak=types.SimpleNamespace(stock_margin_sse=lambda **kw:empty))
         with tempfile.TemporaryDirectory() as t:
             root=Path(t);(root/'data').mkdir();(root/'data/margin_balance.json').write_text(json.dumps({'margin':{'2026-11-17':100}}))
-            with patch.object(a,'ROOT',root),patch.dict(sys.modules,{'margin':fake}),patch.object(a,'verify_archive_pages'),patch.object(a,'commit_files') as push:
+            with patch.object(a,'ROOT',root),patch.dict(sys.modules,{'margin':fake}),patch.object(a,'collect_margin_collateral',return_value=([],False,{'missing':['2026-11-17']})),patch.object(a,'verify_archive_pages'),patch.object(a,'commit_files') as push:
                 r=a.margin(dt.datetime(2026,11,18,16,35,tzinfo=c.TZ),{})
                 self.assertFalse(r['notify']);push.assert_not_called()
-    def test_live_health_dedupe(self):
+    def test_retired_health_and_unknown_tasks_do_not_contact_sources(self):
         now=dt.datetime(2026,11,18,14,45,tzinfo=c.TZ)
-        state={}
-        old=json.dumps({'date':'20261118','updated':'2026-11-18 13:00:00'})
-        with patch.object(a,'get',return_value=old):
-            self.assertFalse(a.live_health(now,state)['notify'])
-            self.assertFalse(a.live_health(now,state)['notify'])
-            self.assertTrue(a.live_health(now,state)['notify'])
-            self.assertFalse(a.live_health(now,state)['notify'])
+        with patch.object(a,'get') as fetch:
+            for task in ('live-health','unknown'):
+                with self.assertRaises(ValueError):a.execute_task(task,now,{})
+            fetch.assert_not_called()
     def test_archive_failure_does_not_write(self):
         import archive
         now=dt.datetime(2026,11,18,15,12,tzinfo=c.TZ)
@@ -101,7 +98,9 @@ class AutomationTests(unittest.TestCase):
                  patch.object(a,'write_json_atomic') as write,patch.object(a,'commit_files') as push:
                 with self.assertRaisesRegex(ValueError,'累计成交额倒退'):
                     a.archive(now,{})
-                self.assertEqual(fetch.call_count,3)
+                # Other members collect concurrently. Only the failing member's retries matter.
+                primary=[call for call in fetch.call_args_list if call.args[0].endswith('=sh510050')]
+                self.assertEqual(len(primary),3)
                 self.assertEqual([x.args[0] for x in sleep.call_args_list],[15,30])
                 write.assert_not_called();push.assert_not_called()
 
@@ -133,7 +132,7 @@ class AutomationTests(unittest.TestCase):
 
     def test_archive_retry_keeps_original_calculation(self):
         import archive,copy
-        from backend_common import ETF_UNIVERSE
+        from backend_common import ETF_GROUPS
         kline={'data':{'sh000001':{'day':[['2026-11-18',0,100],['2026-11-19',0,99]]}}}
         def good(url):
             return copy.deepcopy(kline) if '/minute/query' not in url else a.validate_archive_source(
@@ -147,7 +146,7 @@ class AutomationTests(unittest.TestCase):
         with patch.object(a.time,'sleep'):
             actual=archive.build_archive(fetch=lambda url:a.fetch_archive_source(once_bad,url,'2026-11-19'))
         self.assertEqual(json.dumps(actual,ensure_ascii=False),json.dumps(expected,ensure_ascii=False))
-        self.assertEqual(set(bad_count),{code for _,code in ETF_UNIVERSE})
+        self.assertEqual(set(bad_count),{code for _,codes in ETF_GROUPS for code in codes})
         self.assertTrue(all(n==2 for n in bad_count.values()))
 
     def test_post_close_correction_is_outside_archive_session(self):

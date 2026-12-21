@@ -416,7 +416,6 @@ def build_flows(history, szse=None, generated_at=None) -> dict:
     covered = []
     cumulative = []
     running = Decimal(0)
-    running_known = False
     for day in full_calendar:
         values = per_day_inflows[day]
         known = [item for item in values if item is not None]
@@ -425,12 +424,11 @@ def build_flows(history, szse=None, generated_at=None) -> dict:
             aggregate.append(total)
             covered.append(len(known))
             running += Decimal(total)
-            running_known = True
             cumulative.append(_q(running, Q4))
         else:
             aggregate.append(None)
             covered.append(0)
-            cumulative.append(None if not running_known else None)
+            cumulative.append(None)
 
     def summary(field):
         values = [item[field] for item in etfs if item[field] is not None]
@@ -859,6 +857,14 @@ def rebuild_only():
     return {"as_of": flows.get("as_of"), "changed": changed, "trading_days": flows.get("trading_days")}
 
 
+def coverage_gaps(history, day):
+    """One production universe and date-aligned inputs for both writer and observer."""
+    missing_shares=[code for code in BY_CODE if wan_on(history,day,code) is None]
+    quotes=history.get('quotes',{}).get(day,{}) or {}
+    missing_quotes=[code for code in BY_CODE if vwap_of(quotes.get(code)) is None]
+    return missing_shares, missing_quotes
+
+
 def check_freshness(now=None):
     """Check disclosed business date, not the process exit or generated timestamp."""
     from market_calendar import is_trading_day
@@ -867,8 +873,7 @@ def check_freshness(now=None):
     while not is_trading_day(expected):expected-=dt.timedelta(days=1)
     day=expected.isoformat()
     history=load_json(HISTORY_PATH,empty_history());flows=build_flows(history)
-    missing_shares=[code for code in BY_CODE if wan_on(history,day,code) is None]
-    missing_quotes=[code for code in BY_CODE if vwap_of((history.get('quotes',{}).get(day,{}) or {}).get(code)) is None]
+    missing_shares,missing_quotes=coverage_gaps(history,day)
     out={'state':'ok' if flows.get('as_of')==day and not missing_shares and not missing_quotes else 'incomplete','expected_date':day,'as_of':flows.get('as_of'),'missing_shares':missing_shares,'missing_quotes':missing_quotes}
     print(json.dumps(out,ensure_ascii=False))
     return 0 if out['state']=='ok' else 1

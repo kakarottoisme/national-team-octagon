@@ -26,6 +26,14 @@ class DirectionTests(unittest.TestCase):
   f=row(outer=0,inner=0,volume=0,amount=0,date='20261202150000')
   with self.assertRaises(ValueError):m.parse_quote('sh600000',f,NOW)
   r=m.parse_quote('sh600000',f,NOW,{'volume':0,'amount':0});self.assertTrue(r['certified_zero']);self.assertEqual(r['estimated_net_yuan'],0)
+ def test_close_does_not_compare_current_quotes_with_partial_market_total(self):
+  d=NOW.date().isoformat();doc={'minutes':{d:{'date':d,'complete':False,'amount_yi':90}},'daily':{d:{'amount_yi':100}}}
+  with patch('market_turnover.request') as get:
+   self.assertIsNone(m.close_reference(doc,NOW.replace(hour=14)));self.assertEqual(m.close_reference(doc,NOW),100);get.assert_not_called()
+  doc['daily']={}
+  with patch('market_turnover.request',return_value='source'),patch('market_turnover.parse_daily',return_value={}) as parse:
+   with self.assertRaisesRegex(ValueError,'not published'):m.close_reference(doc,NOW)
+   parse.assert_called_once()
  def test_material_scope_discrepancy_stops_unlabeled_proxy(self):
   with self.assertRaises(ValueError):m.estimate([{'symbol':'sh600000'}],{'sh600000':row(amount=100)},NOW,reference_amount=100)
  def test_catalogue_duplicate_and_non_a_rejected(self):

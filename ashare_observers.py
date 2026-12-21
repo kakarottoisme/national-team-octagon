@@ -203,9 +203,9 @@ def combination_snapshot(raw, now):
     published = dt.datetime.fromisoformat(row['published_at'])
     if reference.tzinfo is None or published.tzinfo is None or row['snapshot'].get('asof') != row['reference_time'] or reference.astimezone(TZ).date() != day or reference > published or published > now + dt.timedelta(seconds=30):
         raise ValueError('组合信号参考时间或生成时间无效')
-    history = raw.get('signal_history', [])
+    history = [item for item in raw.get('signal_history', []) if item.get('phase')=='close']
     if not history or any(history[-1].get(k) != row.get(k) for k in ('date', 'signal_date', 'rule_version', 'a', 'b', 'c', 'd', 'model', 'ic_lots', 'ic_target')):
-        raise ValueError('组合收盘信号与末条已发布信号不一致')
+        raise ValueError('组合收盘信号与末条正式收盘记录不一致')
     config = raw['config']
     if config.get('maxlots') != 10 or config.get('d_max') != 4 or config.get('futures_margin') != .15:
         raise ValueError('组合风控元数据无效，未修改既有风控')

@@ -7,8 +7,8 @@ class WatchdogTests(unittest.TestCase):
  def test_node_windows_and_daily_last_session(self):
   self.assertEqual(set(w.due('intraday',self.now(9,20))),{'live'})
   self.assertEqual(w.due('intraday',self.now(12,5)),{})
-  self.assertEqual(set(w.due('intraday',self.now(16,10))),{'futures','ic'})
-  self.assertEqual(set(w.due('intraday',self.now(17,20))),{'futures','ic','cycle'})
+  self.assertEqual(set(w.due('intraday',self.now(16,10))),{'futures','ic','combo'})
+  self.assertEqual(set(w.due('intraday',self.now(17,20))),{'futures','ic','combo','cycle'})
   self.assertEqual(w.due('daily',self.now(0,40,28))['archive'],'2026-11-27')
   self.assertEqual(w.due('daily',self.now(0,40,29)),{})
  def test_workflow_dedupe_and_reserve_before_dispatch(self):
@@ -57,7 +57,7 @@ class WatchdogTests(unittest.TestCase):
   with patch.object(w,'due',return_value={'ic':'2026-11-27'}),patch.object(w,'assess',return_value=[]):w.inspect('intraday',state,lambda _:None)
   self.assertNotIn('ic',state['unresolved'])
  def test_market_read_is_part_of_same_live_watchdog(self):
-  self.assertEqual(w.MODULES['live'],('live.yml',['data/live.json','data/market_turnover.json','data/market_direction.json']))
+  self.assertEqual(w.MODULES['live'],('live.yml',['data/live.json','data/market_turnover.json','data/market_direction.json','data/market_direction_summary.json']))
   self.assertIn('market',w.due('daily',self.now(0,40,28)))
  def test_no_sync_or_assessment_when_no_targets(self):
   state={'attempts':{},'unresolved':{}}
@@ -106,4 +106,29 @@ class WatchdogTests(unittest.TestCase):
    self.assertIn('not yet available',w.repair('collateral',state,key,lambda _:None,'2026-11-26'))
    self.assertEqual(state['attempts'][key],'unavailable');push.assert_not_called()
    self.assertIn('already attempted',w.repair('collateral',state,key,lambda _:None,'2026-11-26'));update.assert_called_once()
+ def test_pages_lag_repairs_deployment_only_and_revalidates(self):
+  s={'attempts':{},'unresolved':{}};p='data/ic_mo_strategy.json'
+  with patch.object(w,'assess',side_effect=[['Pages differs from latest repository: '+p],[]]),patch.object(w,'verify_publication') as publish,patch.object(w,'repair') as write:
+   r=w.inspect('daily',s,lambda _:None,now=self.now(0,40,28),plan=({'combo':'2026-11-27'},False))
+   publish.assert_called_once_with([p]);write.assert_not_called();self.assertFalse(r['combo']['problems'])
+ def test_pages_transport_error_does_not_dispatch_source(self):
+  s={'attempts':{},'unresolved':{}}
+  with patch.object(w,'assess',side_effect=TimeoutError('read timed out')),patch.object(w,'repair') as write:
+   r=w.inspect('daily',s,lambda _:None,now=self.now(0,40,28),plan=({'flows':'2026-11-27'},False));write.assert_not_called();self.assertEqual(r['flows']['error'],'TimeoutError')
+ def test_combo_windows_and_non_writer(self):
+  d='2026-11-27';p={'marker':'fake'}
+  with patch.object(w,'load',return_value=p),patch('ic_mo_coordinator.ready',return_value=False) as ready:
+   self.assertEqual(len(w.assess('combo',d,self.now(15,0),lambda _:p)),1);ready.assert_called_once_with(p,'preview',d);ready.reset_mock()
+   self.assertEqual(len(w.assess('combo',d,self.now(16,30),lambda _:p)),2);self.assertEqual([a.args[1] for a in ready.call_args_list],['preview','close'])
+  with patch.object(w,'gh') as api:
+   self.assertIn('never replay',w.repair('combo',{'attempts':{}},'key',lambda _:None,d));api.assert_not_called()
+ def test_history_uses_code_not_count_and_same_day_vwap(self):
+  import etf_share_flows as f
+  d='2026-12-18';a,b=list(f.BY_CODE)[:2];h={'days':{d:{c:{'stat_date':d,'tot_vol_wan':'100'} for c in f.BY_CODE}},'quotes':{d:{c:{'volume_hand':'10','amount_yuan':'20'} for c in f.BY_CODE}}};self.assertEqual(f.coverage_gaps(h,d),([],[]));h['days'][d]['wrong']=h['days'][d].pop(a);h['quotes'][d][b]['volume_hand']='0';self.assertEqual(f.coverage_gaps(h,d),([a],[b]))
+ def test_archive_retry_no_snapshot_does_not_reserve_writer(self):
+  from restore_archive_snapshot import ArchiveSnapshotUnavailable
+  s={'attempts':{}};d='2026-11-27'
+  with tempfile.TemporaryDirectory() as t,patch.object(w,'load',return_value={}),patch('restore_archive_snapshot.from_git',side_effect=ArchiveSnapshotUnavailable()),patch('ashare_tasks.commit_files') as commit:
+   with patch.object(w,'ROOT',Path(t)):self.assertIn('nothing written',w.repair('archive',s,'target-archive',lambda _:None,d))
+   self.assertEqual(s['attempts']['target-archive'],'unavailable');commit.assert_not_called()
 if __name__=='__main__':unittest.main()

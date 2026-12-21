@@ -202,6 +202,12 @@ class ObserverTests(unittest.TestCase):
             with self.assertRaises(ValueError):o.ic_signal(clock(),state,Mock())
         self.assertEqual(state,{'last_notified':old})
 
+    def test_later_preview_does_not_replace_verified_close_in_observer(self):
+        p=payload();p['signal_history'].append(dict(p['close'],phase='preview',date='2026-11-20',a=0))
+        self.assertEqual(o.combination_snapshot(p,clock())['values']['leg_a'],2)
+        p['signal_history']=p['signal_history'][1:]
+        with self.assertRaises(ValueError):o.combination_snapshot(p,clock())
+
     def test_current_file_and_panel_use_same_signal(self):
         raw=json.loads((o.ROOT/'data/ic_mo_strategy.json').read_text())
         row=raw['close']
@@ -254,7 +260,8 @@ class ObserverTests(unittest.TestCase):
 
     def test_new_commands_wired_without_old_changes(self):
         script=(o.ROOT/'run_ashare_task.sh').read_text()
-        self.assertIn('ic|archive|margin|live-health|live-recover|ic-signal',script)
+        self.assertIn('ic|archive|margin|ic-signal|watch-intraday|watch-daily',script)
+        self.assertNotIn('|live-recover|',script)
         self.assertIn('SCRIPT=ashare_tasks.py',script)
         self.assertIn('SCRIPT=ashare_observers.py',script)
 

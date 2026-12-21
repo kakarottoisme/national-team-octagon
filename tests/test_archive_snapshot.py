@@ -77,7 +77,7 @@ class RestoreSnapshot(unittest.TestCase):
                 source.assert_called_once_with(root,'2026-11-20')
                 self.assertEqual(push.call_args.args[0],['data/history.json','data/minutes/2026-11-20.json','data/archive-index.json'])
                 again=a.archive(dt.datetime(2026,11,20,20),state)
-                self.assertEqual(again['state'],'already_archived');self.assertEqual(source.call_count,2);self.assertEqual(push.call_count,1)
+                self.assertEqual(again['state'],'already_archived');self.assertEqual(source.call_count,1);self.assertEqual(push.call_count,1)
                 self.assertIn('snapshot_seconds',timing);self.assertIn('publish_seconds',timing)
 
     def test_late_invalid_source_and_partial_existing_archive_never_writes(self):
@@ -101,7 +101,9 @@ class RestoreSnapshot(unittest.TestCase):
             raise AssertionError(cmd)
         with patch.object(r.subprocess,'check_output',side_effect=fake):
             summary,minutes=r.from_git('/tmp','2026-11-20')
-            self.assertEqual(summary,valid['estimates']);self.assertEqual(minutes['archive_provenance']['source_commit'],'good')
+            self.assertEqual(valid['estimates']['合计'],7.0)  # retained legacy uniform threshold
+            self.assertEqual(summary['合计'],5.0)  # current production group thresholds
+            self.assertEqual(minutes['archive_provenance']['source_commit'],'good')
 
     def test_missing_optional_newer_snapshot_preserves_valid_existing_pair(self):
         summary,minutes=r.build(self.sample(),'2026-11-20',{'source_url':'https://example.com/preserved'})

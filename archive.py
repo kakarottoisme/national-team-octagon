@@ -114,6 +114,19 @@ def validate_complete(summary, minutes, date):
         for value in row['a']:
             if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or value < 0:
                 raise ValueError(code+' 分钟成交额无效')
+    if date>='2026-12-02':
+        from backend_common import ETF_GROUPS
+        from etf_groups import aggregate
+        legs=minutes.get('members',{})
+        if set(legs)!={c for _,cs in ETF_GROUPS for c in cs}:raise ValueError('ETF成分观测不完整')
+        for name,cs in ETF_GROUPS:
+            for code in cs:
+                leg=legs[code]
+                if (canonical_date(leg['date'])!=date or leg.get('t')!=required or len(leg.get('a',[]))!=len(required) or len(leg.get('p',[]))!=len(required)
+                        or any(type(x) not in (float,int) or not math.isfinite(x) or x<0 for x in leg['a']) or any(type(x) not in (float,int) or not math.isfinite(x) or x<=0 for x in [leg.get('pre'),*leg['p']])):raise ValueError(code+' 成分分钟、价格或金额不完整')
+            row=minutes['etfs'][cs[0]];rebuilt=aggregate(name,cs,legs)
+            if any(row.get(k)!=rebuilt[k] for k in ('members','t','p','a','pre','amt','member_amt')):raise ValueError(name+' 分组与原始成分不一致')
+        if any(minutes.get('index_minutes',{}).get(code,{}).get('t')!=required for _,code in INDEX_UNIVERSE):raise ValueError('七指数原生分钟端点不完整')
     calculated = large_minute_summary(minutes['etfs'])
     if any(summary.get(key) != value for key,value in calculated.items()):
         raise ValueError('ETF分钟重算摘要不一致')
@@ -138,7 +151,20 @@ def observation_values(packet):
             'index_minutes':{c:{k:r.get(k) for k in ('date','t','p','pre','interval_minutes','interpolated')} for c,r in packet.get('index_minutes',{}).items()}}
 
 
-def apply_complete(directory, date, summary, minutes, old_observed_at=None):
+def verify_index_entry(directory,date,summary,minute_bytes):
+    """Verify the exact artifact used by the history selector, not just a filename."""
+    import hashlib
+    from etf_groups import VERSION
+    from archive_index import VERSION as INDEX_VERSION
+    from etf_abnormal import VERSION as ABNORMAL_VERSION
+    if date<'2026-12-02':return  # historical single-ETF packets predate the native grouped contract
+    idx=json.loads((Path(directory)/'archive-index.json').read_bytes());record=idx.get('records',{}).get(date,{})
+    if (idx.get('schema')!=INDEX_VERSION or idx.get('abnormal_version')!=ABNORMAL_VERSION or idx.get('group_version')!=VERSION or
+            date not in idx.get('dates',[]) or record.get('summary')!=summary or record.get('minutes_sha256')!=hashlib.sha256(minute_bytes).hexdigest()):
+        raise ValueError('目标日期的归档索引、摘要或分钟校验值不匹配')
+
+
+def apply_complete(directory, date, summary, minutes, old_observed_at=None, *, append_only=False):
     """Validated same-day revision with immutable old pair, CAS and rollback on error."""
     import copy, datetime as dt, hashlib
     directory = Path(directory)
@@ -152,7 +178,13 @@ def apply_complete(directory, date, summary, minutes, old_observed_at=None):
     from archive_index import build as build_index
     index_path = directory/'archive-index.json'
     old_index = index_path.read_bytes() if index_path.exists() else None
+    if append_only and old_m is not None:raise ValueError('已有归档，自动任务禁止修订')
     index = build_index(directory, {date:(summary,minutes)})
+    if append_only and date>='2026-12-02':
+        existing=json.loads(old_index)['records'] if old_index is not None else {}
+        if (date in existing or set(index['records'])!=set(existing)|{date} or
+                any(index['records'][k]!=v for k,v in existing.items())):
+            raise ValueError('新增日期会改变既有索引，停止自动覆盖')
     revision = None
     if old_m is not None:
         previous = json.loads(old_m)

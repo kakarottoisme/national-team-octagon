@@ -147,13 +147,23 @@ def display_summary(doc):
     }}
 
 
+def close_reference(doc,now):
+    if now.hour<15:return None
+    day=now.date().isoformat();row=doc.get('minutes',{}).get(day,{})
+    if row.get('complete') and row.get('date')==day and row.get('amount_yi',0)>0:return row['amount_yi']
+    # The two collectors run in parallel; the previous on-disk minute is often still intraday.
+    # Reconcile only against an actual same-day close, never the smaller cached partial amount.
+    from market_turnover import DAILY_URL,parse_daily,request
+    daily=doc.get('daily',{}).get(day) or parse_daily(request(DAILY_URL),now).get(day)
+    if not daily or daily.get('amount_yi',0)<=0:raise ValueError('same-day completed all-A amount not published')
+    return daily['amount_yi']
+
+
 def candidate(root=ROOT,now=None):
+    now=now or dt.datetime.now(TZ)
     p=root/'data/market_direction.json';old=json.loads(p.read_text()) if p.exists() else None
-    refdoc=json.loads((root/'data/market_turnover.json').read_text());today=(now or dt.datetime.now(TZ)).date().isoformat()
-    ref=refdoc.get('minutes',{}).get(today,{}).get('amount_yi')
-    # A cached market amount may lag the new batch; only reconcile closed snapshots here.
-    if (now or dt.datetime.now(TZ)).hour<15:ref=None
-    return collect(old,now=now,reference_amount=ref)[0]
+    refdoc=json.loads((root/'data/market_turnover.json').read_text())
+    return collect(old,now=now,reference_amount=close_reference(refdoc,now))[0]
 
 
 def main():

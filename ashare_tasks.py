@@ -269,17 +269,10 @@ def fetch_archive_source(fetch, url, date):
 
 def verify_archive_pages(paths, timeout=180):
     """Read published JSON only; no quote fetch, build dispatch or permission changes."""
-    expected={p:(ROOT/p).read_bytes() for p in paths}
+    from futures_pages_sync import served
     deadline=time.monotonic()+timeout
     while True:
-        matches=True
-        for p,raw in expected.items():
-            try:
-                request=urllib.request.Request(PAGE+p+'?archive_verify='+str(time.time_ns()),headers={'Cache-Control':'no-cache'})
-                with urllib.request.urlopen(request,timeout=12) as response:
-                    if response.read()!=raw:matches=False
-            except Exception:matches=False
-        if matches:return
+        if served(paths,root=ROOT):return
         if time.monotonic()>=deadline:raise ValueError('归档已提交但Pages尚未验证发布，不重新抓取或重复提交')
         time.sleep(5)
 
@@ -307,34 +300,32 @@ def archive(now, state, timing=None):
         if json.loads(saved.read_text()).get('date') != date:
             raise ArchivePublicationError('已提交归档日期不匹配，停止覆盖')
         producer.validate_complete(history[date], json.loads(saved.read_text()), date)
-        verify_archive_pages(state.get('archive_publication_paths') or ['data/history.json', f'data/minutes/{date}.json'])
+        producer.verify_index_entry(ROOT/'data',date,history[date],initial_m)
+        verify_archive_pages(state.get('archive_publication_paths') or ['data/history.json', f'data/minutes/{date}.json','data/archive-index.json'])
         state.pop('archive_publication_paths',None)
         state.pop('archive_publication_pending', None)
         state['archive_success'] = date
         return {'notify':False,'state':'already_archived','reason':'已核验上次归档发布'}
+    if (date in history) != saved.exists():raise ValueError('当日已有单边档，停止自动覆盖')
+    if date in history:
+        producer.validate_complete(history[date],json.loads(initial_m),date)
+        producer.verify_index_entry(ROOT/'data',date,history[date],initial_m)
+        verify_archive_pages(['data/history.json',f'data/minutes/{date}.json','data/archive-index.json'])
+        state['archive_success']=date
+        return {'notify':False,'reason':'已有有效档，仅核发布','state':'already_archived','mode':mode}
     if mode=='git_snapshot':
-        # Late execution reads immutable same-day Git observations; newer valid pairs may revise.
+        # Only a missing trading day can enter the scheduled append path.
         import restore_archive_snapshot as recovery
-        existing=date in history and saved.exists()
-        if (date in history) != saved.exists():raise ValueError('当日已有不完整存档，停止自动覆盖，请核查')
-        if existing:producer.validate_complete(history[date],json.loads(saved.read_text()),date)
         started=time.monotonic()
         summary,minutes=recovery.from_git(ROOT,date)
         if timing is not None:timing['snapshot_seconds']=round(time.monotonic()-started,3)
         if (ROOT/'data/history.json').read_bytes()!=initial_h or (saved.read_bytes() if saved.exists() else None)!=initial_m:raise ValueError('采集期间归档并发变化，停止覆盖')
-        paths=recovery.apply_latest(ROOT,date,summary,minutes)
-        if not paths:
-            verify_archive_pages(['data/history.json',f'data/minutes/{date}.json'])
-            state['archive_success']=date
-            return {'notify':False,'reason':'无较新有效修订','state':'already_archived','mode':mode}
+        paths=producer.apply_complete(ROOT/'data',date,summary,minutes,append_only=True)
         pushed=publish_archive(paths,f'archive {date} from preserved close snapshot',state,date,timing)
         if not pushed:return {'notify':False,'reason':'无变化','state':'no_change','mode':mode}
         state['archive_success']=date
         state.pop('archive_failure',None)
-        return {'notify':False,'reason':'同日归档已更新' if existing else '晚到补档成功','state':'revised' if existing else 'archived','mode':mode,'sources':[minutes['archive_provenance']['source_url']]}
-    if date in history or saved.exists():
-        if date not in history or not saved.exists():raise ValueError('当日已有单边档，停止覆盖')
-        producer.validate_complete(history[date],json.loads(saved.read_text()),date)
+        return {'notify':False,'reason':'晚到补档成功','state':'archived','mode':mode,'sources':[minutes['archive_provenance']['source_url']]}
     source_started=time.monotonic()
     def windowed_fetch(url):
         # Keep the original request window even between slow retries.
@@ -366,13 +357,8 @@ def archive(now, state, timing=None):
         raise ArchiveSourcePending(reason) from exc
     finally:
         if timing is not None:timing['collect_seconds']=round(time.monotonic()-started,3)
-    import restore_archive_snapshot as recovery
     if (ROOT/'data/history.json').read_bytes()!=initial_h or (saved.read_bytes() if saved.exists() else None)!=initial_m:raise ValueError('采集期间归档并发变化，停止覆盖')
-    paths=recovery.apply_latest(ROOT,date,summary,minutes)
-    if not paths:
-        verify_archive_pages(['data/history.json',f'data/minutes/{date}.json'])
-        state['archive_success']=date
-        return {'notify':False,'reason':'无变化','state':'already_archived'}
+    paths=producer.apply_complete(ROOT/'data',date,summary,minutes,append_only=True)
     pushed=publish_archive(paths,f'archive {date}',state,date,timing)
     if not pushed:
         return {'notify':False,'reason':'无变化','state':'no_change'}
@@ -544,33 +530,16 @@ def failure_result(task, now, state, reason):
                        REPO+'/blob/main/data/history.json']}
 
 
-def live_health(now,state):
-    result=json.loads(get('https://raw.githubusercontent.com/kakarottoisme/national-team-octagon/main/data/live.json?t='+str(int(now.timestamp()))))
-    stamp=dt.datetime.fromisoformat(result['updated'])
-    if stamp.tzinfo is None:
-        stamp=stamp.replace(tzinfo=TZ)
-    fresh=result.get('date')==now.strftime('%Y%m%d') and (now-stamp).total_seconds()<=1200
-    if fresh:
-        state['live_failures']=0
-        return {'notify':False,'reason':'盘中数据正常'}
-    state['live_failures']=state.get('live_failures',0)+1
-    if state['live_failures']<3 or state.get('live_warned_day')==now.date().isoformat():
-        return {'notify':False,'reason':'停更观察中或当日已提醒'}
-    state['live_warned_day']=now.date().isoformat()
-    return {'notify':True,'message':'盘中行情连续多次检查仍未更新，数据已停更超过20分钟；云端采集或推送可能延迟/失败。','sources':[REPO+'/blob/main/data/live.json']}
-
-
 def execute_task(task, now, state, final=False, timing=None):
     """Window failures are business failures, not silent successful exits."""
     minute = now.hour*60 + now.minute
-    windows = {'ic':[(882,887)], 'archive':[(910,930)],
-               'margin':[(540,580)], 'data-audit':[(1080,1439)],
-               'live-health':[(575,695),(805,905)]}
+    windows = {'ic':[(882,887)],'margin':[(540,580)], 'data-audit':[(1080,1439)]}
+    if task not in (*windows,'archive'):raise ValueError('unsupported task')
     try:
         if not is_trading_day(now.date()):
             return {'notify':False,'status':'skipped','reason':'非交易日'}
         if task != 'archive' and not any(a <= minute <= b for a,b in windows[task]):
-            if task in ('archive','margin','data-audit'):
+            if task in ('margin','data-audit'):
                 return failure_result(task, now, state, '错过授权采集/核对窗口，未采集；请核对数据日期')
             return {'notify':False,'status':'skipped','reason':'不在授权窗口'}
         if task == 'ic': return ic(now)
@@ -581,8 +550,7 @@ def execute_task(task, now, state, final=False, timing=None):
             state.pop('archive_source_pending', None)
             return result
         if task == 'margin': return margin(now,state, final or minute >= 565)
-        if task == 'data-audit': return data_audit(now,state)
-        return live_health(now,state)
+        return data_audit(now,state)  # only the explicit standalone diagnostic remains
     except Exception as exc:
         reason = str(exc) if isinstance(exc,ValueError) else type(exc).__name__+'（来源或执行失败）'
         if task in ('archive','margin','data-audit'):
@@ -604,19 +572,14 @@ def execute_task(task, now, state, final=False, timing=None):
                 if prior.get('date') == now.date().isoformat():
                     reason = prior['reason'] + '；Git收盘快照补档失败：' + reason
             return failure_result(task, now, state, reason)
-        if task == 'live-health':
-            state['live_failures'] = state.get('live_failures',0)+1
-            send = state['live_failures'] >= 3 and state.get('live_warned_day') != now.date().isoformat()
-            if send: state['live_warned_day'] = now.date().isoformat()
-        else:
-            send = state.get('error_notified') != now.date().isoformat()
-            if send: state['error_notified'] = now.date().isoformat()
+        send = state.get('error_notified') != now.date().isoformat()
+        if send: state['error_notified'] = now.date().isoformat()
         return {'notify':send,'message':task+'：'+reason}
 
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('task',choices=['ic','archive','margin','data-audit','live-health'])
+    p.add_argument('task',choices=['ic','archive','margin','data-audit'])
     p.add_argument('--state-dir',required=True)
     p.add_argument('--final',action='store_true')
     args=p.parse_args()

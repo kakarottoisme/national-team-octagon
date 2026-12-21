@@ -7,6 +7,13 @@ from zoneinfo import ZoneInfo
 from backend_io import write_json_atomic
 ROOT=Path(__file__).resolve().parent
 URL='https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20x/CN_MarketDataService.getKLineData?symbol={code}&scale=240&ma=no&datalen=60'
+BENCHMARKS={'上证180':'sh000010','中证A500':'sh000510','创业板50':'sz399673'}
+
+def benchmark_rows(packet):
+    rows=packet['indices']
+    if {k:r.get('code') for k,r in rows.items()}!=BENCHMARKS:raise ValueError('benchmark identity/coverage mismatch')
+    return rows
+
 def parse(text,cutoff):
     rows=json.loads(text[text.index('['):text.rindex(']')+1]);out={}
     for r in rows:
@@ -20,7 +27,7 @@ def update(path=ROOT/'data/etf_index_reference.json',now=None,fetch=None):
     now=now or dt.datetime.now(ZoneInfo('Asia/Shanghai'));day=now.date()
     if now.hour*60+now.minute<915:day-=dt.timedelta(days=1)
     d=json.loads(Path(path).read_text());errors={};added={}
-    for name,row in d['indices'].items():
+    for name,row in benchmark_rows(d).items():
         url=URL.format(code=row['code'])
         try:
             if fetch:text=fetch(url)
