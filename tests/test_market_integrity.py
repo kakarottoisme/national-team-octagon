@@ -86,4 +86,34 @@ class Integrity(unittest.TestCase):
         self.assertTrue(out['minutes']['2026-12-03']['complete']);self.assertFalse(errors)
         self.assertEqual(calls,{m.DAILY_URL:2,m.TIME_URL:2})
 
+    def test_close_zero_repair_uses_real_last_minute_only(self):
+        d=m.empty();d['daily']={'2026-12-02':{'amount_yi':241}}
+        partial=m.series('2026-12-02',{t:m.YI for t in m.TIMES[:-1]},m.TIME_URL)
+        old=copy.deepcopy(partial);old['t']=m.TIMES[:];old['a'].append(0)
+        old['cumulative_yi'].append(240);old['five_t'].append('1500');old['five_cumulative_yi'].append(240);old['complete']=True
+        d['minutes']['2026-12-02']=old;d['latest']='2026-12-02'
+        candidate=m.series('2026-12-02',{t:m.YI for t in m.TIMES},'native_history',d['daily']['2026-12-02'])
+        original=copy.deepcopy(old)
+        fixed=m.repair_close_zero(d,'2026-12-02',candidate,'hash')
+        self.assertEqual(fixed['a'][:-1],original['a'][:-1]);self.assertEqual(fixed['a'][-1],1)
+        self.assertEqual(fixed['amount_yi'],241);self.assertEqual(fixed['five_cumulative_yi'][-1],241)
+        self.assertEqual(fixed['repair']['previous_amount_yi'],240)
+        self.assertEqual(old,original);m.validate(d,strict_dates=['2026-12-02'])
+
+    def test_close_repair_rejects_unrelated_changes_or_unverified_daily(self):
+        d=m.empty();d['daily']={'2026-12-02':{'amount_yi':241}}
+        native=m.series('2026-12-02',{t:m.YI for t in m.TIMES},'history',d['daily']['2026-12-02'])
+        d['minutes']['2026-12-02']=copy.deepcopy(native);d['minutes']['2026-12-02']['a'][-1]=0
+        d['minutes']['2026-12-02']['amount_yi']=240
+        altered=copy.deepcopy(native);altered['a'][0]=2;altered['a'][1]=0;altered['cumulative_yi'][0]=2;altered['five_cumulative_yi'][0]=2
+        with self.assertRaisesRegex(ValueError,'non-close native minutes'):m.repair_close_zero(d,'2026-12-02',altered,'hash')
+        del d['daily']['2026-12-02']
+        with self.assertRaises(ValueError):m.repair_close_zero(d,'2026-12-02',native,'hash')
+
+    def test_zero_close_without_daily_cannot_freeze_complete(self):
+        raw=quote().replace('1500,100,100000000','1500,100,0')
+        with self.assertRaisesRegex(ValueError,'lacks same-day daily'):m.parse_time(raw,NOW,{})
+        with self.assertRaisesRegex(ValueError,'difference_yi=-1'):
+            m.parse_time(raw,NOW,{'2026-12-03':{'amount_yi':241}})
+
 if __name__=='__main__':unittest.main()

@@ -89,7 +89,9 @@ def series(date, rows, source, daily=None):
     complete=ticks==TIMES
     if complete and daily is None:raise ValueError('complete minute lacks same-day daily amount: '+date)
     if complete and daily is not None and abs(total/YI-Decimal(str(daily['amount_yi'])))>Decimal('.05'):
-        raise ValueError('native minute total differs from same-universe daily amount')
+        raise ValueError('native minute total differs from same-universe daily amount: '+date+
+                         ' minute_yi='+str(total/YI)+' daily_yi='+str(daily['amount_yi'])+
+                         ' difference_yi='+str(total/YI-Decimal(str(daily['amount_yi']))))
     return {'date':date,'t':ticks,'a':amounts,'cumulative_yi':cumulative,'five_t':five,'five_cumulative_yi':five_c,
             'amount_yi':float(total/YI),'complete':complete,'source_url':source,'interval_minutes':1,'display_interval_minutes':5,'interpolated':False}
 
@@ -197,6 +199,31 @@ def accept_recovery(out, date, row):
         raise ValueError('historical prefix differs from stored observation: '+date)
     out['minutes'][date]=row
     return True
+
+
+def repair_close_zero(out, date, row, source_sha256):
+    """Explicit repair only: prove all native minutes except an unfinalized close agree."""
+    prior=out['minutes'].get(date)
+    daily=out['daily'].get(date)
+    if not prior or not prior['complete'] or not row['complete'] or not daily:
+        raise ValueError('close repair requires both complete series and same-day daily amount')
+    validate({**out,'minutes':{date:row},'latest':date},strict_dates=[date])
+    if prior['t']!=TIMES or row['t']!=TIMES or number(prior['a'][-1])!=0 or number(row['a'][-1])<=0:
+        raise ValueError('not an unfinalized zero close')
+    if any(abs(number(a)-number(b))>Decimal('.00000001') for a,b in zip(prior['a'][:-1],row['a'][:-1])):
+        raise ValueError('non-close native minutes differ; manual review required')
+    missing=number(daily['amount_yi'])-number(prior['amount_yi'])
+    if abs(missing-number(row['a'][-1]))>Decimal('.05'):
+        raise ValueError('close amount does not explain daily discrepancy')
+    repaired=copy.deepcopy(row)
+    repaired['observed_at']=date+'T15:00:00+08:00'
+    repaired['recovered_at']=dt.datetime.now(TZ).isoformat()
+    repaired['source_sha256']=source_sha256
+    repaired['repair']={'reason':'native_close_zero_not_finalized','previous_source_url':prior['source_url'],
+                       'previous_amount_yi':prior['amount_yi'],'previous_close_amount_yi':prior['a'][-1],
+                       'previous_sha256':hashlib.sha256(json.dumps(prior,sort_keys=True).encode()).hexdigest()}
+    out['minutes'][date]=repaired
+    return repaired
 
 
 def audit_log(doc, now, errors, changed):
