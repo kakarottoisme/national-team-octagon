@@ -174,6 +174,16 @@ def validate(doc, strict_dates=()):
     return doc
 
 
+def integrity_state(doc, date):
+    """Minute completeness and independent daily reconciliation are separate facts."""
+    row=doc['minutes'].get(date)
+    if not row:return 'missing_minutes'
+    if not row['complete']:return 'intraday_partial'
+    daily=doc['daily'].get(date)
+    if daily is None:return 'pending_daily'
+    return 'verified' if abs(number(row['amount_yi'])-number(daily['amount_yi']))<=Decimal('.05') else 'daily_mismatch'
+
+
 def recent_gaps(doc, now, count=20):
     """Audit the exact recent-day window; intraday partials are not closed failures."""
     day=now.astimezone(TZ).date().isoformat()
@@ -185,8 +195,11 @@ def recent_gaps(doc, now, count=20):
         elif not row['complete']:gaps.append({'date':date,'reason':'incomplete','points':len(row['t']),'last':row['t'][-1]})
         elif abs(number(row['amount_yi'])-number(doc['daily'][date]['amount_yi']))>Decimal('.05'):
             gaps.append({'date':date,'reason':'daily_mismatch','points':len(row['t']),'last':row['t'][-1]})
-    if now.hour>=15 and doc.get('latest')==day and day not in dates and not doc['minutes'][day]['complete']:
-        row=doc['minutes'][day];gaps.append({'date':day,'reason':'incomplete','points':len(row['t']),'last':row['t'][-1]})
+    latest=doc.get('latest')
+    if latest and (latest<day or latest==day and now.hour>=15) and latest not in dates:
+        row=doc['minutes'][latest]
+        state=integrity_state(doc,latest)
+        if state!='verified':gaps.append({'date':latest,'reason':state,'points':len(row['t']),'last':row['t'][-1]})
     return gaps
 
 
@@ -230,6 +243,7 @@ def audit_log(doc, now, errors, changed):
     row=doc['minutes'].get(doc.get('latest'),{})
     emit_log({'event':'market_turnover_audit','attempt_at':now.isoformat(),
           'state':'degraded' if errors or recent_gaps(doc,now) else 'ok',
+          'integrity_state':integrity_state(doc,doc.get('latest')),
           'code':CODE,'data_date':doc.get('latest'),'source_url':row.get('source_url'),
           'source_time':row.get('observed_at'),'last_minute':(row.get('t') or [None])[-1],
           'points':len(row.get('t',[])),'expected_points':241,'complete':row.get('complete'),

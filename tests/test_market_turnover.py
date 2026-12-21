@@ -43,7 +43,8 @@ class Turnover(unittest.TestCase):
   for day,row in doc['minutes'].items():
    total=sum(map(lambda x:Decimal(str(x)),row['a']))
    self.assertLess(abs(total-Decimal(str(row['amount_yi']))),Decimal('.00001'))
-   self.assertLessEqual(abs(total-Decimal(str(doc['daily'][day]['amount_yi']))),Decimal('.05'))
+   if day in doc['daily']:self.assertLessEqual(abs(total-Decimal(str(doc['daily'][day]['amount_yi']))),Decimal('.05'))
+   else:self.assertEqual(m.integrity_state(doc,day),'pending_daily')
  def test_market_failure_does_not_block_etf_and_scoped_single_writer(self):
   from tests.test_live_runner import payload,at
   with tempfile.TemporaryDirectory() as d:
@@ -70,15 +71,15 @@ class Turnover(unittest.TestCase):
     with self.assertRaises(runner.PublishError):runner.publish_once(clock=lambda:at(10,0),collect=payload,market_collect=lambda:market)
     self.assertEqual(sum(call.args[0]=='push' for call in git.call_args_list),1)
  def test_frontend_exact_twenty_days_and_real_missing(self):
-  s=(ROOT/'index.html').read_text();code=s[s.index('function marketSelection('):s.index('function drawMarket(')]
+  s=(ROOT/'index.html').read_text();code=s[s.index('function marketIntegrity('):s.index('function drawMarket(')]
   js="const assert=require('assert');let view='live';const uiNumber=v=>v==null?null:+v;let MARKET={latest:'2026-12-03',daily:{},minutes:{}};"
-  js+="for(let i=0;i<21;i++){let d=new Date(Date.UTC(2026,10,i+10)).toISOString().slice(0,10);MARKET.daily[d]={amount_yi:100};MARKET.minutes[d]={complete:true,five_t:['1000'],five_cumulative_yi:[100]}};MARKET.minutes['2026-12-03']={five_t:['1000'],five_cumulative_yi:[110]};MARKET.daily['2026-12-03']={amount_yi:110};"
+  js+="for(let i=0;i<21;i++){let d=new Date(Date.UTC(2026,10,i+10)).toISOString().slice(0,10);MARKET.daily[d]={amount_yi:100};MARKET.minutes[d]={complete:true,amount_yi:100,five_t:['1000'],five_cumulative_yi:[100]}};MARKET.minutes['2026-12-03']={five_t:['1000'],five_cumulative_yi:[110]};MARKET.daily['2026-12-03']={amount_yi:110};"
   js+=code+"assert.equal(marketSelection().ratio,1.1);delete MARKET.minutes[Object.keys(MARKET.daily).sort().slice(-21)[0]];assert.equal(marketSelection().ratio,null);view='2026-12-01';assert.equal(marketSelection('2026-12-01').row,undefined);"
   r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
   self.assertIn('loadMarket()',s);self.assertIn('connectNulls:false',s);self.assertIn(".slice(-30)",s)
 
  def test_chart_follows_selection_and_latest_mode_advances(self):
-  s=(ROOT/'index.html').read_text();code=s[s.index('function marketSelection('):s.index('let refreshQueued=')]
+  s=(ROOT/'index.html').read_text();code=s[s.index('function marketIntegrity('):s.index('let refreshQueued=')]
   js=r'''const assert=require('assert');let view='2026-11-25',marketRenderKey=null,marketLoadFailed=false,option,calls=0;
 const uiNumber=v=>v==null?null:+v,pointNumber=String,compactHover=(chart,labels,fields)=>({labels,fields}),V={base:'#ddd',grid:'#eee'};
 const elements={},document={getElementById:id=>elements[id]||(elements[id]={})};
@@ -106,13 +107,13 @@ delete MARKET.minutes['2026-11-25'];drawMarket(view);assert.equal(elements.marke
 assert.equal(marketSelection(view).day,'2026-11-25');assert.equal(option.series[0].name,'2026-11-25');
 '''
   r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
-  self.assertIn("else loadMarket().then(()=>drawMarket(view))",s)
+  self.assertIn("if(view===day&&epoch===refreshEpoch)drawMarket(day)",s)
   self.assertIn('<h3 id="marketIntradayTitle">今昨累计成交额对比</h3>',s)
   self.assertNotIn('同时刻对比',s[s.index('<section class="c" aria-labelledby="marketIntradayTitle"'):s.index('id="marketIntradayChart"')])
   self.assertRegex((ROOT/'dashboard.html').read_text(),r"'index\.html':'[a-z0-9-]+'",'index requires its own cache revision')
 
  def test_intraday_total_uses_prior_twenty_complete_days_at_exact_quote_time(self):
-  s=(ROOT/'index.html').read_text();code=s[s.index('function marketSelection('):s.index('let refreshQueued=')]
+  s=(ROOT/'index.html').read_text();code=s[s.index('function marketIntegrity('):s.index('let refreshQueued=')]
   fixtures=json.dumps(m.TIMES)
   js=r'''const assert=require('assert');let view='live',marketRenderKey=null,marketLoadFailed=false;
 const uiNumber=v=>v==null?null:+v,elements={},document={getElementById:id=>elements[id]||(elements[id]={})},marketCharts=[null,null];
@@ -178,7 +179,7 @@ function DRAW(){drawMarket(day,day)}
 
  def test_daily_average_uses_exactly_the_displayed_closed_bars(self):
   source=(ROOT/'index.html').read_text()
-  code=source[source.index('function pointNumber('):source.index('function matchedIndexSource(')]+source[source.index('function marketSelection('):source.index('let refreshQueued=')]
+  code=source[source.index('function pointNumber('):source.index('function matchedIndexSource(')]+source[source.index('function marketIntegrity('):source.index('let refreshQueued=')]
   js=r'''const assert=require('assert');let view='live',marketRenderKey=null,marketLoadFailed=false,option;
 const uiNumber=v=>v==null?null:+v,compactHover=(chart,labels,fields)=>({fields}),V={base:'#ddd',grid:'#eee'};
 const elements={},document={getElementById:id=>elements[id]||(elements[id]={})};

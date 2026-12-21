@@ -667,9 +667,17 @@ function drawDirection(date){
  info.textContent=r?(day+' · '+(historic?'历史样本估算':r.phase==='close'?'收盘估算':time)+(r.complete?'':' · 仅已采集部分')+(directionLoadFailed?' · 本次未更新':'')):'尚无该日估算';
  el.title=r?'覆盖 '+r.covered+'/'+r.expected+' 只 · '+(historic?'历史可取股票样本；未完全核验退市股票，缺项不补0、不放大 · ':'')+'逐股内外盘比例估算，不是逐笔主动成交金额':'';
 }
+function marketIntegrity(row,daily){
+ if(!row)return 'missing_minutes';
+ if(row.complete!==true)return 'intraday_partial';
+ const minute=uiNumber(row.amount_yi),closed=uiNumber(daily?.amount_yi);
+ if(closed==null)return 'pending_daily';
+ return minute!=null&&Math.abs(minute-closed)<=0.05?'verified':'daily_mismatch';
+}
+function marketIntegrityLabel(state){return state==='pending_daily'?'待日线核验':state==='daily_mismatch'?'金额不一致':state==='verified'?'已核验':''}
 function marketSelection(date){
  const d=MARKET,day=view==='live'?d?.latest:date,row=d?.minutes?.[day],daily=d?.daily?.[day],days=Object.keys(d?.daily||{}).sort(),previous=[...new Set([...days,...Object.keys(d?.minutes||{})])].sort().filter(x=>x<day).at(-1),prior=d?.minutes?.[previous];
- const tick=row?.five_t?.at(-1),history=days.filter(x=>x<day).slice(-20),values=history.map(x=>{const r=d?.minutes?.[x],i=r?.five_t?.indexOf(tick);return r?.complete&&i>=0?uiNumber(r.five_cumulative_yi[i]):null});
+ const tick=row?.five_t?.at(-1),history=days.filter(x=>x<day).slice(-20),values=history.map(x=>{const r=d?.minutes?.[x],i=r?.five_t?.indexOf(tick);return r?.complete&&i>=0&&marketIntegrity(r,d?.daily?.[x])==='verified'?uiNumber(r.five_cumulative_yi[i]):null});
  const last=uiNumber(row?.five_cumulative_yi?.at(-1)),ratio=values.length===20&&values.every(v=>v!=null&&v>0)&&last!=null?last/(values.reduce((a,b)=>a+b,0)/20):null;
  return {day,row,daily,previous,prior,ratio};
 }
@@ -767,11 +775,16 @@ function drawMarket(date,today=new Date(Date.now()+8*3600e3).toISOString().slice
  document.getElementById('marketRatio').innerHTML=ratio==null?'暂无基准':ratio.toFixed(2)+'<small>×</small>';
  document.getElementById('marketRatioInfo').textContent='近20日 · 同时点';
  const isToday=view==='live'&&day===today;
+ const state=marketIntegrity(row,daily),status=marketIntegrityLabel(state),amountLabel=document.querySelector?.('#marketAmount')?.previousElementSibling;
+ if(amountLabel)amountLabel.textContent='分时成交额'+(status?' · '+status:'');
+ const ratioLabel=document.querySelector?.('#marketRatio')?.previousElementSibling;
+ if(ratioLabel)ratioLabel.textContent='同时点倍数'+(status&&state!=='verified'?' · '+status:'');
+ if(state==='daily_mismatch')document.getElementById('marketRatio').textContent='暂不计算';
  const {priorTotal,actual,estimated}=marketTurnoverTotals(row,daily,prior,MARKET?.daily?.[previous],isToday?day:null,MARKET);
  const formatTotal=v=>v==null?'—':v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' 亿';
  document.getElementById('marketPriorTotalLabel').textContent=isToday?'昨日总成交额':'上一交易日总成交额';
  document.getElementById('marketPriorTotal').textContent=formatTotal(priorTotal);
- document.getElementById('marketTodayTotalLabel').textContent=isToday&&actual==null?'预计今日总成交额':isToday?'今日总成交额':'当日总成交额';
+ document.getElementById('marketTodayTotalLabel').textContent=state==='pending_daily'?'分时合计 · 待日线核验':state==='daily_mismatch'?'日线成交额 · 分时待核':isToday&&actual==null?'预计今日总成交额':isToday?'今日总成交额':'当日总成交额';
  document.getElementById('marketTodayTotal').textContent=formatTotal(actual??(isToday?estimated:null));
  const pace=marketAfternoonComparison(row,day,MARKET),paceEl=document.getElementById('marketAfternoonPace');
  paceEl.hidden=pace==null;
