@@ -217,11 +217,25 @@ def bind_prior_volume(snap,base):
  return snap
 
 
+def preview_ic_contracts(previous,day):
+ # Delivery-day quotes remain eligible. On the next session rebuild the front two
+ # months and the two following quarter months; a new code still needs a fresh quote.
+ valid={k:q for k,q in previous.items() if dt.date.fromisoformat(q['expiry'])>=day}
+ if not previous:raise ValueError('缺少 IC 合约清单')
+ if len(valid)==len(previous):return valid
+ months=[]
+ for i in range(14):
+  y,m=legacy.add_months(day.year,day.month,i);exp=legacy.last_trade_day(y,m,legacy.FUTURE_HOLIDAYS)
+  if exp>=day and (len(months)<2 or m in (3,6,9,12)):months.append((legacy.contract_code(y,m),exp))
+  if len(months)==4:break
+ if len(months)!=4 or not set(valid)<=set(k for k,_ in months):raise ValueError('IC 挂牌月份校验失败')
+ return {k:valid.get(k,{'expiry':exp.isoformat()}) for k,exp in months}
+
 def live_snapshot(base,now,*,get=None,clock=None):
  get=get or fetch
- date=now.date().isoformat();codes=sorted(base['futures'])
+ date=now.date().isoformat();ic=preview_ic_contracts(base['futures'],now.date());codes=sorted(ic)
  raw=get(LIVE_URL+'sh000905,sh000852,'+','.join('nf_'+k for k in codes));indices={}
- selected=[k for k,q in base['options'].items() if q['days']>=0];options={};groups=[]
+ selected=[k for k,q in base['options'].items() if dt.date.fromisoformat(q['expiry'])>=now.date()];options={};groups=[]
  total=(len(selected)+MO_BATCH_SIZE-1)//MO_BATCH_SIZE
  for start in range(0,len(selected),MO_BATCH_SIZE):
   keys=selected[start:start+MO_BATCH_SIZE]
@@ -240,7 +254,13 @@ def live_snapshot(base,now,*,get=None,clock=None):
   arr=quote_parse(raw,sym);stamps.append(fresh(arr[30]+' '+arr[31]));indices[key]=round(float(arr[3]),3)
  futures={}
  for k in codes:
-  arr=quote_parse(raw,'nf_'+k);i=next(i for i,v in enumerate(arr) if re.fullmatch(r'\d{4}-\d{2}-\d{2}',v));stamps.append(fresh(arr[i]+' '+arr[i+1]));q=copy.deepcopy(base['futures'][k]);q['days']=(dt.date.fromisoformat(q['expiry'])-now.date()).days;q['close']=float(arr[3]);futures[k]=q
+  arr=quote_parse(raw,'nf_'+k);i=next(i for i,v in enumerate(arr) if re.fullmatch(r'\d{4}-\d{2}-\d{2}',v));stamps.append(fresh(arr[i]+' '+arr[i+1]));q=copy.deepcopy(ic[k]);q['days']=(dt.date.fromisoformat(q['expiry'])-now.date()).days;q['close']=float(arr[3]);
+  if k not in base['futures']:
+   # Newly listed IC: the feed's reference settlement is the listing base price,
+   # not a fabricated prior official close. Keep it separate from actual trades.
+   q.update(open=float(arr[0]),high=float(arr[1]),low=float(arr[2]),volume=float(arr[4]),oi=float(arr[6]),settle=float(arr[14]),prev_settle=float(arr[14]),delta=None)
+   if not positive(q['settle']) or not positive(q['volume']) or not positive(q['oi']):raise ValueError('新挂牌 IC 报价无效 '+k)
+  futures[k]=q
  if not all(positive(v) for v in indices.values()) or not all(positive(v['close']) for v in futures.values()):raise ValueError('bad live underlying')
  for syms,raw in groups:
   for k,sym in syms.items():

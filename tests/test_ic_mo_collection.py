@@ -34,7 +34,7 @@ class MOCollection(unittest.TestCase):
    if s.startswith('sh'):
     a = ['0']*33; a[3] = '6300' if s == 'sh000905' else '6000'; a[30] = stamp.date().isoformat(); a[31] = stamp.time().strftime('%H:%M:%S')
    elif s.startswith('nf_'):
-    a = ['0']*16; a[3] = '6100'; a[14] = stamp.date().isoformat(); a[15] = stamp.time().strftime('%H:%M:%S')
+    a = ['0']*38; a[3] = '6100'; a[4]='100'; a[6]='80'; a[14]='6090'; a[36] = stamp.date().isoformat(); a[37] = stamp.time().strftime('%H:%M:%S')
    else:
     a = ['0']*42; a[2] = '500'; a[5] = '200'; a[41] = '1000'; a[32] = stamp.strftime('%Y-%m-%d %H:%M:%S')
     if bad and s == bad[0]: a[bad[1]] = bad[2]
@@ -53,6 +53,17 @@ class MOCollection(unittest.TestCase):
   self.assertEqual(len(snapshot['options']),61)
   self.assertEqual(snapshot['delta_kind'],'implied-intraday')
   self.assertEqual(saved,self.base)
+
+ def test_expiry_roll_and_fresh_new_contract(self):
+  day=dt.date(2026,12,21); base=copy.deepcopy(self.base);base['date']='2026-12-18'
+  base['futures']={k:{'expiry':v,'close':6100,'volume':1000,'settle':6100} for k,v in [('IC2612','2026-12-18'),('IC2701','2027-01-15'),('IC2703','2027-03-19'),('IC2706','2027-06-18')]}
+  base['options']['MO2612-P-6000']={**next(iter(base['options'].values())),'expiry':'2026-12-18','days':0}
+  self.assertEqual(set(u.preview_ic_contracts(base['futures'],dt.date(2026,12,18))),set(base['futures']))
+  now=dt.datetime.combine(day,dt.time(14,45),tzinfo=u.TZ);calls=[]
+  def get(url,**kw):calls.append(url);return self.response(url,now)
+  with patch.object(u,'EFFECTIVE_DATE','2099-01-01'):snap=u.live_snapshot(base,now,get=get)
+  self.assertEqual(set(snap['futures']),{'IC2701','IC2702','IC2703','IC2706'});self.assertEqual(snap['futures']['IC2702']['settle'],6090)
+  self.assertNotIn('nf_IC2612',calls[0]);self.assertNotIn('P_OP_mo2612P6000',','.join(calls))
 
  def test_retry_only_failed_batch(self):
   calls=[];counts=Counter();log=io.StringIO()
@@ -100,7 +111,7 @@ class MOCollection(unittest.TestCase):
     u.run(root,'preview',now=self.now,get=get)
    self.assertEqual(target.read_bytes(),before)
    self.assertEqual(sorted(calls.values()),[1,2])
-   batches=(sum(q['days']>=0 for q in self.packet['previous_signal']['options'].values())+24)//25
+   batches=(sum(q['expiry']>=self.now.date().isoformat() for q in self.packet['previous_signal']['options'].values())+24)//25
    self.assertIn(f'1/{batches}',log.getvalue());self.assertIn('停止盘中采集',log.getvalue())
 
  def test_valid_preview_publishes_without_advancing_account(self):
@@ -174,7 +185,9 @@ class MOCollection(unittest.TestCase):
   self.assertIn('14:43起采集计算，建议目标14:45左右生成',html)
 
  def test_missing_held_quote_does_not_publish_partial_signal(self):
-  held=next(iter(self.packet['simulation']['state']['options']));sym='P_OP_'+held[:2].lower()+held[2:6]+held[7]+held[9:]
+  opts=self.packet['simulation']['state']['options']
+  if not opts:opts[next(k for k,v in self.packet['previous_signal']['options'].items() if v['expiry']>self.now.date().isoformat())]=1
+  held=next(iter(opts));sym='P_OP_'+held[:2].lower()+held[2:6]+held[7]+held[9:]
   with tempfile.TemporaryDirectory() as temp:
    root=Path(temp);(root/'data').mkdir();target=root/'data/ic_mo_strategy.json';before=json.dumps(self.packet).encode();target.write_bytes(before)
    def get(url,**kw):return self.response(url,bad=(sym,32,'2026-11-27 15:00:00'))
