@@ -82,4 +82,28 @@ class WatchdogTests(unittest.TestCase):
   self.assertEqual(w.due('daily',dt.datetime(2026,11,30,0,40,tzinfo=w.TZ)),{})
   with patch.object(w,'is_trading_day',side_effect=ValueError('unknown')):
    with self.assertRaises(ValueError):w.due('daily',self.now(0,40,28))
+ def test_collateral_night_checks_only_due_disclosure_day(self):
+  self.assertEqual(w.due('daily',self.now(0,40,28))['collateral'],'2026-11-26')
+  self.assertNotIn('collateral',w.due('intraday',self.now(15,40)))
+  self.assertEqual(w.due('daily',self.now(0,40,29)),{})
+ def test_collateral_checks_business_date_and_published_packet(self):
+  from margin_collateral import SCHEMA
+  k='2026-11-26'; p={'schema':SCHEMA,'days':{}}; now=self.now(0,40,28)
+  with patch.object(w,'load',return_value=p):
+   self.assertEqual(w.assess('collateral',k,now,lambda _:p),['official maintenance ratio missing '+k])
+   row={'schema':SCHEMA,'days':{k:{'pct':252.298,'source':'https://www.csdata.cn/cmsmc/sample.xlsx'}}}
+   self.assertTrue(any('Pages differs' in reason for reason in w.assess('collateral',k,now,lambda _:row)))
+   with patch.object(w,'load',return_value=row):self.assertEqual(w.assess('collateral',k,now,lambda _:row),[])
+ def test_collateral_late_source_only_writes_ratio_and_rechecks_publication(self):
+  from margin_collateral import PATH
+  key='2026-11-26-daily-collateral'; target='2026-11-26'; state={'attempts':{}}
+  with patch('margin_collateral.load_records',return_value={}),patch('margin_collateral.update',return_value=(True,True,[])) as update,patch('ashare_tasks.commit_files') as push,patch.object(w,'verify_publication') as verify:
+   self.assertEqual(w.repair('collateral',state,key,lambda _:None,target),'scoped append-only repair completed')
+   update.assert_called_once_with(w.ROOT,target,pages=2,required_days=[target]);push.assert_called_once_with([PATH],'watchdog margin collateral '+target);verify.assert_called_once_with([PATH]);self.assertEqual(state['attempts'][key],'completed')
+ def test_collateral_unavailable_does_not_reserve_unknown_write(self):
+  key='2026-11-26-daily-collateral';state={'attempts':{}}
+  with patch('margin_collateral.load_records',return_value={}),patch('margin_collateral.update',return_value=(False,False,['2026-11-26'])) as update,patch('ashare_tasks.commit_files') as push:
+   self.assertIn('not yet available',w.repair('collateral',state,key,lambda _:None,'2026-11-26'))
+   self.assertEqual(state['attempts'][key],'unavailable');push.assert_not_called()
+   self.assertIn('already attempted',w.repair('collateral',state,key,lambda _:None,'2026-11-26'));update.assert_called_once()
 if __name__=='__main__':unittest.main()

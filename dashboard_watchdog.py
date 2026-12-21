@@ -16,6 +16,7 @@ MODULES={
  'flows':('etf-share-flows.yml',['data/etf_share_flows.json','data/etf_share_history.json','data/etf_index_reference.json','data/historical_overview.json']),
  'global':('preview-data.yml',['preview-data/global.json']),
  'margin':(None,['data/margin_balance.json']),
+ 'collateral':(None,['data/margin_collateral.json']),
  'archive':(None,['data/history.json'])}
 def previous(day):
  day-=dt.timedelta(days=1)
@@ -30,7 +31,8 @@ def due(mode,now):
   prior=day-dt.timedelta(days=1)
   if not is_trading_day(prior):return {}
   target=prior.isoformat()
-  return {'market':target,'flows':target,'global':target,'archive':target,'margin':previous(prior).isoformat(),'futures':target,'ic':target,'cycle':target}
+  disclosed=previous(prior).isoformat()
+  return {'market':target,'flows':target,'global':target,'archive':target,'margin':disclosed,'collateral':disclosed,'futures':target,'ic':target,'cycle':target}
  if not is_trading_day(day):return {}
  target=day.isoformat();out={}
  # A scheduled node may arrive up to 4 minutes late; no backwards catch-up burst.
@@ -137,6 +139,10 @@ def assess(name,target,now,reader=read):
  elif name=='margin':
   import ashare_tasks as checker
   if checker.margin_missing(d,target):problems.append('margin prior disclosure date/internal gap missing')
+ elif name=='collateral':
+  from margin_collateral import SCHEMA,recorded_day
+  if d.get('schema')!=SCHEMA or not isinstance(d.get('days'),dict):raise ValueError('invalid maintenance ratio packet')
+  if not recorded_day(d['days'],target):problems.append('official maintenance ratio missing '+target)
  elif name=='archive':
   import archive
   if target not in d:problems.append('archive missing')
@@ -187,6 +193,24 @@ def repair(name,state,key,persist,target=None):
   if name=='global':args+=['-f','global_only=true']
   gh(*args);state['attempts'][reservation]='accepted';persist(state);return 'existing workflow dispatched'
  if name=='market':return 'closed market data unresolved; preserve snapshot, no outside-session collector'
+ if name=='collateral':
+  from margin_collateral import PATH,load_records,recorded_day,update
+  records=load_records(ROOT/PATH)
+  if recorded_day(records,target):
+   verify_publication([PATH]);return 'scoped append-only repair completed'
+  if state['attempts'].get(key):return 'node already attempted'
+  if any(k.endswith('-collateral') and v=='reserved' for k,v in state['attempts'].items()):return 'prior direct write unconfirmed; inspect retained checkout before any new write'
+  # A missing source creates no commit; be eligible again at the next scheduled node.
+  changed,ready,_=update(ROOT,target,pages=2,required_days=[target])
+  if not changed:
+   state['attempts'][key]='unavailable';persist(state)
+   return 'source not yet available; old values preserved'
+  if not ready:raise ValueError('target ratio still missing')
+  state['attempts'][key]='reserved';persist(state)
+  import ashare_tasks as task
+  task.commit_files([PATH],'watchdog margin collateral '+target)
+  verify_publication([PATH]);state['attempts'][key]='completed';persist(state)
+  return 'scoped append-only repair completed'
  if state['attempts'].get(key):return 'node already attempted'
  if any(k.endswith('-'+name) and v=='reserved' for k,v in state['attempts'].items()):return 'prior direct write unconfirmed; inspect retained checkout before any new write'
  # Recheck direct targets immediately before reserving a write.
