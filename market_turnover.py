@@ -8,7 +8,11 @@ from decimal import Decimal
 import json
 from pathlib import Path
 import re
+import time
+import urllib.error
 import urllib.request
+import hashlib
+import threading
 from zoneinfo import ZoneInfo
 from backend_io import write_json_atomic
 
@@ -25,6 +29,12 @@ MINUTE_URL = BASE + 'line/' + KEY + '/61/{year}.js'
 YI = Decimal('100000000')
 TIMES = [f'{m//60:02}{m%60:02}' for a,b in [(570,690),(781,900)] for m in range(a,b+1)]
 FIVE_TIMES = [t for t in TIMES if int(t[2:]) % 5 == 0]
+LOG_LOCK = threading.Lock()
+
+
+def emit_log(record):
+    # One JSON object per line even when the three source requests finish together.
+    with LOG_LOCK:print(json.dumps(record,ensure_ascii=False),flush=True)
 
 
 def request(url):
@@ -77,6 +87,7 @@ def series(date, rows, source, daily=None):
         amounts.append(float(value/YI));cumulative.append(float(total/YI))
         if tick in FIVE_TIMES:five.append(tick);five_c.append(float(total/YI))
     complete=ticks==TIMES
+    if complete and daily is None:raise ValueError('complete minute lacks same-day daily amount: '+date)
     if complete and daily is not None and abs(total/YI-Decimal(str(daily['amount_yi'])))>Decimal('.05'):
         raise ValueError('native minute total differs from same-universe daily amount')
     return {'date':date,'t':ticks,'a':amounts,'cumulative_yi':cumulative,'five_t':five,'five_cumulative_yi':five_c,
@@ -87,7 +98,7 @@ def parse_time(raw, now, daily, url=TIME_URL):
     root=decode(raw)
     if set(root)!={KEY}: raise ValueError('wrong quote identity')
     doc=root[KEY];identity(doc);date=iso(doc['date'])
-    if date!=now.date().isoformat():raise ValueError('minute source is not current trading date')
+    if date!=now.date().isoformat():raise ValueError('minute source date '+date+' != expected '+now.date().isoformat())
     rows={}
     for line in doc.get('data','').split(';'):
         if not line:continue
@@ -102,12 +113,12 @@ def parse_time(raw, now, daily, url=TIME_URL):
     local_minute=now.hour*60+now.minute
     if (570<=local_minute<=695 or 781<=local_minute<=905) and not -120<=(now-observed).total_seconds()<=660:
         raise ValueError('same-day market quote stale')
-    if now.hour>=15 and not result['complete']:raise ValueError('incomplete closed market quote')
+    if now.hour>=15 and not result['complete']:raise ValueError('incomplete closed market quote: '+date+' last='+result['t'][-1]+' points='+str(len(result['t']))+'/241')
     result['observed_at']=observed.isoformat()
     return result
 
 
-def parse_minute_history(raw, now, daily, url):
+def parse_minute_history(raw, now, daily, url, diagnostics=None):
     doc=decode(raw)
     if not re.match(r'\s*quotebridge_v6_line_bk_883957_61_\d{4}\(',raw):raise ValueError('wrong minute-history identity')
     if 'name' in doc:identity(doc)
@@ -122,9 +133,12 @@ def parse_minute_history(raw, now, daily, url):
         group[tick]=number(row[6])
     out={}
     for date,rows in groups.items():
-        if date not in daily or sorted(rows)!=TIMES:continue
-        try:out[date]=series(date,rows,url,daily[date])
-        except ValueError:continue  # Never append mismatched/partial history as a complete day.
+        try:
+            if date not in daily:raise ValueError('same-day daily amount missing')
+            if sorted(rows)!=TIMES:raise ValueError('incomplete native history: '+str(len(rows))+'/241')
+            out[date]=series(date,rows,url,daily[date])
+        except ValueError as exc:
+            if diagnostics is not None:diagnostics.append('history '+date+': '+str(exc))
     return out
 
 
@@ -132,7 +146,7 @@ def empty():
     return {'schema':SCHEMA,'code':CODE,'name':NAME,'unit':'亿元','daily':{},'minutes':{},'latest':None,'net_buy_yi':None,'prediction_yi':None}
 
 
-def validate(doc):
+def validate(doc, strict_dates=()):
     if doc.get('schema')!=SCHEMA or doc.get('code')!=CODE or doc.get('name')!=NAME:raise ValueError('market package version/identity mismatch')
     for date,row in doc.get('daily',{}).items():
         dt.date.fromisoformat(date);number(row['amount_yi'])
@@ -149,9 +163,52 @@ def validate(doc):
             running+=number(a)
             if abs(running-number(c))>Decimal('.00001'):raise ValueError('stored cumulative mismatch')
         if row['five_t']!=[t for t in ticks if t in FIVE_TIMES] or row['five_cumulative_yi']!=[c for t,c in zip(ticks,row['cumulative_yi']) if t in FIVE_TIMES]:raise ValueError('stored 5-minute mismatch')
+        if row['complete'] and date in strict_dates:
+            if date not in doc['daily']:raise ValueError('complete minute lacks same-day daily amount: '+date)
+            if abs(total-number(doc['daily'][date]['amount_yi']))>Decimal('.05'):
+                raise ValueError('stored complete minute differs from daily amount: '+date)
     latest=doc.get('latest')
     if latest and latest not in doc['minutes']:raise ValueError('latest not stored')
     return doc
+
+
+def recent_gaps(doc, now, count=20):
+    """Audit the exact recent-day window; intraday partials are not closed failures."""
+    day=now.astimezone(TZ).date().isoformat()
+    dates=sorted(d for d in doc['daily'] if d<day or d==day and now.hour>=15)[-count:]
+    gaps=[]
+    for date in dates:
+        row=doc['minutes'].get(date)
+        if not row:gaps.append({'date':date,'reason':'missing','points':0,'last':None})
+        elif not row['complete']:gaps.append({'date':date,'reason':'incomplete','points':len(row['t']),'last':row['t'][-1]})
+        elif abs(number(row['amount_yi'])-number(doc['daily'][date]['amount_yi']))>Decimal('.05'):
+            gaps.append({'date':date,'reason':'daily_mismatch','points':len(row['t']),'last':row['t'][-1]})
+    if now.hour>=15 and doc.get('latest')==day and day not in dates and not doc['minutes'][day]['complete']:
+        row=doc['minutes'][day];gaps.append({'date':day,'reason':'incomplete','points':len(row['t']),'last':row['t'][-1]})
+    return gaps
+
+
+def accept_recovery(out, date, row):
+    """Fill only missing/partial days; never revise an existing native prefix."""
+    prior=out['minutes'].get(date)
+    if prior and prior['complete']:return False
+    if prior and (row['t'][:len(prior['t'])]!=prior['t'] or any(
+            abs(number(a)-number(b))>Decimal('.00000001') for a,b in zip(prior['a'],row['a']))):
+        raise ValueError('historical prefix differs from stored observation: '+date)
+    out['minutes'][date]=row
+    return True
+
+
+def audit_log(doc, now, errors, changed):
+    row=doc['minutes'].get(doc.get('latest'),{})
+    emit_log({'event':'market_turnover_audit','attempt_at':now.isoformat(),
+          'state':'degraded' if errors or recent_gaps(doc,now) else 'ok',
+          'code':CODE,'data_date':doc.get('latest'),'source_url':row.get('source_url'),
+          'source_time':row.get('observed_at'),'last_minute':(row.get('t') or [None])[-1],
+          'points':len(row.get('t',[])),'expected_points':241,'complete':row.get('complete'),
+          'amount_yi':row.get('amount_yi'),'daily_amount_yi':doc['daily'].get(doc.get('latest'),{}).get('amount_yi'),
+          'changed':changed,'errors':errors,
+          'recent_closed_gaps':recent_gaps(doc,now)})
 
 
 def collect(old=None,now=None,fetch=request,backfill=False):
@@ -160,23 +217,34 @@ def collect(old=None,now=None,fetch=request,backfill=False):
     urls=[DAILY_URL,TIME_URL]
     if backfill:urls.append(MINUTE_URL.format(year=now.year))
     def get(url):
-        try:return url,fetch(url),None
-        except Exception as e:return url,None,type(e).__name__
+        for attempt in range(1,3):
+            started=time.monotonic()
+            try:
+                raw=fetch(url)
+                emit_log({'event':'market_source','attempt_at':now.isoformat(),'url':url,
+                      'attempt':attempt,'elapsed_ms':round((time.monotonic()-started)*1000),
+                      'state':'received','chars':len(raw),'sha256':hashlib.sha256(raw.encode()).hexdigest()})
+                return url,raw,None
+            except Exception as exc:
+                reason=type(exc).__name__+((': HTTP '+str(exc.code)) if isinstance(exc,urllib.error.HTTPError) else '')
+                emit_log({'event':'market_source','attempt_at':now.isoformat(),'url':url,
+                      'attempt':attempt,'elapsed_ms':round((time.monotonic()-started)*1000),
+                      'state':'failed','error':reason})
+        return url,None,reason
     responses=dict((u,(raw,error)) for u,raw,error in ThreadPoolExecutor(max_workers=3).map(get,urls))
     errors=[];new_daily={}
     raw,error=responses[DAILY_URL]
     try:
         if error:raise ValueError(error)
         new_daily=parse_daily(raw,now);out['daily'].update(new_daily)
-    except Exception as e:errors.append('daily: '+type(e).__name__)
+    except Exception as e:errors.append('daily '+DAILY_URL+': '+type(e).__name__+': '+str(e))
     if backfill:
         url=urls[-1];raw,error=responses[url]
         try:
             if error:raise ValueError(error)
-            for date,row in parse_minute_history(raw,now,out['daily'],url).items():
-                # Old complete native observations are retained; no silent revisions.
-                if date not in out['minutes'] or not out['minutes'][date]['complete']:out['minutes'][date]=row
-        except Exception as e:errors.append('history: '+type(e).__name__)
+            for date,row in parse_minute_history(raw,now,out['daily'],url,errors).items():
+                accept_recovery(out,date,row)
+        except Exception as e:errors.append('history '+url+': '+type(e).__name__+': '+str(e))
     raw,error=responses[TIME_URL]
     try:
         if error:raise ValueError(error)
@@ -186,13 +254,30 @@ def collect(old=None,now=None,fetch=request,backfill=False):
         if prior and len(row['t'])<len(prior['t']):raise ValueError('source regressed')
         if not prior or not prior['complete']:out['minutes'][date]=row
         if out.get('latest') is None or date>=out['latest']:out['latest']=date
-    except Exception as e:errors.append('minute: '+type(e).__name__)
+    except Exception as e:errors.append('minute '+TIME_URL+': '+type(e).__name__+': '+str(e))
+    # Only bounded recent gaps after close; reuse the existing runner, never a second timer.
+    gaps=recent_gaps(out,now)
+    if not backfill and now.hour>=15 and gaps:
+        years=sorted({int(g['date'][:4]) for g in gaps})
+        targets={g['date'] for g in gaps}
+        for year in years:
+            url=MINUTE_URL.format(year=year);_,raw,error=get(url)
+            try:
+                if error:raise ValueError(error)
+                for date,row in parse_minute_history(raw,now,out['daily'],url,errors).items():
+                    if date in targets:accept_recovery(out,date,row)
+            except Exception as exc:errors.append('recovery '+url+': '+type(exc).__name__+': '+str(exc))
+    remaining=recent_gaps(out,now)
+    if remaining:errors.append('closed minute gaps: '+json.dumps(remaining,ensure_ascii=False))
     out['daily']=dict(sorted(out['daily'].items()));out['minutes']=dict(sorted(out['minutes'].items()))
     # Status timestamps are attempts, not refreshed source time; no new commit just for them.
     changed=out!=old
     if changed:
         out['collected_at']=now.isoformat();out['collection_errors']=errors
-    return validate(out),errors
+    updated_dates=[date for date,row in out['minutes'].items() if row['complete'] and row!=old['minutes'].get(date)]
+    validate(out,strict_dates=updated_dates)
+    audit_log(out,now,errors,changed)
+    return out,errors
 
 
 def read_existing(root=ROOT):

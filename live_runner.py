@@ -167,7 +167,10 @@ def publish_once(clock=None, collect=None, market_collect=None, direction_collec
             try:
                 from market_turnover import validate
                 market = validate(market_job.result())
-            except Exception: pass  # Keep prior market file; ETF publication remains independent.
+            except Exception as exc:
+                print(json.dumps({'event':'market_module_failed','attempt_at':clock().isoformat(),
+                      'error_type':type(exc).__name__,'reason':str(exc),
+                      'action':'keep_previous_market_snapshot'}),flush=True)
         direction = None
         if direction_job:
             try:
