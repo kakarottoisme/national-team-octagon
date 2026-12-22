@@ -44,7 +44,7 @@ class Turnover(unittest.TestCase):
    total=sum(map(lambda x:Decimal(str(x)),row['a']))
    self.assertLess(abs(total-Decimal(str(row['amount_yi']))),Decimal('.00001'))
    if day in doc['daily']:self.assertLessEqual(abs(total-Decimal(str(doc['daily'][day]['amount_yi']))),Decimal('.05'))
-   else:self.assertEqual(m.integrity_state(doc,day),'pending_daily')
+   else:self.assertEqual(m.integrity_state(doc,day),'pending_daily' if row['complete'] else 'intraday_partial')
  def test_market_failure_does_not_block_etf_and_scoped_single_writer(self):
   from tests.test_live_runner import payload,at
   with tempfile.TemporaryDirectory() as d:
@@ -165,7 +165,8 @@ delete MARKET.minutes['2026-09-30'];
 const deleted=MARKET.minutes[history[0]];delete MARKET.minutes[history[0]];
 DRAW();assert.equal(elements.marketTodayTotal.textContent,'—');
 MARKET.minutes[history[0]]=deleted;
-drawMarket(day,'2026-12-08');assert.equal(elements.marketTodayTotal.textContent,'—');
+drawMarket(day,day,true);assert.equal(elements.marketTodayTotalLabel.textContent,'累计至 13:56 · 待收盘数据');assert.equal(elements.marketTodayTotal.textContent,'12,000.00 亿');
+drawMarket(day,'2026-12-08');assert.equal(elements.marketTodayTotal.textContent,'12,000.00 亿');
 MARKET.daily[day]={amount_yi:19000};DRAW();
 assert.equal(elements.marketTodayTotalLabel.textContent,'今日总成交额');
 assert.equal(elements.marketTodayTotal.textContent,'19,000.00 亿');
@@ -173,7 +174,7 @@ view=day;DRAW();
 assert.equal(elements.marketPriorTotalLabel.textContent,'上一交易日总成交额');
 assert.equal(elements.marketTodayTotalLabel.textContent,'当日总成交额');
 assert.equal(elements.marketTodayTotal.textContent,'19,000.00 亿');
-function DRAW(){drawMarket(day,day)}
+function DRAW(){drawMarket(day,day,false)}
 '''
   r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
 

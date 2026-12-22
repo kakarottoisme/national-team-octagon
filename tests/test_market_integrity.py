@@ -110,6 +110,26 @@ class Integrity(unittest.TestCase):
         del d['daily']['2026-12-02']
         with self.assertRaises(ValueError):m.repair_close_zero(d,'2026-12-02',native,'hash')
 
+    def test_delayed_daily_uses_same_day_closed_quote_or_keeps_pending(self):
+        d='2026-12-03';old=self.old();old['daily'].pop(d);source=lambda amount,opening=0:'quote('+json.dumps({m.KEY:{'name':m.NAME,'1':'20261203','19':amount,'open':opening,'dt':'1502'}})+')'
+        def fetch(url):
+            if url==m.DAILY_TODAY_URL:return source('24100000000')
+            if url==m.TIME_URL:return quote()
+            raise AssertionError(url)
+        with redirect_stdout(io.StringIO()):
+            out,_=m.collect(old,NOW,fetch=fetch,close_only=True)
+            self.assertEqual(out['daily'][d]['source_url'],m.DAILY_TODAY_URL)
+            self.assertEqual(m.integrity_state(out,d),'verified')
+            self.assertEqual(out['minutes']['2026-12-02'],old['minutes']['2026-12-02'])
+            pending,_=m.collect(old,NOW,fetch=lambda u:source('24100000000',1) if u==m.DAILY_TODAY_URL else quote(),close_only=True)
+            self.assertEqual(m.integrity_state(pending,d),'pending_daily')
+            self.assertTrue(pending['minutes'][d]['pending_close'])
+            closed,_=m.collect(pending,NOW,fetch=fetch,close_only=True)
+            self.assertEqual(m.integrity_state(closed,d),'verified')
+            self.assertNotIn('pending_close',closed['minutes'][d])
+            conflict,_=m.collect(old,NOW,fetch=lambda u:source('24000000000') if u==m.DAILY_TODAY_URL else quote(),close_only=True)
+            self.assertEqual(conflict,old)
+
     def test_zero_close_without_daily_cannot_freeze_complete(self):
         raw=quote().replace('1500,100,100000000','1500,100,0')
         with self.assertRaisesRegex(ValueError,'lacks same-day daily'):m.parse_time(raw,NOW,{})

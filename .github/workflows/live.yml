@@ -8,7 +8,13 @@ on:
     - cron: "53 0 * * 1-5"
     - cron: "43 4 * * 1-5"
     - cron: "*/5 1-7 * * 1-5"
+    - cron: "12,27,47 8 * * 1-5" # 16:12, 16:27, 16:47 same-writer close checks
   workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [live, turnover-close]
+        default: live
 
 permissions:
   contents: write
@@ -36,8 +42,14 @@ jobs:
           GIT_TERMINAL_PROMPT: "0"
           PYTHONDONTWRITEBYTECODE: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REQUESTED_MODE: ${{ inputs.mode }}
+          TRIGGER_SCHEDULE: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 -B live_runner.py
+          if [[ "$REQUESTED_MODE" == turnover-close || "$TRIGGER_SCHEDULE" == "12,27,47 8 * * 1-5" ]]; then
+            python3 -B live_runner.py --turnover-close-only
+          else
+            python3 -B live_runner.py
+          fi

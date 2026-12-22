@@ -25,6 +25,7 @@ SCHEMA = 'ths-all-a-turnover-1'
 BASE = 'https://d.10jqka.com.cn/v6/'
 TIME_URL = BASE + 'time/' + KEY + '/today.js'
 DAILY_URL = BASE + 'line/' + KEY + '/01/last.js'
+DAILY_TODAY_URL = BASE + 'line/' + KEY + '/01/today.js'
 MINUTE_URL = BASE + 'line/' + KEY + '/61/{year}.js'
 YI = Decimal('100000000')
 TIMES = [f'{m//60:02}{m%60:02}' for a,b in [(570,690),(781,900)] for m in range(a,b+1)]
@@ -76,7 +77,21 @@ def parse_daily(raw, now, url=DAILY_URL):
     return out
 
 
-def series(date, rows, source, daily=None):
+def parse_closed_daily_today(raw, now):
+    doc=decode(raw)
+    if set(doc)!={KEY}:raise ValueError('wrong daily quote identity')
+    row=doc[KEY];identity(row)
+    date=iso(row['1']);tick=str(row.get('dt',''))
+    if (now.hour<15 or date!=now.date().isoformat() or row.get('open') not in (0,'0')
+            or not re.fullmatch(r'(?:[01]\d|2[0-3])[0-5]\d',tick) or tick<'1500'
+            or tick>now.strftime('%H%M')):
+        raise ValueError('same-day daily quote not closed')
+    amount=number(row['19'])
+    if amount<=0:raise ValueError('non-positive closed daily turnover')
+    return date,{'amount_yi':float(amount/YI),'source_url':DAILY_TODAY_URL}
+
+
+def series(date, rows, source, daily=None, *, allow_pending=False):
     """Only contiguous native 1-minute amounts can form cumulative 5-minute points."""
     ordered=sorted(rows.items());ticks=[t for t,_ in ordered]
     # 13:00 is absent in the provider's native 241-point session, not a fabricated zero.
@@ -87,16 +102,18 @@ def series(date, rows, source, daily=None):
         amounts.append(float(value/YI));cumulative.append(float(total/YI))
         if tick in FIVE_TIMES:five.append(tick);five_c.append(float(total/YI))
     complete=ticks==TIMES
-    if complete and daily is None:raise ValueError('complete minute lacks same-day daily amount: '+date)
+    if complete and daily is None and (not allow_pending or number(ordered[-1][1])<=0):
+        raise ValueError('complete minute lacks same-day daily amount: '+date)
     if complete and daily is not None and abs(total/YI-Decimal(str(daily['amount_yi'])))>Decimal('.05'):
         raise ValueError('native minute total differs from same-universe daily amount: '+date+
                          ' minute_yi='+str(total/YI)+' daily_yi='+str(daily['amount_yi'])+
                          ' difference_yi='+str(total/YI-Decimal(str(daily['amount_yi']))))
     return {'date':date,'t':ticks,'a':amounts,'cumulative_yi':cumulative,'five_t':five,'five_cumulative_yi':five_c,
-            'amount_yi':float(total/YI),'complete':complete,'source_url':source,'interval_minutes':1,'display_interval_minutes':5,'interpolated':False}
+            'amount_yi':float(total/YI),'complete':complete,'source_url':source,'interval_minutes':1,'display_interval_minutes':5,'interpolated':False,
+            **({'pending_close':True} if complete and daily is None else {})}
 
 
-def parse_time(raw, now, daily, url=TIME_URL):
+def parse_time(raw, now, daily, url=TIME_URL, *, allow_pending=False):
     root=decode(raw)
     if set(root)!={KEY}: raise ValueError('wrong quote identity')
     doc=root[KEY];identity(doc);date=iso(doc['date'])
@@ -108,7 +125,7 @@ def parse_time(raw, now, daily, url=TIME_URL):
         if len(row)<3 or row[0] in rows:raise ValueError('duplicate or invalid minute')
         if row[0] not in TIMES:raise ValueError('outside market session')
         rows[row[0]]=number(row[2])
-    result=series(date,rows,url,daily.get(date))
+    result=series(date,rows,url,daily.get(date),allow_pending=allow_pending and now.hour>=15)
     # Source may still serve an earlier same-day snapshot; never relabel it fresh.
     minute=dt.datetime.strptime(result['t'][-1],'%H%M').time()
     observed=dt.datetime.combine(now.date(),minute,tzinfo=TZ)
@@ -206,9 +223,13 @@ def recent_gaps(doc, now, count=20):
 def accept_recovery(out, date, row):
     """Fill only missing/partial days; never revise an existing native prefix."""
     prior=out['minutes'].get(date)
-    if prior and prior['complete']:return False
-    if prior and (row['t'][:len(prior['t'])]!=prior['t'] or any(
-            abs(number(a)-number(b))>Decimal('.00000001') for a,b in zip(prior['a'],row['a']))):
+    pending=bool(prior and prior.get('pending_close') is True and row['complete']
+                 and not row.get('pending_close') and date in out['daily'])
+    if prior and prior['complete'] and not pending:return False
+    # Only the unaudited closing auction may finalize; earlier native points are immutable.
+    prefix=len(prior['t'])-int(pending) if prior else 0
+    if prior and (row['t'][:prefix]!=prior['t'][:prefix] or any(
+            abs(number(a)-number(b))>Decimal('.00000001') for a,b in zip(prior['a'][:prefix],row['a']))):
         raise ValueError('historical prefix differs from stored observation: '+date)
     out['minutes'][date]=row
     return True
@@ -252,11 +273,12 @@ def audit_log(doc, now, errors, changed):
           'recent_closed_gaps':recent_gaps(doc,now)})
 
 
-def collect(old=None,now=None,fetch=request,backfill=False):
+def collect(old=None,now=None,fetch=request,backfill=False,*,close_only=False):
     now=(now or dt.datetime.now(TZ)).astimezone(TZ)
     old=validate(old) if old else empty();out=copy.deepcopy(old)
-    urls=[DAILY_URL,TIME_URL]
-    if backfill:urls.append(MINUTE_URL.format(year=now.year))
+    session_day=now.date().isoformat()
+    urls=[DAILY_TODAY_URL,TIME_URL] if close_only else [DAILY_URL,TIME_URL]
+    if backfill and not close_only:urls.append(MINUTE_URL.format(year=now.year))
     def get(url):
         for attempt in range(1,3):
             started=time.monotonic()
@@ -273,13 +295,26 @@ def collect(old=None,now=None,fetch=request,backfill=False):
                       'state':'failed','error':reason})
         return url,None,reason
     responses=dict((u,(raw,error)) for u,raw,error in ThreadPoolExecutor(max_workers=3).map(get,urls))
-    errors=[];new_daily={}
-    raw,error=responses[DAILY_URL]
-    try:
-        if error:raise ValueError(error)
-        new_daily=parse_daily(raw,now);out['daily'].update(new_daily)
-    except Exception as e:errors.append('daily '+DAILY_URL+': '+type(e).__name__+': '+str(e))
-    if backfill:
+    errors=[]
+    if not close_only:
+        raw,error=responses[DAILY_URL]
+        try:
+            if error:raise ValueError(error)
+            for date,row in parse_daily(raw,now).items():
+                if integrity_state(old,date)!='verified':out['daily'][date]=row
+        except Exception as e:errors.append('daily '+DAILY_URL+': '+type(e).__name__+': '+str(e))
+    if now.hour>=15 and (session_day not in out['daily'] or close_only):
+        url=DAILY_TODAY_URL
+        raw,error=responses[url] if close_only else get(url)[1:]
+        try:
+            if error:raise ValueError(error)
+            date,row=parse_closed_daily_today(raw,now)
+            if close_only and session_day in old['daily']:
+                if abs(number(old['daily'][date]['amount_yi'])-number(row['amount_yi']))>Decimal('.05'):
+                    raise ValueError('daily quote conflicts with preserved daily amount')
+            else:out['daily'][date]=row
+        except Exception as e:errors.append('daily '+url+': '+type(e).__name__+': '+str(e))
+    if backfill and not close_only:
         url=urls[-1];raw,error=responses[url]
         try:
             if error:raise ValueError(error)
@@ -289,16 +324,16 @@ def collect(old=None,now=None,fetch=request,backfill=False):
     raw,error=responses[TIME_URL]
     try:
         if error:raise ValueError(error)
-        row=parse_time(raw,now,out['daily'])
+        row=parse_time(raw,now,out['daily'],allow_pending=True)
         date=row['date'];prior=out['minutes'].get(date)
-        if prior and prior['complete'] and prior['t']!=row['t']:raise ValueError('complete day cannot become partial')
         if prior and len(row['t'])<len(prior['t']):raise ValueError('source regressed')
-        if not prior or not prior['complete']:out['minutes'][date]=row
+        if row['complete']:accept_recovery(out,date,row)
+        elif not prior or not prior['complete']:out['minutes'][date]=row
         if out.get('latest') is None or date>=out['latest']:out['latest']=date
     except Exception as e:errors.append('minute '+TIME_URL+': '+type(e).__name__+': '+str(e))
     # Only bounded recent gaps after close; reuse the existing runner, never a second timer.
     gaps=recent_gaps(out,now)
-    if not backfill and now.hour>=15 and gaps:
+    if not backfill and not close_only and now.hour>=15 and gaps:
         years=sorted({int(g['date'][:4]) for g in gaps})
         targets={g['date'] for g in gaps}
         for year in years:
@@ -308,6 +343,11 @@ def collect(old=None,now=None,fetch=request,backfill=False):
                 for date,row in parse_minute_history(raw,now,out['daily'],url,errors).items():
                     if date in targets:accept_recovery(out,date,row)
             except Exception as exc:errors.append('recovery '+url+': '+type(exc).__name__+': '+str(exc))
+    if close_only and integrity_state(out,session_day)=='daily_mismatch':
+        # A provisional daily response must not lock an unverified minute row in mismatch.
+        if session_day not in old['daily']:out['daily'].pop(session_day,None)
+    if close_only and errors and not out['minutes'].get(session_day,{}).get('complete'):
+        out['daily']=copy.deepcopy(old['daily'])
     remaining=recent_gaps(out,now)
     if remaining:errors.append('closed minute gaps: '+json.dumps(remaining,ensure_ascii=False))
     out['daily']=dict(sorted(out['daily'].items()));out['minutes']=dict(sorted(out['minutes'].items()))
@@ -315,7 +355,8 @@ def collect(old=None,now=None,fetch=request,backfill=False):
     changed=out!=old
     if changed:
         out['collected_at']=now.isoformat();out['collection_errors']=errors
-    updated_dates=[date for date,row in out['minutes'].items() if row['complete'] and row!=old['minutes'].get(date)]
+    updated_dates=[date for date,row in out['minutes'].items() if row['complete']
+                   and date in out['daily'] and row!=old['minutes'].get(date)]
     validate(out,strict_dates=updated_dates)
     audit_log(out,now,errors,changed)
     return out,errors

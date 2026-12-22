@@ -768,7 +768,7 @@ function marketTurnoverTotals(row,daily,prior,priorDaily,day,market){
  const priorTotal=closed(prior,priorDaily),actual=closed(row,daily);
  return {priorTotal,actual,estimated:actual==null?marketEstimateTurnover(row,day,market):null};
 }
-function drawMarket(date,today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10)){
+function drawMarket(date,today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10),afterClose=new Date(Date.now()+8*3600e3).getUTCHours()>=15){
  const {day,row,daily,previous,prior,ratio}=marketSelection(date),amount=uiNumber(row?.amount_yi)??uiNumber(daily?.amount_yi);
  document.getElementById('marketAmount').innerHTML=amount==null?'暂无数据':amount.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2})+'<small>亿</small>';
  const stamp=row?.t?.at(-1);document.getElementById('marketAmountInfo').textContent=day?'沪深京全A股 · '+day+(stamp?' '+stamp.slice(0,2)+':'+stamp.slice(2):' 收盘')+(marketLoadFailed?' · 本次未更新':''):'沪深京全A股';
@@ -784,8 +784,10 @@ function drawMarket(date,today=new Date(Date.now()+8*3600e3).toISOString().slice
  const formatTotal=v=>v==null?'—':v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' 亿';
  document.getElementById('marketPriorTotalLabel').textContent=isToday?'昨日总成交额':'上一交易日总成交额';
  document.getElementById('marketPriorTotal').textContent=formatTotal(priorTotal);
- document.getElementById('marketTodayTotalLabel').textContent=state==='pending_daily'?'分时合计 · 待日线核验':state==='daily_mismatch'?'日线成交额 · 分时待核':isToday&&actual==null?'预计今日总成交额':isToday?'今日总成交额':'当日总成交额';
- document.getElementById('marketTodayTotal').textContent=formatTotal(actual??(isToday?estimated:null));
+ const canEstimate=isToday&&!afterClose, waiting=(day<today||(isToday&&afterClose))&&actual==null;
+ const cutoff=stamp?stamp.slice(0,2)+':'+stamp.slice(2):'';
+ document.getElementById('marketTodayTotalLabel').textContent=state==='pending_daily'?'分时合计 · 待日线核验':state==='daily_mismatch'?'日线成交额 · 分时待核':waiting?(cutoff?'累计至 '+cutoff+' · 待收盘数据':'收盘成交额暂缺'):canEstimate&&actual==null?'预计今日总成交额':isToday?'今日总成交额':'当日总成交额';
+ document.getElementById('marketTodayTotal').textContent=formatTotal(actual??(waiting?amount:canEstimate?estimated:null));
  const pace=marketAfternoonComparison(row,day,MARKET),paceEl=document.getElementById('marketAfternoonPace');
  paceEl.hidden=pace==null;
  const pct=pace==null?'':Math.abs(pace).toFixed(1);

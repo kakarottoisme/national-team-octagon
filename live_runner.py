@@ -24,6 +24,9 @@ from market_calendar import TZ, in_live_session, is_trading_day
 
 ROOT = Path(__file__).resolve().parent
 INTERVAL = 300
+MARKET_CLOSE_START = dt.time(15, 6)
+MARKET_CLOSE_END = dt.time(17, 0)
+MARKET_PATH = 'data/market_turnover.json'
 
 
 class PublishError(RuntimeError):
@@ -242,11 +245,59 @@ def publish_once(clock=None, collect=None, market_collect=None, direction_collec
     raise PublishError('push not confirmed')
 
 
+def market_close_window(now):
+    now=now.astimezone(TZ)
+    return MARKET_CLOSE_START<=now.time()<MARKET_CLOSE_END and is_trading_day(now.date())
+
+
+def publish_market_close(clock=None, collect=None):
+    from market_turnover import collect as read_close, integrity_state, validate
+    from futures_pages_sync import main as verify_pages
+    clock=clock or (lambda:dt.datetime.now(TZ));now=clock().astimezone(TZ)
+    if not market_close_window(now):return 'outside market close recovery window'
+    day=now.date().isoformat();sync_main()
+    path=ROOT/MARKET_PATH;before=path.read_bytes();old=validate(json.loads(before))
+    if integrity_state(old,day)=='verified':
+        verify_pages([MARKET_PATH,'--timeout','120']);return 'market close already verified'
+    collect=collect or (lambda old,now:read_close(old,now,close_only=True)[0])
+    candidate=validate(collect(old,now))
+    if candidate==old:return 'market close not ready; previous data kept'
+    for field in ('daily','minutes'):
+        if {d:r for d,r in candidate[field].items() if d!=day}!={d:r for d,r in old[field].items() if d!=day}:
+            raise ValueError('close recovery cannot revise another date')
+    if candidate.get('latest')!=day or integrity_state(candidate,day) not in ('verified','pending_daily'):
+        return 'market close not ready; previous data kept'
+    current=clock().astimezone(TZ)
+    if current.date()!=now.date() or not market_close_window(current):return 'market close collection window ended'
+    sync_main()
+    if path.read_bytes()!=before:raise PublishError('concurrent market snapshot changed; no overwrite')
+    write_json_atomic(path,candidate,ensure_ascii=False,separators=(',',':'))
+    git('add','--',MARKET_PATH);git('commit','-m','market turnover close '+day)
+    # Keep the same workflow concurrency group; retry only a confirmed unrelated branch advance.
+    for attempt in range(2):
+        try:
+            git('push','origin','HEAD:main');break
+        except PublishError:
+            git('fetch','--depth=50','origin','main')
+            head=git('rev-parse','HEAD',capture=True)
+            if head==git('rev-parse','origin/main',capture=True):break
+            if (attempt or not git('diff','--name-only','HEAD^','origin/main',capture=True)
+                    or git('diff','--name-only','HEAD^','origin/main','--',MARKET_PATH,capture=True)):
+                raise
+            git('rebase','origin/main')
+    verify_pages([MARKET_PATH,'--timeout','120'])
+    return 'market close '+integrity_state(candidate,day)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--once', action='store_true')
+    parser.add_argument('--turnover-close-only', action='store_true')
     args = parser.parse_args()
     now = dt.datetime.now(TZ)
+    if args.turnover_close_only or market_close_window(now):
+        print(publish_market_close(),flush=True)
+        return 0
     end = session_end(now)
     if end is None:
         print('not a verified trading-session window; no collection')
