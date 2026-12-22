@@ -6,7 +6,7 @@ import argparse,datetime as dt,fcntl,json,subprocess,sys,time,urllib.request,url
 from zoneinfo import ZoneInfo
 from backend_io import write_json_atomic
 from market_calendar import TZ,is_trading_day
-from ic_mo_coordinator import PREVIEW_WATCHDOG_START, PREVIEW_END, coordinate_locked
+from ic_mo_coordinator import PREVIEW_WATCHDOG_START, PREVIEW_END, CLOSE_FALLBACK_AT, coordinate_locked
 ROOT=Path(__file__).resolve().parent;REPO='kakarottoisme/national-team-octagon';SITE='https://kakarottoisme.github.io/national-team-octagon/'
 MODULES={
  'live':('live.yml',['data/live.json','data/market_turnover.json','data/market_direction.json','data/market_direction_summary.json']),
@@ -335,6 +335,14 @@ def inspect(mode,state,persist,check_only=False,followup=False,*,now=None,plan=N
     problems=[] if action=='ready' else [coordinator.get('reason') or 'IC+MO preview '+action+' '+target]
    else:
     problems=assess(name,target,now)
+    if (name=='combo' and state_dir is not None and mode=='intraday' and not check_only and not verify_only
+        and target==now.date().isoformat() and now.time()>=CLOSE_FALLBACK_AT and problems):
+     # Reuse the existing close coordinator, mutex and once-per-date reservation.
+     # It checks every active run and never computes or writes the combination here.
+     coordinator=coordinate_locked(ROOT,'close',state_dir,origin='intraday_close_watchdog')
+     action=coordinator['state']
+     if action=='ready':problems=assess(name,target,dt.datetime.now(TZ))
+     elif coordinator.get('reason'):problems.append(coordinator['reason'])
    closing_preview_check=(name=='combo' and mode=='intraday' and target==now.date().isoformat()
                           and PREVIEW_END<=now.time()<dt.time(15,10))
    if coordinator is None and problems and not check_only and not verify_only and not closing_preview_check:
@@ -389,5 +397,6 @@ def main():
   with (r/'watchdog-runs.jsonl').open('a') as f:f.write(json.dumps({'at':now.isoformat(),'mode':a.mode,'result':results},ensure_ascii=False)+'\n')
  # Preserve the scheduled nodes; a healthy late check needs no extra cloud wake-up.
  followup=next_followup(a.mode,now,results,a.followup)
- print(json.dumps({'notify':False,'results':results,'state':'checked','followup_at':followup.isoformat() if followup else None},ensure_ascii=False))
+ issues={name:item for name,item in results.items() if item.get('problems') or item.get('error')}
+ print(json.dumps({'notify':False,'results':results,'state':'unresolved' if issues else 'checked','unresolved_modules':list(issues),'followup_at':followup.isoformat() if followup else None},ensure_ascii=False))
 if __name__=='__main__':main()

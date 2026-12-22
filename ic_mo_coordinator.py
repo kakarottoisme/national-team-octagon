@@ -275,8 +275,10 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
     return result
 
 def coordinate_locked(root, mode, state_dir, *, origin='coordinator', refresh=None):
-    if origin not in ('coordinator', 'intraday_watchdog'):
+    if origin not in ('coordinator', 'intraday_watchdog', 'intraday_close_watchdog'):
         raise ValueError('unknown coordination origin')
+    if origin == 'intraday_close_watchdog' and (mode != 'close' or refresh is not None):
+        raise ValueError('close watchdog may only coordinate the existing close writer')
     state_dir = Path(state_dir)
     state_dir.mkdir(parents=True, exist_ok=True)
     path = state_dir/'ic-mo-execution.json'

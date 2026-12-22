@@ -56,6 +56,23 @@ class WatchdogTests(unittest.TestCase):
   self.assertIn('ic',state['unresolved'])
   with patch.object(w,'due',return_value={'ic':'2026-11-27'}),patch.object(w,'assess',return_value=[]):w.inspect('intraday',state,lambda _:None)
   self.assertNotIn('ic',state['unresolved'])
+ def test_close_watchdog_reuses_coordinator_after_1720_and_retains_gap(self):
+  s={'attempts':{},'unresolved':{}};d='2026-11-27'
+  with patch.object(w,'coordinate_locked',return_value={'state':'writer_requested','notify':False}) as coord,patch.object(w,'assess',return_value=['IC+MO close not ready '+d]),patch.object(w,'repair') as repair,patch.object(w,'verify_publication') as pages:
+   result=w.inspect('intraday',s,lambda _:None,now=self.now(17,20),plan=({'combo':d},False),state_dir=Path('/unused'))
+   coord.assert_called_once_with(w.ROOT,'close',Path('/unused'),origin='intraday_close_watchdog')
+   self.assertEqual(result['combo']['action'],'writer_requested');self.assertIn('combo',s['unresolved']);repair.assert_not_called();pages.assert_not_called()
+ def test_close_watchdog_ready_rechecks_both_stages(self):
+  s={'attempts':{},'unresolved':{}};d='2026-11-27'
+  with patch.object(w,'coordinate_locked',return_value={'state':'ready','notify':False}),patch.object(w,'assess',side_effect=[['IC+MO close not ready '+d],[]]):
+   result=w.inspect('intraday',s,lambda _:None,now=self.now(17,20),plan=({'combo':d},False),state_dir=Path('/unused'))
+   self.assertFalse(result['combo']['problems']);self.assertNotIn('combo',s['unresolved'])
+ def test_close_watchdog_not_before_cutoff_or_check_only_or_daily(self):
+  s={'attempts':{},'unresolved':{}};d='2026-11-27'
+  with patch.object(w,'coordinate_locked') as coord,patch.object(w,'assess',return_value=['IC+MO close not ready '+d]),patch.object(w,'repair',return_value='observe only'):
+   for mode,now,check,verify,day in [('intraday',self.now(17,10),False,False,d),('intraday',self.now(17,20),True,False,d),('intraday',self.now(17,20),False,True,d),('daily',self.now(0,40,28),False,False,d),('intraday',self.now(17,20),False,False,'2026-11-26')]:
+    w.inspect(mode,s,lambda _:None,check_only=check,now=now,plan=({'combo':day},verify),state_dir=Path('/unused'))
+   coord.assert_not_called()
  def test_market_read_is_part_of_same_live_watchdog(self):
   self.assertEqual(w.MODULES['live'],('live.yml',['data/live.json','data/market_turnover.json','data/market_direction.json','data/market_direction_summary.json']))
   self.assertIn('market',w.due('daily',self.now(0,40,28)))
