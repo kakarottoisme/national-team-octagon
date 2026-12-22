@@ -122,6 +122,39 @@ class WatchdogTests(unittest.TestCase):
    self.assertEqual(len(w.assess('combo',d,self.now(16,30),lambda _:p)),2);self.assertEqual([a.args[1] for a in ready.call_args_list],['preview','close'])
   with patch.object(w,'gh') as api:
    self.assertIn('never replay',w.repair('combo',{'attempts':{}},'key',lambda _:None,d));api.assert_not_called()
+ def test_intraday_combo_fallback_starts_at_1435_and_stays_silent(self):
+  s={'attempts':{},'unresolved':{}};d='2026-11-27'
+  self.assertEqual(list(w.due('intraday',self.now(14,34))),['live'])
+  self.assertEqual(list(w.due('intraday',self.now(14,35))),['combo','live'])
+  self.assertEqual(w.next_followup('intraday',self.now(14,35),{},True),self.now(14,40))
+  with tempfile.TemporaryDirectory() as tmp,patch.object(w,'coordinate_locked',return_value={'state':'writer_requested','notify':False}) as coord,patch.object(w,'assess',return_value=[]),patch.object(w,'verify_publication') as pages,patch.object(w,'repair') as repair:
+   r=w.inspect('intraday',s,lambda _:None,followup=True,now=self.now(14,35),state_dir=Path(tmp))
+   coord.assert_called_once_with(w.ROOT,'preview',Path(tmp),origin='intraday_watchdog',refresh=w.sync_checkout)
+   self.assertEqual(r['combo']['action'],'writer_requested');self.assertIn('combo',s['unresolved']);pages.assert_not_called();repair.assert_not_called()
+   coord.return_value={'state':'publication_pending','notify':False}
+   self.assertEqual(w.inspect('intraday',s,lambda _:None,followup=True,now=self.now(14,40),state_dir=Path(tmp))['combo']['action'],'publication_pending')
+   pages.assert_not_called();repair.assert_not_called();self.assertFalse(s['attempts'])
+   coord.return_value={'state':'ready','notify':False}
+   self.assertEqual(w.inspect('intraday',s,lambda _:None,followup=True,now=self.now(14,45),state_dir=Path(tmp))['combo']['problems'],[])
+   self.assertNotIn('combo',s['unresolved'])
+ def test_no_preview_dispatch_in_daily_close_check_only_or_wrong_day(self):
+  s={'attempts':{},'unresolved':{}};d='2026-11-27'
+  self.assertNotIn('combo',w.due('intraday',self.now(14,35,28)))
+  with patch.object(w,'coordinate_locked') as coord,patch.object(w,'assess',return_value=[]):
+   for mode,now,day,check,verify in (
+    ('intraday',self.now(14,34),d,False,False),('intraday',self.now(15,0),d,False,False),
+    ('intraday',self.now(16,30),d,False,False),('daily',self.now(14,35),d,False,False),
+    ('intraday',self.now(14,35),d,True,False),('intraday',self.now(14,35),d,False,True),
+    ('intraday',self.now(14,35),'2026-11-26',False,False)):
+    w.inspect(mode,s,lambda _:None,check_only=check,now=now,plan=({'combo':day},verify),state_dir=Path('/unused'))
+   coord.assert_not_called()
+ def test_end_of_preview_window_only_observes_even_when_pages_are_behind(self):
+  s={'attempts':{},'unresolved':{}};d='2026-11-27'
+  with patch.object(w,'coordinate_locked') as coord,patch.object(w,'assess',return_value=['Pages differs from latest repository: data/ic_mo_strategy.json']),patch.object(w,'verify_publication') as pages,patch.object(w,'repair') as repair:
+   for minute in (0,5):
+    r=w.inspect('intraday',s,lambda _:None,now=self.now(15,minute),plan=({'combo':d},False),state_dir=Path('/unused'))
+    self.assertTrue(r['combo']['problems'])
+   coord.assert_not_called();pages.assert_not_called();repair.assert_not_called()
  def test_history_uses_code_not_count_and_same_day_vwap(self):
   import etf_share_flows as f
   d='2026-12-18';a,b=list(f.BY_CODE)[:2];h={'days':{d:{c:{'stat_date':d,'tot_vol_wan':'100'} for c in f.BY_CODE}},'quotes':{d:{c:{'volume_hand':'10','amount_yuan':'20'} for c in f.BY_CODE}}};self.assertEqual(f.coverage_gaps(h,d),([],[]));h['days'][d]['wrong']=h['days'][d].pop(a);h['quotes'][d][b]['volume_hand']='0';self.assertEqual(f.coverage_gaps(h,d),([a],[b]))

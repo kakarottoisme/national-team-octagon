@@ -161,14 +161,46 @@ def validate_close_policy(packet):
         raise ValueError('close production policy inconsistent; no dispatch or collection')
 
 
+PREVIEW_WATCHDOG_START = dt.time(14, 35)
+
+
+def validate_preview_fallback(root, packet, day, trading):
+    validate_close_policy(packet)
+    policy_doc = (Path(root)/'docs/IC_MO_SIGNAL.md').read_text(encoding='utf-8').split('\n## 从信号到模拟仓', 1)[0]
+    if (f'**{STRATEGY_CODE}：`{RULE_VERSION}`' not in policy_doc
+            or f'常规 Delta 目标 {CFG["put_cover"]:.0%}' not in policy_doc
+            or (packet.get('d_protection_transition') and 'D 腿低保护临时上限' not in policy_doc)):
+        raise ValueError('preview production documentation inconsistent; no dispatch')
+    prior = dt.date.fromisoformat(day)-dt.timedelta(days=1)
+    while not trading(prior):
+        prior -= dt.timedelta(days=1)
+    if packet.get('latest') != prior.isoformat() or close_writer_action(packet, prior.isoformat()) != 'verify_only':
+        raise ValueError('previous official close ledger not ready; no preview dispatch')
+    sim, record = packet['simulation'], packet.get('preview') or {}
+    markers = (sim.get('preview_saved'), sim.get('preview_executed'), record.get('snapshot', {}).get('date'))
+    if any(value and value >= day for value in markers):
+        if sim.get('preview_saved') == day and ready(packet, 'preview', day):
+            return
+        raise ValueError('existing preview evidence incomplete or newer; do not replay')
+
+
 def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
-               check=served, trading=is_trading_day):
+               check=served, trading=is_trading_day, *, preview_watchdog=False,
+               refresh=None, dispatch_clock=None):
     now = now.astimezone(TZ)
-    start, end = (dt.time(14, 30), dt.time(15, 0)) if mode == 'preview' else (CLOSE_SCHEDULE_START, dt.time(23, 59, 59, 999999))
+    if refresh is not None and not preview_watchdog:
+        raise ValueError('checkout refresh is reserved for watchdog preview')
+    if preview_watchdog and mode != 'preview':
+        raise ValueError('watchdog dispatch is preview only')
+    prewarm = PREVIEW_WATCHDOG_START if preview_watchdog else dt.time(14, 30)
+    start, end = (prewarm, PREVIEW_END) if mode == 'preview' else (CLOSE_SCHEDULE_START, dt.time(23, 59, 59, 999999))
     if not start <= now.time() < end or not trading(now.date()):
         return {'state': 'skip_window', 'notify': False}
     day = now.date().isoformat()
-    packet = json.loads((Path(root)/'data/ic_mo_strategy.json').read_bytes())
+    path = Path(root)/'data/ic_mo_strategy.json'
+    packet = json.loads(path.read_bytes())
+    if preview_watchdog:
+        validate_preview_fallback(root, packet, day, trading)
     if mode == 'close':
         validate_close_policy(packet)
         action = close_writer_action(packet, day)
@@ -210,12 +242,25 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
             result['followup_at'] = followup.isoformat(timespec='seconds')
         return result
     key = day+'-'+mode
-    if active():
-        status = 'existing_writer'
-    elif state.get(key):
+    if state.get(key):
         # Accepted or unknown dispatch must never be blindly replayed.
         status = 'dispatch_already_reserved'
+    elif active():
+        status = 'existing_writer'
     else:
+        if refresh is not None:
+            refresh()
+            latest = json.loads(path.read_bytes())
+            validate_preview_fallback(root, latest, day, trading)
+            if ready(latest, mode, day):
+                status = 'ready' if check(['data/ic_mo_strategy.json'], root=root) else 'publication_pending'
+                return {'state': status, 'notify': False, 'date': day, 'mode': mode}
+            if active():
+                return {'state': 'existing_writer', 'notify': False, 'date': day, 'mode': mode}
+        if dispatch_clock is not None:
+            current = dispatch_clock().astimezone(TZ)
+            if current.date() != now.date() or not start <= current.time() < end:
+                return {'state': 'skip_window', 'notify': False}
         state[key] = 'reserved'
         persist(state)
         call('workflow', 'run', WORKFLOW, '--repo', REPO, '--ref', 'main', '-f', 'mode='+mode)
@@ -229,28 +274,37 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
         result['followup_at'] = followup.isoformat(timespec='seconds')
     return result
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode', choices=('preview', 'close'), required=True)
-    parser.add_argument('--state-dir', type=Path, required=True)
-    args = parser.parse_args()
-    args.state_dir.mkdir(parents=True, exist_ok=True)
-    path = args.state_dir/'ic-mo-execution.json'
-    with (args.state_dir/'ic-mo-execution.lock').open('a') as lock:
+def coordinate_locked(root, mode, state_dir, *, origin='coordinator', refresh=None):
+    if origin not in ('coordinator', 'intraday_watchdog'):
+        raise ValueError('unknown coordination origin')
+    state_dir = Path(state_dir)
+    state_dir.mkdir(parents=True, exist_ok=True)
+    path = state_dir/'ic-mo-execution.json'
+    with (state_dir/'ic-mo-execution.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         state = json.loads(path.read_bytes()) if path.exists() else {}
         persist = lambda d: write_json_atomic(path, d, ensure_ascii=False, indent=2)
         started = dt.datetime.now(TZ)
         timer = time.monotonic()
         try:
-            result = coordinate(ROOT, args.mode, started, state, persist)
+            result = coordinate(root, mode, started, state, persist,
+                                preview_watchdog=origin == 'intraday_watchdog', refresh=refresh,
+                                dispatch_clock=lambda: dt.datetime.now(TZ))
         except Exception as exc:
             result = {'state': 'unresolved', 'notify': False, 'reason': str(exc)}
-        log = {'stage': 'coordinator', 'mode': args.mode, 'at': started.isoformat(timespec='seconds'),
+        log = {'stage': 'coordinator', 'origin': origin, 'mode': mode, 'at': started.isoformat(timespec='seconds'),
                'elapsed_seconds': round(time.monotonic()-timer, 3), 'result': result}
-        with (args.state_dir/'ic-mo-timing.jsonl').open('a') as stream:
+        with (state_dir/'ic-mo-timing.jsonl').open('a') as stream:
             stream.write(json.dumps(log, ensure_ascii=False)+'\n')
-        print(json.dumps(result, ensure_ascii=False))
+        return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mode', choices=('preview', 'close'), required=True)
+    parser.add_argument('--state-dir', type=Path, required=True)
+    args = parser.parse_args()
+    print(json.dumps(coordinate_locked(ROOT, args.mode, args.state_dir), ensure_ascii=False))
 
 if __name__ == '__main__':
     main()

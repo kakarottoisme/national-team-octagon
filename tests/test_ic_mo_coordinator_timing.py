@@ -169,6 +169,74 @@ class PreviewWriterFallback(unittest.TestCase):
             self.decide(packet(), 14, 48, next_day=True)
 
 
+class WatchdogPreview(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name); (self.root/'data').mkdir(); (self.root/'docs').mkdir()
+        self.file = self.root/'data/ic_mo_strategy.json'
+        self.doc = self.root/'docs/IC_MO_SIGNAL.md'
+        self.packet = json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes())
+        from ic_mo_update import next_session
+        self.day = next_session(dt.date.fromisoformat(self.packet['latest']))
+        self.previous_preview = self.packet.pop('preview')
+        self.packet['simulation'].update(preview_saved=None, preview_executed=None)
+        self.doc.write_bytes((ROOT/'docs/IC_MO_SIGNAL.md').read_bytes())
+        self.file.write_text(json.dumps(self.packet))
+        self.state = {}; self.saved = []
+        self.active = Mock(return_value=False); self.call = Mock(); self.check = Mock(return_value=True)
+
+    def invoke(self, hm='14:35', **kw):
+        now = dt.datetime.fromisoformat(self.day.isoformat()+'T'+hm+':00+08:00')
+        return c.coordinate(self.root, 'preview', now, self.state, lambda s:self.saved.append(dict(s)),
+                            active=self.active, call=self.call, check=self.check, preview_watchdog=True, **kw)
+
+    def test_busy_then_dispatch_once_same_key_as_primary(self):
+        key = self.day.isoformat()+'-preview'
+        self.active.return_value = True
+        self.assertEqual(self.invoke()['state'], 'existing_writer'); self.call.assert_not_called()
+        self.active.return_value = False; before=self.file.read_bytes()
+        self.assertEqual(self.invoke('14:40')['state'], 'writer_requested')
+        self.assertEqual(self.saved, [{key:'reserved'},{key:'accepted'}])
+        self.assertEqual(self.file.read_bytes(),before)
+        primary=c.coordinate(self.root,'preview',dt.datetime.combine(self.day,dt.time(14,45),c.TZ),self.state,
+                             lambda _:None,active=self.active,call=self.call)
+        self.assertEqual(primary['state'], 'dispatch_already_reserved')
+        self.call.assert_called_once_with('workflow','run',c.WORKFLOW,'--repo',c.REPO,'--ref','main','-f','mode=preview')
+
+    def test_uncertain_dispatch_not_replayed(self):
+        self.call.side_effect=ValueError('unknown')
+        with self.assertRaisesRegex(ValueError,'unknown'):self.invoke()
+        self.assertEqual(list(self.state.values()),['reserved'])
+        self.assertEqual(self.invoke('14:40')['state'],'dispatch_already_reserved')
+        self.call.assert_called_once()
+
+    def test_window_and_policy_fail_closed(self):
+        for hm in ('14:34','15:00'):
+            self.assertEqual(self.invoke(hm)['state'],'skip_window')
+        after=lambda:dt.datetime.combine(self.day,dt.time(15),c.TZ)
+        self.assertEqual(self.invoke('14:59',dispatch_clock=after)['state'],'skip_window')
+        broken=copy.deepcopy(self.packet);broken['policy']['version']='other'
+        self.file.write_text(json.dumps(broken))
+        with self.assertRaisesRegex(ValueError,'policy inconsistent'):self.invoke()
+        self.file.write_text(json.dumps(self.packet));self.doc.write_text('wrong policy')
+        with self.assertRaisesRegex(ValueError,'documentation inconsistent'):self.invoke()
+        self.call.assert_not_called(); self.assertFalse(self.saved)
+
+    def test_fresh_main_existing_preview_does_not_recollect_or_republish(self):
+        valid=copy.deepcopy(self.packet); day=self.day.isoformat()
+        record=copy.deepcopy(self.previous_preview); snap=record['snapshot']
+        snap.update(date=day,asof=day+'T14:43:00+08:00',sources=[{'collected_at':day+'T14:45:00+08:00'}])
+        record['rule_version']=valid['rule_version'];valid['preview']=record
+        valid['simulation']['preview_saved']=day
+        self.check.return_value=False
+        result=self.invoke('14:45',refresh=lambda:self.file.write_text(json.dumps(valid)))
+        self.assertEqual(result['state'],'publication_pending')
+        self.call.assert_not_called();self.check.assert_called_once();self.assertFalse(self.saved)
+        valid['simulation']['preview_saved']=None;self.file.write_text(json.dumps(valid))
+        with self.assertRaisesRegex(ValueError,'do not replay'):self.invoke('14:45')
+        self.call.assert_not_called()
+
+
 class CloseWriterSchedule(unittest.TestCase):
     def test_schedules_replace_old_triggers_and_match_runtime_modes(self):
         import re

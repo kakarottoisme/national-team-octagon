@@ -6,6 +6,7 @@ import argparse,datetime as dt,fcntl,json,subprocess,sys,time,urllib.request,url
 from zoneinfo import ZoneInfo
 from backend_io import write_json_atomic
 from market_calendar import TZ,is_trading_day
+from ic_mo_coordinator import PREVIEW_WATCHDOG_START, PREVIEW_END, coordinate_locked
 ROOT=Path(__file__).resolve().parent;REPO='kakarottoisme/national-team-octagon';SITE='https://kakarottoisme.github.io/national-team-octagon/'
 MODULES={
  'live':('live.yml',['data/live.json','data/market_turnover.json','data/market_direction.json','data/market_direction_summary.json']),
@@ -39,6 +40,7 @@ def due(mode,now):
  target=day.isoformat();out={}
  # A scheduled node may arrive up to 4 minutes late; no backwards catch-up burst.
  node=minute-minute%5
+ if PREVIEW_WATCHDOG_START<=now.time()<PREVIEW_END:out['combo']=target
  if 560<=node<=695 or 775<=node<=905:out['live']=target
  if 510<=node<=559:out['cycle']=previous(day).isoformat()
  if (940<=node<=1080 and node%10==0) or any(start<=minute<start+60 for start in (1220,1340,1420)):out.update(futures=target,ic=target)
@@ -315,16 +317,27 @@ def inspection_plan(mode,state,now,followup):
   if not (560<=now.hour*60+now.minute<=695 or 775<=now.hour*60+now.minute<=905):targets.pop('live',None)
  return targets,verify_only
 
-def inspect(mode,state,persist,check_only=False,followup=False,*,now=None,plan=None):
+def inspect(mode,state,persist,check_only=False,followup=False,*,now=None,plan=None,state_dir=None):
  if now is None:now=dt.datetime.now(TZ)
  targets,verify_only=inspection_plan(mode,state,now,followup) if plan is None else plan
  results={}
  for name,target in targets.items():
   key=(now.strftime('%Y-%m-%d-%H')+'-'+str((now.minute//5)*5)+'-'+name) if mode=='intraday' else target+'-daily-'+name
   try:
-   problems=assess(name,target,now)
    action='no repair'
-   if problems and not check_only and not verify_only:
+   coordinator=None
+   if (name=='combo' and state_dir is not None and mode=='intraday' and not check_only and not verify_only
+       and target==now.date().isoformat() and PREVIEW_WATCHDOG_START<=now.time()<PREVIEW_END):
+    # Local packet and Pages are checked by the shared coordinator. A Pages wait
+    # must not invoke generic publication repair or another source collector.
+    coordinator=coordinate_locked(ROOT,'preview',state_dir,origin='intraday_watchdog',refresh=sync_checkout)
+    action=coordinator['state']
+    problems=[] if action=='ready' else [coordinator.get('reason') or 'IC+MO preview '+action+' '+target]
+   else:
+    problems=assess(name,target,now)
+   closing_preview_check=(name=='combo' and mode=='intraday' and target==now.date().isoformat()
+                          and PREVIEW_END<=now.time()<dt.time(15,10))
+   if coordinator is None and problems and not check_only and not verify_only and not closing_preview_check:
     prefix='Pages differs from latest repository: '
     if all(p.startswith(prefix) for p in problems):
      verify_publication([p[len(prefix):] for p in problems]);action='publication rechecked without collection'
@@ -342,7 +355,7 @@ def inspect(mode,state,persist,check_only=False,followup=False,*,now=None,plan=N
  state['checked_at']=now.isoformat();state['last_result']=results;state['last_result_'+mode]=results;persist(state)
  return results
 
-def run_inspection(mode,state,persist,check_only=False,followup=False):
+def run_inspection(mode,state,persist,check_only=False,followup=False,*,state_dir=None):
  # Caller holds the writer lock. No repository sync is needed for a no-op.
  now=dt.datetime.now(TZ)
  plan=inspection_plan(mode,state,now,followup)
@@ -350,7 +363,7 @@ def run_inspection(mode,state,persist,check_only=False,followup=False):
   sync_checkout()
   now=dt.datetime.now(TZ)
   plan=inspection_plan(mode,state,now,followup)
- return inspect(mode,state,persist,check_only,followup,now=now,plan=plan)
+ return inspect(mode,state,persist,check_only,followup,now=now,plan=plan,state_dir=state_dir)
 
 def next_followup(mode,now,results,followup=False):
  # In particular, a calendar holiday must never start a five-minute loop.
@@ -372,7 +385,7 @@ def main():
  with (r/'lock').open('a') as lock:
   fcntl.flock(lock,fcntl.LOCK_EX);state=json.loads(path.read_text()) if path.exists() else {'attempts':{},'unresolved':{}}
   persist=lambda x:write_json_atomic(path,x,ensure_ascii=False,indent=2)
-  results=run_inspection(a.mode,state,persist,a.check_only,a.followup)
+  results=run_inspection(a.mode,state,persist,a.check_only,a.followup,state_dir=r)
   with (r/'watchdog-runs.jsonl').open('a') as f:f.write(json.dumps({'at':now.isoformat(),'mode':a.mode,'result':results},ensure_ascii=False)+'\n')
  # Preserve the scheduled nodes; a healthy late check needs no extra cloud wake-up.
  followup=next_followup(a.mode,now,results,a.followup)
