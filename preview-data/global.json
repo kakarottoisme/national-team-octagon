@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1-safe",
-  "generated_at": "2026-12-21T22:45:40+00:00",
+  "generated_at": "2026-12-22T16:46:15+00:00",
   "data_status": "safe_public_with_attribution",
   "policy_notes": [
     "US Treasury data is public domain; Cboe index CSVs are public CDN downloads with attribution.",
@@ -15,7 +15,7 @@
       "degraded": false,
       "error": null,
       "as_of": "2026-12-21",
-      "last_attempt_at": "2026-12-21T22:45:40+00:00"
+      "last_attempt_at": "2026-12-22T16:46:15+00:00"
     },
     "cboe": {},
     "public_macro": {
@@ -47,7 +47,7 @@
         },
         "sofr": {
           "state": "ok",
-          "as_of": "2026-12-18",
+          "as_of": "2026-12-21",
           "n": 272
         },
         "acm_tp_10y": {
@@ -167,7 +167,7 @@
       },
       "as_of": "2026-12-21",
       "as_of_raw": null,
-      "collected_at": "2026-12-22T06:42:38+08:00",
+      "collected_at": "2026-12-23T00:43:13+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -12073,7 +12073,7 @@
       },
       "as_of": "2026-12-21",
       "as_of_raw": null,
-      "collected_at": "2026-12-22T06:42:38+08:00",
+      "collected_at": "2026-12-23T00:43:13+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -20142,7 +20142,7 @@
       "value": 2.87,
       "as_of": "2026-12-21",
       "as_of_raw": null,
-      "collected_at": "2026-12-22T06:42:38+08:00",
+      "collected_at": "2026-12-23T00:43:13+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -23141,7 +23141,7 @@
       "value": 0.636,
       "as_of": "2026-12-18",
       "as_of_raw": null,
-      "collected_at": "2026-12-22T06:42:39+08:00",
+      "collected_at": "2026-12-23T00:43:14+08:00",
       "history": [
         {
           "date": "2021-10-05",
@@ -28392,15 +28392,11 @@
       "layer": "S_slow_variables",
       "unit": "%",
       "status": "connected",
-      "value": 4.18,
-      "as_of": "2026-12-18",
+      "value": 4.17,
+      "as_of": "2026-12-21",
       "as_of_raw": null,
-      "collected_at": "2026-12-22T06:42:38+08:00",
+      "collected_at": "2026-12-23T00:43:13+08:00",
       "history": [
-        {
-          "date": "2025-11-17",
-          "value": 4.0
-        },
         {
           "date": "2025-11-18",
           "value": 3.94
@@ -29484,13 +29480,17 @@
         {
           "date": "2026-12-18",
           "value": 4.18
+        },
+        {
+          "date": "2026-12-21",
+          "value": 4.17
         }
       ],
       "change": null,
       "change_pct": null,
       "stale": false,
       "last_attempt_at": null,
-      "source_url": "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2025-11-17&endDate=2026-12-22",
+      "source_url": "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2025-11-18&endDate=2026-12-23",
       "link_url": "https://www.newyorkfed.org/markets/reference-rates/sofr",
       "license": "https://resources.newyorkfed.org/privacy/termsofuse",
       "license_status": "official_source",
@@ -29583,7 +29583,7 @@
       "value": 2.15,
       "as_of": "2026-12-21",
       "as_of_raw": null,
-      "collected_at": "2026-12-22T06:42:38+08:00",
+      "collected_at": "2026-12-23T00:43:13+08:00",
       "history": [
         {
           "date": "2024-01-02",
