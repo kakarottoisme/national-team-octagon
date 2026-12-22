@@ -194,30 +194,71 @@ class CloseWriterSchedule(unittest.TestCase):
         from textwrap import dedent
         compile(dedent(block),'workflow-close','exec')
 
-    def test_close_skips_holidays_and_early_runs_and_never_replays_saved_close(self):
-        from unittest.mock import patch
-        p=packet();p['close']['snapshot']['asof']=DAY+'T15:00:00+08:00'
-        now=dt.datetime.fromisoformat(DAY+'T16:30:00+08:00')
-        with patch.object(c,'is_trading_day',return_value=False):
-            self.assertEqual(c.close_writer_action(p,now),'skip_window')
-        with patch.object(c,'is_trading_day',return_value=True):
-            self.assertEqual(c.close_writer_action(p,now-dt.timedelta(minutes=1)),'skip_window')
-            self.assertEqual(c.close_writer_action(p,now),'verify_only')
-            p['simulation']['reviewed_date']=None
-            with self.assertRaisesRegex(ValueError,'do not replay'):c.close_writer_action(p,now)
-            p['latest']='2026-12-02';p['close']=None
-            self.assertEqual(c.close_writer_action(p,now),'collect')
+    def close_fixture(self):
+        return json.loads((ROOT/'data/ic_mo_strategy.json').read_bytes())
 
-    def test_cloud_close_never_dispatches_even_if_nothing_running(self):
-        p=packet();p['close']=None
+    def test_close_business_date_cross_midnight_and_explicit_guards(self):
+        now = dt.datetime(2026,12,22,2,6,tzinfo=c.TZ)
+        self.assertEqual(c.close_target_day(now), dt.date(2026,12,21))
+        at_16 = now.replace(hour=16,minute=29)
+        self.assertEqual(c.close_target_day(at_16), dt.date(2026,12,21))
+        self.assertEqual(c.close_target_day(at_16.replace(minute=30)), dt.date(2026,12,22))
+        self.assertEqual(c.close_target_day(now,'2026-12-18'), dt.date(2026,12,18))
+        for invalid in ('2026-12-22','2026-12-20','20261221','2026-12-99'):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                c.close_target_day(now,invalid)
+
+    def test_close_verifies_existing_stops_partial_and_ignores_older_request(self):
+        p=self.close_fixture(); previous=p['latest']
+        from ic_mo_update import next_session
+        newer=next_session(dt.date.fromisoformat(previous)).isoformat()
+        c.validate_close_policy(p)
+        self.assertEqual(c.close_writer_action(p,previous),'verify_only')
+        self.assertEqual(c.close_writer_action(p,'2026-12-03'),'superseded')
+        self.assertEqual(c.close_writer_action(p,newer),'collect')
+        broken=copy.deepcopy(p);broken['simulation']['reviewed_date']=newer
+        with self.assertRaisesRegex(ValueError,'do not replay'):c.close_writer_action(broken,newer)
+        broken=copy.deepcopy(p);broken['simulation']['state']['date']='2026-12-03'
+        with self.assertRaisesRegex(ValueError,'not verified'):c.close_writer_action(broken,newer)
+
+    def test_cloud_close_waits_checked_writer_once_reservation_unknown(self):
+        p=self.close_fixture()
         with tempfile.TemporaryDirectory() as t:
             d=Path(t)/'data';d.mkdir();path=d/'ic_mo_strategy.json';path.write_text(json.dumps(p));old=path.read_bytes()
-            active, call,persist,check=Mock(),Mock(),Mock(),Mock()
-            for ts, followup in [('T16:30:00+08:00',True),('T23:55:00+08:00',False)]:
-                r=c.coordinate(t,'close',dt.datetime.fromisoformat(DAY+ts),{},persist,active=active,call=call,check=check,trading=lambda d: True)
-                self.assertEqual(r['state'],'awaiting_scheduled_close');self.assertEqual('followup_at' in r,followup)
-            for fn in (active,call,persist,check):fn.assert_not_called()
+            from ic_mo_update import next_session
+            day=next_session(dt.date.fromisoformat(p['latest'])).isoformat()
+            active,call,persist,check=Mock(return_value=True),Mock(),Mock(),Mock();state={}
+            def decide(hm,day=day):
+                return c.coordinate(t,'close',dt.datetime.fromisoformat(day+'T'+hm+':00+08:00'),state,persist,active=active,call=call,check=check,trading=lambda d: True)
+            self.assertEqual(decide('17:15')['followup_at'],day+'T17:20:00+08:00')
+            active.assert_not_called();call.assert_not_called()
+            self.assertEqual(decide('17:20')['state'],'existing_writer');call.assert_not_called()
+            active.return_value=False
+            call.side_effect=ValueError('unknown dispatch')
+            with self.assertRaisesRegex(ValueError,'unknown dispatch'):decide('17:30')
+            self.assertEqual(state,{day+'-close':'reserved'});persist.assert_called_once_with(state)
+            call.assert_called_once_with('workflow','run',c.WORKFLOW,'--repo',c.REPO,'--ref','main','-f','mode=close','-f','close_date='+day)
+            self.assertEqual(decide('17:40')['state'],'dispatch_already_reserved');self.assertEqual(call.call_count,1)
+            self.assertNotIn('followup_at',decide('23:55'))
             self.assertEqual(path.read_bytes(),old)
+            self.assertEqual(decide('18:00',p['latest'])['state'],'ready');self.assertEqual(call.call_count,1)
+            broken=copy.deepcopy(p);broken['policy']['version']='old';path.write_text(json.dumps(broken))
+            with self.assertRaisesRegex(ValueError,'policy inconsistent'):decide('18:00')
+            self.assertEqual(call.call_count,1)
+
+    def test_cloud_close_success_records_once_and_checks_publication(self):
+        p=self.close_fixture()
+        with tempfile.TemporaryDirectory() as t:
+            path=Path(t)/'data/ic_mo_strategy.json';path.parent.mkdir();path.write_text(json.dumps(p))
+            from ic_mo_update import next_session
+            day=next_session(dt.date.fromisoformat(p['latest']))
+            state={};seen=[];call=Mock();active=Mock(return_value=False)
+            def invoke(when,check):
+                return c.coordinate(t,'close',dt.datetime.combine(when,dt.time(18),c.TZ),state,lambda s:seen.append(dict(s)),active=active,call=call,check=check,trading=lambda d:True)
+            self.assertEqual(invoke(day,Mock())['state'],'writer_requested')
+            self.assertEqual(seen,[{day.isoformat()+'-close':'reserved'},{day.isoformat()+'-close':'accepted'}])
+            self.assertEqual(invoke(day,Mock())['state'],'dispatch_already_reserved');call.assert_called_once()
+            self.assertEqual(invoke(dt.date.fromisoformat(p['latest']),Mock(return_value=False))['state'],'publication_pending');call.assert_called_once()
 
 
 if __name__ == '__main__': unittest.main()

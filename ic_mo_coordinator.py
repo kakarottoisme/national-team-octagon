@@ -9,8 +9,9 @@ import subprocess
 import time
 from backend_io import write_json_atomic
 from market_calendar import TZ, is_trading_day
-from ic_mo_update import CLOSE_SCHEDULE_START,PREVIEW_START,PREVIEW_REFERENCE_START,PREVIEW_END
-from ic_mo_iv import record_version_matches
+from ic_mo_update import CLOSE_SCHEDULE_START,PREVIEW_START,PREVIEW_REFERENCE_START,PREVIEW_END,close_target_day
+from ic_mo_iv import STRATEGY_CODE, RULE_VERSION, D_PROTECTION_RULE_VERSION, record_version_matches
+from ic_mo_engine import CFG
 from futures_pages_sync import served
 
 ROOT = Path(__file__).resolve().parent
@@ -129,19 +130,35 @@ def preview_writer_action(packet, started_day, now):
     return 'collect'
 
 
-def close_writer_action(packet, now):
-    """Only scheduled, same-day close runs use this gate; manual repair is unchanged."""
-    now = now.astimezone(TZ)
-    day = now.date().isoformat()
-    if now.time() < CLOSE_SCHEDULE_START or not is_trading_day(now.date()):
-        return 'skip_window'
+CLOSE_FALLBACK_AT = dt.time(17, 20)
+
+
+def close_writer_action(packet, day):
+    """Classify an eligible business date; never overwrite a partial or newer close."""
     if ready(packet, 'close', day):
         return 'verify_only'
+    sim = packet['simulation']
     record = packet.get('close') or {}
-    if (packet.get('latest') == day or packet['simulation'].get('reviewed_date') == day
-            or record.get('snapshot', {}).get('date') == day):
-        raise ValueError('today close already exists but is invalid; preserve it, do not replay')
+    markers = (packet.get('latest'), sim.get('reviewed_date'),
+               packet.get('state', {}).get('date'), sim.get('state', {}).get('date'),
+               record.get('snapshot', {}).get('date'))
+    if any(d and d >= day for d in markers):
+        if len(set(markers)) == 1 and markers[0] > day and ready(packet, 'close', markers[0]):
+            return 'superseded'
+        raise ValueError('close already exists but is invalid; preserve it, do not replay')
+    if not markers[0] or len(set(markers)) != 1 or not ready(packet, 'close', markers[0]):
+        raise ValueError('last close ledger not verified; do not advance')
     return 'collect'
+
+
+def validate_close_policy(packet):
+    expected = D_PROTECTION_RULE_VERSION if packet.get('d_protection_transition') else RULE_VERSION
+    policy = packet.get('policy') or {}
+    if (packet.get('strategy_code') != STRATEGY_CODE or packet.get('rule_version') != expected
+            or policy.get('version') != expected or policy.get('strategy_code') != STRATEGY_CODE
+            or policy.get('put_cover') != CFG['put_cover']
+            or (packet.get('config') or {}).get('put_cover') != CFG['put_cover']):
+        raise ValueError('close production policy inconsistent; no dispatch or collection')
 
 
 def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
@@ -152,6 +169,11 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
         return {'state': 'skip_window', 'notify': False}
     day = now.date().isoformat()
     packet = json.loads((Path(root)/'data/ic_mo_strategy.json').read_bytes())
+    if mode == 'close':
+        validate_close_policy(packet)
+        action = close_writer_action(packet, day)
+        if action == 'superseded':
+            return {'state': 'superseded', 'notify': False, 'date': day, 'mode': mode}
     # Any same-day executed preview is immutable, including a pre-adjustment early one.
     # Do not dispatch/re-execute it merely to make its timestamp meet the new window.
     already_executed=mode=='preview' and day in (packet['simulation'].get('preview_saved'),packet['simulation'].get('preview_executed')) and (packet.get('preview') or {}).get('snapshot',{}).get('date')==day
@@ -167,8 +189,23 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
             result['followup_at'] = followup.isoformat(timespec='seconds')
         return result
     if mode == 'close':
-        result = {'state': 'awaiting_scheduled_close', 'notify': False, 'date': day, 'mode': mode}
-        followup = now+dt.timedelta(minutes=10)
+        key = day+'-close'
+        if now.time() < CLOSE_FALLBACK_AT:
+            status = 'awaiting_scheduled_close'
+        elif state.get(key):
+            status = 'dispatch_already_reserved'
+        elif active():
+            status = 'existing_writer'
+        else:
+            state[key] = 'reserved'
+            persist(state)
+            call('workflow', 'run', WORKFLOW, '--repo', REPO, '--ref', 'main',
+                 '-f', 'mode=close', '-f', 'close_date='+day)
+            state[key] = 'accepted'
+            persist(state)
+            status = 'writer_requested'
+        result = {'state': status, 'notify': False, 'date': day, 'mode': mode}
+        followup = min(now+dt.timedelta(minutes=10),dt.datetime.combine(now.date(),CLOSE_FALLBACK_AT,TZ)) if now.time()<CLOSE_FALLBACK_AT else now+dt.timedelta(minutes=10)
         if followup.date() == now.date() and followup.time() < end:
             result['followup_at'] = followup.isoformat(timespec='seconds')
         return result

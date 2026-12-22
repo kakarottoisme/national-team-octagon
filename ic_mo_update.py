@@ -350,9 +350,23 @@ def activate_rule(packet,now,get=None):
  return True
 
 
-def run(root,mode,now=None,get=None):
+def close_target_day(now, requested=None):
+ """The newest eligible official close, not a late runner's calendar date."""
+ now=now.astimezone(TZ)
+ # Before 16:30, even today's completed market session is not eligible yet.
+ end=now if now.time()>=CLOSE_SCHEDULE_START else now.replace(hour=0,minute=0,second=0,microsecond=0)
+ eligible=completed_day(end)
+ if requested is None:return eligible
+ if not re.fullmatch(r'\d{4}-\d{2}-\d{2}',requested):raise ValueError('invalid close business date')
+ day=dt.date.fromisoformat(requested)
+ if day>eligible or not is_trading_day(day):raise ValueError('close business date not eligible')
+ return day
+
+
+def run(root,mode,now=None,get=None,*,target_day=None):
  fixed_now=now is not None;custom_get=get;get=get or fetch
- now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=completed_day(now).isoformat();changed=False
+ now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=(close_target_day(now,target_day) if mode=='close' else completed_day(now)).isoformat();changed=False
+ if target_day is not None and mode!='close':raise ValueError('business date is only for close')
  expected_rule=D_PROTECTION_RULE_VERSION if packet.get('d_protection_transition') else RULE_VERSION
  if packet.get('rule_version')!=expected_rule:raise ValueError('策略数据版本与引擎不一致；先执行对应版本迁移，不得混跑')
  if mode=='preview' and (not is_trading_day(now.date()) or not PREVIEW_START<=now.time()<PREVIEW_END):return {'state':'skip_window'}

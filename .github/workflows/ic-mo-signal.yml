@@ -17,6 +17,10 @@ on:
         type: choice
         options: [auto, close, preview, open]
         default: auto
+      close_date:
+        description: 'Optional official business date (YYYY-MM-DD), only for close'
+        type: string
+        required: false
 permissions:
   contents: write
   pages: write
@@ -38,13 +42,14 @@ jobs:
         id: collect
         env:
           REQUESTED_MODE: ${{ inputs.mode }}
+          REQUESTED_CLOSE_DATE: ${{ inputs.close_date }}
           TRIGGER_SCHEDULE: ${{ github.event.schedule }}
         run: |
           python3 - <<'PY'
           import datetime as dt,json,os,subprocess,time
           from pathlib import Path
-          from ic_mo_update import TZ,PREVIEW_START,run,workflow_mode,is_trading_day
-          from ic_mo_coordinator import close_writer_action, preview_writer_action, ready
+          from ic_mo_update import TZ,PREVIEW_START,run,workflow_mode,is_trading_day,close_target_day
+          from ic_mo_coordinator import close_writer_action, preview_writer_action, ready, validate_close_policy
           from futures_pages_sync import served
           started=dt.datetime.now(TZ);clock=time.monotonic()
           mode=workflow_mode(os.getenv('REQUESTED_MODE'),os.getenv('TRIGGER_SCHEDULE'),started)
@@ -70,16 +75,24 @@ jobs:
               if action=='verify_only':
                   if not served([str(packet_path)]):raise ValueError('existing preview not verified on Pages; no replay')
                   log('publication_verified_existing');output(False);raise SystemExit(0)
-          scheduled_close=mode=='close' and bool(os.getenv('TRIGGER_SCHEDULE'))
-          if scheduled_close:
-              action=close_writer_action(json.loads(packet_path.read_bytes()),started)
-              log('close_writer_action',action=action)
-              if action=='skip_window':output(False);raise SystemExit(0)
+          requested_date=os.getenv('REQUESTED_CLOSE_DATE') or None
+          if requested_date is not None and os.getenv('REQUESTED_MODE')!='close':
+              raise ValueError('close_date requires mode=close')
+          if mode=='close':
+              target=close_target_day(started,requested_date).isoformat()
+              packet=json.loads(packet_path.read_bytes())
+              validate_close_policy(packet)
+              action=close_writer_action(packet,target)
+              log('close_writer_action',action=action,business_date=target)
+              if action=='superseded':output(False);raise SystemExit(0)
               if action=='verify_only':
                   output(not served([str(packet_path)]));raise SystemExit(0)
-          log('collection_started');result=run(Path.cwd(),mode);log('collection_finished',result=result)
-          if scheduled_close and not ready(json.loads(packet_path.read_bytes()),mode,started.date().isoformat()):
-              raise ValueError('today close not produced; old bytes are not success')
+              log('collection_started',business_date=target)
+              result=run(Path.cwd(),mode,target_day=target);log('collection_finished',result=result)
+              if not ready(json.loads(packet_path.read_bytes()),mode,target):
+                  raise ValueError('requested close not produced; old bytes are not success')
+          else:
+              log('collection_started');result=run(Path.cwd(),mode);log('collection_finished',result=result)
           if mode=='preview' and (result['state']=='skip_window' or not ready(json.loads(packet_path.read_bytes()),mode,started.date().isoformat())):
               raise ValueError('today preview not produced; old bytes are not success')
           output(result['state']!='skip_window')
