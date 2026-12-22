@@ -1,6 +1,10 @@
 name: Refresh IC MO current signal
 # Only the two replaced strategy modules; existing IC history and member workflow unchanged.
 on:
+  workflow_run:
+    workflows: [Refresh live.json, Refresh preview official data, Refresh IC close signal, Refresh market cycle observations]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '30 6 * * 1-5' # main prewarm; collect from 14:43 CST
     - cron: '41 6 * * 1-5' # prewarm fallback when 14:30 did not run
@@ -44,15 +48,26 @@ jobs:
           REQUESTED_MODE: ${{ inputs.mode }}
           REQUESTED_CLOSE_DATE: ${{ inputs.close_date }}
           TRIGGER_SCHEDULE: ${{ github.event.schedule }}
+          TRIGGER_EVENT: ${{ github.event_name }}
+          TRIGGER_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+          TRIGGER_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           python3 - <<'PY'
           import datetime as dt,json,os,subprocess,time
           from pathlib import Path
-          from ic_mo_update import TZ,PREVIEW_START,run,workflow_mode,is_trading_day,close_target_day
+          from ic_mo_update import TZ,PREVIEW_START,run,workflow_mode,event_recovery_mode,is_trading_day,close_target_day
           from ic_mo_coordinator import close_writer_action, preview_writer_action, ready, validate_close_policy
           from futures_pages_sync import served
           started=dt.datetime.now(TZ);clock=time.monotonic()
           mode=workflow_mode(os.getenv('REQUESTED_MODE'),os.getenv('TRIGGER_SCHEDULE'),started)
+          if os.getenv('TRIGGER_EVENT')=='workflow_run':
+              if os.getenv('TRIGGER_REPOSITORY')!='kakarottoisme/national-team-octagon' or os.getenv('TRIGGER_BRANCH')!='main':
+                  raise ValueError('untrusted recovery trigger; no collection')
+              mode=event_recovery_mode(started)
+              if mode is None:
+                  print(json.dumps({'stage':'event_recovery_skipped_window','at':started.isoformat()}),flush=True)
+                  with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('publish=false\n')
+                  raise SystemExit(0)
           packet_path=Path('data/ic_mo_strategy.json')
           def log(stage,**kw):
               print(json.dumps({'stage':stage,'mode':mode,'at':dt.datetime.now(TZ).isoformat(timespec='seconds'),'elapsed_seconds':round(time.monotonic()-clock,3),**kw}),flush=True)

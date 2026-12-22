@@ -7,8 +7,8 @@ class WatchdogTests(unittest.TestCase):
  def test_node_windows_and_daily_last_session(self):
   self.assertEqual(set(w.due('intraday',self.now(9,20))),{'live'})
   self.assertEqual(w.due('intraday',self.now(12,5)),{})
-  self.assertEqual(set(w.due('intraday',self.now(16,10))),{'futures','ic','combo'})
-  self.assertEqual(set(w.due('intraday',self.now(17,20))),{'futures','ic','combo','cycle'})
+  self.assertEqual(set(w.due('intraday',self.now(16,10))),{'futures','ic','combo','collateral'})
+  self.assertEqual(set(w.due('intraday',self.now(17,20))),{'futures','ic','combo','cycle','collateral'})
   self.assertEqual(w.due('daily',self.now(0,40,28))['archive'],'2026-11-27')
   self.assertEqual(w.due('daily',self.now(0,40,29)),{})
  def test_workflow_dedupe_and_reserve_before_dispatch(self):
@@ -101,7 +101,7 @@ class WatchdogTests(unittest.TestCase):
    with self.assertRaises(ValueError):w.due('daily',self.now(0,40,28))
  def test_collateral_night_checks_only_due_disclosure_day(self):
   self.assertEqual(w.due('daily',self.now(0,40,28))['collateral'],'2026-11-26')
-  self.assertNotIn('collateral',w.due('intraday',self.now(15,40)))
+  self.assertEqual(w.due('intraday',self.now(15,40))['collateral'],'2026-11-26')
   self.assertEqual(w.due('daily',self.now(0,40,29)),{})
  def test_collateral_checks_business_date_and_published_packet(self):
   from margin_collateral import SCHEMA

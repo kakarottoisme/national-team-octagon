@@ -29,6 +29,14 @@ OPEN_SCHEDULE='31,35,40 1 * * 1-5'
 CLOSE_SCHEDULES={'30-55/5 8 * * 1-5','0-15/5 9 * * 1-5','45 9 * * 1-5','15,45 10-15 * * 1-5'}
 CLOSE_SCHEDULE_START=dt.time(16,30)
 
+def event_recovery_mode(now):
+ # Independent completion event, not a relabelled delayed scheduled preview.
+ if not is_trading_day(now.date()):return None
+ if dt.time(14,30)<=now.time()<PREVIEW_END:return 'preview'
+ if CLOSE_SCHEDULE_START<=now.time()<=dt.time(23,59,59):return 'close'
+ return None
+
+
 def workflow_mode(requested,schedule,now):
  # The triggering node, never the delayed runner hour, owns scheduled intent.
  if requested in ('preview','close','open'):return requested

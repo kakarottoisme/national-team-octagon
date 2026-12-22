@@ -533,6 +533,63 @@ def fetch_tencent_close(code, end, get=http_get):
             'source': 'tencent_daily_quote', 'source_url': url}
 
 
+def fetch_verified_history_quotes(code, beg, end, get=http_get):
+    """Missing past days only: native THS amount, independently checked Sina OHLC/volume."""
+    symbol = BY_CODE[code]['exch'].lower() + code
+    url = f'https://d.10jqka.com.cn/v6/line/hs_{code}/01/last.js'
+    check_url = ('https://quotes.sina.cn/cn/api/json_v2.php/CN_MarketDataService.getKLineData'
+                 f'?symbol={symbol}&scale=240&ma=no&datalen=60')
+    def read(url, referer):
+        for attempt in range(2):
+            try:
+                status, body = get(url, headers={'User-Agent':UA,'Referer':referer}, timeout=10)
+                if status==200:return body
+                if status not in (408,429) and status<500:raise ValueError('history HTTP '+str(status))
+            except (OSError,TimeoutError) as exc:
+                if isinstance(exc,urllib.error.HTTPError) and exc.code not in (408,429) and exc.code<500:raise
+                if attempt:raise
+            if not attempt:time.sleep(1)
+        raise ValueError('history read unavailable')
+    text = read(url, 'https://stockpage.10jqka.com.cn/')
+    callback = f'quotebridge_v6_line_hs_{code}_01_last'
+    match = re.fullmatch(re.escape(callback) + r'\((.*)\)\s*;?\s*', text, re.S)
+    if not match:
+        raise ValueError(code + ': historical source identity/response invalid')
+    native = json.loads(match[1]);check_text = read(check_url, 'https://finance.sina.com.cn/')
+    checks = json.loads(check_text)
+    if not isinstance(checks, list) or not isinstance(native.get('data'), str):
+        raise ValueError(code + ': independent history unavailable')
+    independent = {}
+    for row in checks:
+        day = row.get('day')
+        if day in independent:raise ValueError(code + ': duplicate independent date')
+        independent[day] = row
+    out = {}
+    from hashlib import sha256
+    for raw in native['data'].split(';'):
+        fields = raw.split(',')
+        if len(fields)<7:raise ValueError(code + ': truncated historical row')
+        day = dt.datetime.strptime(fields[0], '%Y%m%d').date().isoformat()
+        if not beg.isoformat()<=day<=end.isoformat():continue
+        if day in out:raise ValueError(code + ': duplicate native date')
+        check = independent.get(day)
+        if check is None:continue
+        op, high, low, close, shares, amount = map(Decimal, fields[1:7])
+        if not all(v.is_finite() and v>0 for v in (op,high,low,close,shares,amount)):
+            raise ValueError(code + ': invalid historical values')
+        if any(v!=Decimal(str(check[k])) for v,k in [(op,'open'),(high,'high'),(low,'low'),(close,'close')]):
+            raise ValueError(code + ': historical price cross-check mismatch')
+        other = Decimal(str(check['volume']))
+        if not other.is_finite() or abs(shares-other)>max(Decimal(100),other*Decimal('.000001')):
+            raise ValueError(code + ': historical volume cross-check mismatch')
+        if not low-Decimal('.002')<=amount/shares<=high+Decimal('.002'):
+            raise ValueError(code + ': historical amount/unit mismatch')
+        out[day] = {'close':str(close),'volume_hand':str(shares/100),'amount_yuan':str(amount),
+                    'source':'ths_daily_crosschecked_sina','source_url':url,'verification_url':check_url,
+                    'source_sha256':sha256(text.encode()).hexdigest(),'verification_sha256':sha256(check_text.encode()).hexdigest()}
+    return out
+
+
 def fetch_szse(get=http_get):
     status, raw = get(SZSE_URL, headers={"User-Agent": UA, "Referer": "https://fund.szse.cn/"}, binary=True)
     if status != 200:
@@ -636,8 +693,8 @@ def merge_quotes(history, code, rows):
     for day, row in rows.items():
         record = {"close": row["close"], "volume_hand": row["volume_hand"],
                   "amount_yuan": row["amount_yuan"], "source": row.get("source", "eastmoney_push2his")}
-        if row.get("source_url"):
-            record["source_url"] = row["source_url"]
+        for field in ('source_url','verification_url','source_sha256','verification_sha256'):
+            if row.get(field):record[field] = row[field]
         quotes.setdefault(day, {})[code] = record
 
 
@@ -776,20 +833,30 @@ def update_recent(lookback_days=12, get=http_get, sleep=time.sleep, now=None):
     quote_changed = False
     quote_errors = []
     for code in BY_CODE:
+        denied = False
         try:
-            rows = fetch_kline(code, quote_start, today, get=get)
+            rows = dict(fetch_kline(code, quote_start, today, get=get))
         except Exception as exc:
             rows = {}
-            if code not in EXPANDED_CODES or getattr(exc, 'code', None) in (401, 403):
-                quote_errors.append(code + ': ' + type(exc).__name__)
+            denied = getattr(exc, 'code', None) in (401,403)
+            if denied:quote_errors.append(code + ': permission denied')
         day_key = closed_day.isoformat()
-        if (code in EXPANDED_CODES and day_key not in rows and
-                vwap_of(history.get('quotes', {}).get(day_key, {}).get(code)) is None and
-                not any(err.startswith(code + ':') for err in quote_errors)):
+        if (day_key not in rows and vwap_of(history.get('quotes', {}).get(day_key, {}).get(code)) is None and not denied):
             try:
                 rows[day_key] = fetch_tencent_close(code, closed_day, get=get)
             except Exception as exc:
                 quote_errors.append(code + ': ' + type(exc).__name__)
+        # A current quote cannot repair yesterday after its date has advanced.
+        # Read only missing, already archived past days and never replace valid quotes.
+        missing = [day for day,bucket in history.get('days',{}).items()
+                   if quote_start.isoformat()<=day<day_key and code in bucket and day not in rows
+                   and vwap_of(history.get('quotes',{}).get(day,{}).get(code)) is None]
+        if missing and not denied:
+            try:
+                extra = fetch_verified_history_quotes(code, dt.date.fromisoformat(min(missing)), dt.date.fromisoformat(max(missing)), get=get)
+                rows.update({day:extra[day] for day in missing if day in extra})
+            except Exception as exc:
+                quote_errors.append(code + ': historical ' + type(exc).__name__)
         before = {day:(history.get('quotes',{}).get(day,{}) or {}).get(code) for day in rows}
         merge_quotes(history, code, rows)
         quote_changed = quote_changed or any(before[day] != history['quotes'][day][code] for day in rows)

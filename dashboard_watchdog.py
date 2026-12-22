@@ -43,7 +43,9 @@ def due(mode,now):
  if PREVIEW_WATCHDOG_START<=now.time()<PREVIEW_END:out['combo']=target
  if 560<=node<=695 or 775<=node<=905:out['live']=target
  if 510<=node<=559:out['cycle']=previous(day).isoformat()
- if (940<=node<=1080 and node%10==0) or any(start<=minute<start+60 for start in (1220,1340,1420)):out.update(futures=target,ic=target)
+ if 940<=minute<=1080 or any(start<=minute<start+60 for start in (1220,1340,1420)):out.update(futures=target,ic=target)
+ # Delayed executions keep their eligible business checks, not just exact 10-minute ticks.
+ if 940<=minute<=1080:out['collateral']=previous(day).isoformat()
  if (900<=node<=905 or 'futures' in out):out['combo']=target
  if node==1040:out['cycle']=target
  return out
