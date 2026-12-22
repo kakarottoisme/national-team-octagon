@@ -274,6 +274,21 @@ def coordinate(root, mode, now, state, persist, active=workflow_active, call=gh,
         result['followup_at'] = followup.isoformat(timespec='seconds')
     return result
 
+def sync_coordinator_checkout(root):
+    """Refresh data on every standalone wake; refuse dirty or unpushed work."""
+    def git(*args):
+        result = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True, timeout=60)
+        if result.returncode:
+            raise ValueError('coordinator checkout unconfirmed; no dispatch')
+        return result.stdout.strip()
+    if git('status', '--porcelain') or git('log', 'origin/main..HEAD', '--oneline'):
+        raise ValueError('coordinator unpublished work retained; no dispatch')
+    before = git('rev-parse', 'HEAD')
+    git('fetch', '--quiet', 'origin', 'main')
+    git('merge', '--ff-only', 'origin/main')
+    return {'checkout_before': before, 'checkout_after': git('rev-parse', 'HEAD')}
+
+
 def coordinate_locked(root, mode, state_dir, *, origin='coordinator', refresh=None):
     if origin not in ('coordinator', 'intraday_watchdog', 'intraday_close_watchdog'):
         raise ValueError('unknown coordination origin')
@@ -288,14 +303,17 @@ def coordinate_locked(root, mode, state_dir, *, origin='coordinator', refresh=No
         persist = lambda d: write_json_atomic(path, d, ensure_ascii=False, indent=2)
         started = dt.datetime.now(TZ)
         timer = time.monotonic()
+        checkout = {}
         try:
-            result = coordinate(root, mode, started, state, persist,
+            if origin == 'coordinator':
+                checkout = sync_coordinator_checkout(root)
+            result = coordinate(root, mode, dt.datetime.now(TZ), state, persist,
                                 preview_watchdog=origin == 'intraday_watchdog', refresh=refresh,
                                 dispatch_clock=lambda: dt.datetime.now(TZ))
         except Exception as exc:
             result = {'state': 'unresolved', 'notify': False, 'reason': str(exc)}
         log = {'stage': 'coordinator', 'origin': origin, 'mode': mode, 'at': started.isoformat(timespec='seconds'),
-               'elapsed_seconds': round(time.monotonic()-timer, 3), 'result': result}
+               'elapsed_seconds': round(time.monotonic()-timer, 3), **checkout, 'result': result}
         with (state_dir/'ic-mo-timing.jsonl').open('a') as stream:
             stream.write(json.dumps(log, ensure_ascii=False)+'\n')
         return result

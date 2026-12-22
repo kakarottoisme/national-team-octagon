@@ -317,6 +317,21 @@ def inspection_plan(mode,state,now,followup):
   if not (560<=now.hour*60+now.minute<=695 or 775<=now.hour*60+now.minute<=905):targets.pop('live',None)
  return targets,verify_only
 
+def record_incidents(state, results, now):
+ """One persistent incident per module/business date, not one per repeated check."""
+ incidents=state.setdefault('incidents',{})
+ for name,result in results.items():
+  target=result.get('target');key=name+'|'+str(target)
+  issue=bool(result.get('problems') or result.get('error'))
+  if not issue and key not in incidents:continue
+  item=incidents.setdefault(key,{'module':name,'target':target,'first_seen':now.isoformat(),'checks':0})
+  item['checks']+=1;item['last_seen']=now.isoformat();item['last_result']=result
+  if issue:
+   item['state']='unresolved';item.pop('resolved_at',None)
+  else:
+   item['state']='resolved';item['resolved_at']=now.isoformat()
+
+
 def inspect(mode,state,persist,check_only=False,followup=False,*,now=None,plan=None,state_dir=None):
  if now is None:now=dt.datetime.now(TZ)
  targets,verify_only=inspection_plan(mode,state,now,followup) if plan is None else plan
@@ -360,6 +375,7 @@ def inspect(mode,state,persist,check_only=False,followup=False,*,now=None,plan=N
   except Exception as e:
    # Transport/auth/schema errors do not establish a business data gap. Keep the stage; never dispatch blind.
    results[name]={'target':target,'error':type(e).__name__,'reason':str(e)[:240],'action':'stop pending investigation'};state['unresolved'][name]=results[name]
+ record_incidents(state,results,now)
  state['checked_at']=now.isoformat();state['last_result']=results;state['last_result_'+mode]=results;persist(state)
  return results
 

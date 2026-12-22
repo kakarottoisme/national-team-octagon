@@ -33,6 +33,13 @@ class PublishError(RuntimeError):
     """Stop on ambiguous git outcomes rather than replacing shared work."""
 
 
+class PublicationPending(PublishError):
+    """Push is confirmed; retry only publication, never recollect or recommit."""
+    def __init__(self, paths):
+        self.paths = tuple(paths)
+        super().__init__('data pushed but Pages unverified; no duplicate write')
+
+
 def session_end(now):
     now = now.astimezone(TZ)
     if not is_trading_day(now.date()):
@@ -179,7 +186,10 @@ def publish_once(clock=None, collect=None, market_collect=None, direction_collec
             try:
                 from market_direction import validate as validate_direction
                 direction = validate_direction(direction_job.result())
-            except Exception: pass
+            except Exception as exc:
+                print(json.dumps({'event':'direction_module_failed','attempt_at':clock().isoformat(),
+                      'error_type':type(exc).__name__,'reason':str(exc),
+                      'action':'keep_previous_direction_snapshot'}),flush=True)
     if not in_live_session(clock()):
         return 'collection completed outside session; candidate discarded'
     # Re-read main after collection: other tasks may have committed while HTTP ran.
@@ -230,7 +240,7 @@ def publish_once(clock=None, collect=None, market_collect=None, direction_collec
                     from futures_pages_sync import main as verify_pages
                     verify_pages(paths + ['--timeout','120'])
                 except Exception as exc:
-                    raise PublishError('data pushed but Pages unverified; no duplicate write') from exc
+                    raise PublicationPending(paths) from exc
             return 'published ' + published_time
         except PublishError as exc:
             if str(exc).startswith('data pushed but Pages'):raise
@@ -303,18 +313,33 @@ def main():
         print('not a verified trading-session window; no collection')
         return 0
     failures = 0
+    pending_paths = None
     while dt.datetime.now(TZ) <= end:
         started = time.monotonic()
         try:
-            result = publish_once()
+            if pending_paths is not None:
+                # Remote push already succeeded. Refresh before checking publication
+                # so an older local version cannot wait forever after a later commit.
+                sync_main()
+                from futures_pages_sync import main as verify_pages
+                verify_pages(list(pending_paths) + ['--timeout','120'])
+                pending_paths = None
+                result = 'publication recovered; no collection replay'
+            else:
+                result = publish_once()
             failures = 0
             print(result, flush=True)
+        except PublicationPending as exc:
+            pending_paths = exc.paths
+            failures += 1
+            print(json.dumps({'event':'publication_pending','paths':pending_paths,
+                              'action':'retry publication only on next cycle'}),flush=True)
         except PublishError as exc:
             print(str(exc), flush=True)
             return 1  # Do not replay unknown write outcomes.
         except Exception as exc:
             failures += 1
-            print(f'collection failure {failures}: {type(exc).__name__}; previous data kept', flush=True)
+            print(f'collection/publication failure {failures}: {type(exc).__name__}; previous data kept', flush=True)
         if args.once:
             return int(failures > 0)
         remaining = (end - dt.datetime.now(TZ)).total_seconds()
@@ -323,6 +348,9 @@ def main():
         # Five minutes start-to-start, no catch-up burst after a slow fetch.
         time.sleep(min(max(1, INTERVAL - (time.monotonic() - started)), remaining))
     print('session ended; no collection during lunch or after close', flush=True)
+    if pending_paths is not None:
+        print(json.dumps({'event':'publication_unresolved_at_session_end','paths':pending_paths}),flush=True)
+        return 1
     return 0
 
 
