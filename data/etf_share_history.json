@@ -319627,6 +319627,146 @@
     "stat_date": "2026-12-22",
     "tot_vol_wan": "7841862.81"
    }
+  },
+  "2026-12-23": {
+   "159352": {
+    "sec_name": "中证A500ETF南方",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "2954110.17"
+   },
+   "159353": {
+    "sec_name": "中证A500ETF景顺",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "369216.18"
+   },
+   "159629": {
+    "sec_name": "中证1000ETF富国",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "121725.26"
+   },
+   "159845": {
+    "sec_name": "中证1000ETF华夏",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "307242.56"
+   },
+   "159915": {
+    "sec_name": "创业板ETF易方达",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "6369945.49"
+   },
+   "159919": {
+    "sec_name": "沪深300ETF嘉实",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "2128521.66"
+   },
+   "159922": {
+    "sec_name": "中证500ETF嘉实",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "730767.67"
+   },
+   "159949": {
+    "sec_name": "创业板50ETF华安",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "2698078.51"
+   },
+   "159952": {
+    "sec_name": "创业板ETF广发",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "1798718.49"
+   },
+   "159977": {
+    "sec_name": "创业板ETF天弘",
+    "source": "szse_fund_jjgm",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "726987.28"
+   },
+   "510050": {
+    "sec_name": "上证50ETF",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "2687646.68"
+   },
+   "510180": {
+    "sec_name": "上证180ETF",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "446155.77"
+   },
+   "510300": {
+    "sec_name": "沪深300ETF华泰柏瑞",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "6706938.77"
+   },
+   "510310": {
+    "sec_name": "沪深300ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "3740104.4"
+   },
+   "510330": {
+    "sec_name": "沪深300ETF华夏",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "2341104.98"
+   },
+   "510500": {
+    "sec_name": "中证500ETF南方",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "1450056.86"
+   },
+   "510580": {
+    "sec_name": "中证500ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "141176.83"
+   },
+   "512100": {
+    "sec_name": "中证1000ETF南方",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "3176121.76"
+   },
+   "512500": {
+    "sec_name": "中证500ETF华夏",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "398480.88"
+   },
+   "560010": {
+    "sec_name": "中证1000ETF广发",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "743062.17"
+   },
+   "563220": {
+    "sec_name": "中证A500ETF富国",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "725901.37"
+   },
+   "588000": {
+    "sec_name": "科创50ETF",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "10787366.82"
+   },
+   "588080": {
+    "sec_name": "科创板50ETF易方达",
+    "source": "sse",
+    "stat_date": "2026-12-23",
+    "tot_vol_wan": "7921062.81"
+   }
   }
  },
  "quotes": {
@@ -663016,8 +663156,167 @@
     "source_url": "https://qt.gtimg.cn/q=sh588080",
     "volume_hand": "46667558"
    }
+  },
+  "2026-12-23": {
+   "159352": {
+    "amount_yuan": "5305533850",
+    "close": "1.057",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159352",
+    "volume_hand": "49856883"
+   },
+   "159353": {
+    "amount_yuan": "169063054",
+    "close": "1.031",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159353",
+    "volume_hand": "1627946"
+   },
+   "159629": {
+    "amount_yuan": "740254966",
+    "close": "2.520",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159629",
+    "volume_hand": "2904324"
+   },
+   "159845": {
+    "amount_yuan": "2067372444",
+    "close": "2.507",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159845",
+    "volume_hand": "8127057"
+   },
+   "159915": {
+    "amount_yuan": "8554680847",
+    "close": "2.243",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159915",
+    "volume_hand": "37660102"
+   },
+   "159919": {
+    "amount_yuan": "1059468590.098",
+    "close": "4.182",
+    "source": "eastmoney_push2his",
+    "volume_hand": "2525753"
+   },
+   "159922": {
+    "amount_yuan": "323748574",
+    "close": "2.603",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159922",
+    "volume_hand": "1234154"
+   },
+   "159949": {
+    "amount_yuan": "1889078392",
+    "close": "0.979",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159949",
+    "volume_hand": "19055518"
+   },
+   "159952": {
+    "amount_yuan": "1867405427",
+    "close": "1.362",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159952",
+    "volume_hand": "13550987"
+   },
+   "159977": {
+    "amount_yuan": "366790415",
+    "close": "1.165",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sz159977",
+    "volume_hand": "3116347"
+   },
+   "510050": {
+    "amount_yuan": "2784670635",
+    "close": "2.838",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh510050",
+    "volume_hand": "9803893"
+   },
+   "510180": {
+    "amount_yuan": "74738289",
+    "close": "3.634",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh510180",
+    "volume_hand": "205206"
+   },
+   "510300": {
+    "amount_yuan": "5832405519.000",
+    "close": "4.003",
+    "source": "eastmoney_push2his",
+    "volume_hand": "14516112"
+   },
+   "510310": {
+    "amount_yuan": "16254458255.000",
+    "close": "3.892",
+    "source": "eastmoney_push2his",
+    "volume_hand": "41674571"
+   },
+   "510330": {
+    "amount_yuan": "447608335.000",
+    "close": "4.176",
+    "source": "eastmoney_push2his",
+    "volume_hand": "1069470"
+   },
+   "510500": {
+    "amount_yuan": "2917402478",
+    "close": "6.412",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh510500",
+    "volume_hand": "4519407"
+   },
+   "510580": {
+    "amount_yuan": "237391335",
+    "close": "3.396",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh510580",
+    "volume_hand": "694041"
+   },
+   "512100": {
+    "amount_yuan": "3845108193",
+    "close": "2.441",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh512100",
+    "volume_hand": "15603747"
+   },
+   "512500": {
+    "amount_yuan": "4116590650",
+    "close": "3.632",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh512500",
+    "volume_hand": "11253657"
+   },
+   "560010": {
+    "amount_yuan": "1451155843",
+    "close": "2.503",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh560010",
+    "volume_hand": "5719083"
+   },
+   "563220": {
+    "amount_yuan": "197810536",
+    "close": "1.056",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh563220",
+    "volume_hand": "1864884"
+   },
+   "588000": {
+    "amount_yuan": "8020757564",
+    "close": "1.317",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh588000",
+    "volume_hand": "59897944"
+   },
+   "588080": {
+    "amount_yuan": "3972322987",
+    "close": "1.271",
+    "source": "tencent_daily_quote",
+    "source_url": "https://qt.gtimg.cn/q=sh588080",
+    "volume_hand": "30693805"
+   }
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-23T05:27:55+08:00"
+ "updated_at": "2026-12-24T00:44:36+08:00"
 }
