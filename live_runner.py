@@ -24,6 +24,7 @@ from market_calendar import TZ, in_live_session, is_trading_day
 
 ROOT = Path(__file__).resolve().parent
 INTERVAL = 300
+CLOSE_INTERVAL = 120
 MARKET_CLOSE_START = dt.time(15, 6)
 MARKET_CLOSE_END = dt.time(17, 0)
 MARKET_PATH = 'data/market_turnover.json'
@@ -47,8 +48,8 @@ def session_end(now):
     minute = now.hour * 60 + now.minute
     if 533 <= minute <= 695:  # 08:53 warm-up; collect only from 09:15.
         return now.replace(hour=11, minute=35, second=59, microsecond=0)
-    if 763 <= minute <= 905:  # 12:43 warm-up; collect only from 12:55.
-        return now.replace(hour=15, minute=5, second=59, microsecond=0)
+    if 763 <= minute < 1020:  # 12:43 warm-up; ETF to 15:05, then close verification to 17:00.
+        return now.replace(hour=17, minute=0, second=0, microsecond=0)
     return None
 
 
@@ -299,6 +300,25 @@ def publish_market_close(clock=None, collect=None):
     return 'market close '+integrity_state(candidate,day)
 
 
+def close_verified(result):
+    return result in ('market close already verified', 'market close verified')
+
+
+def run_market_close(now, once=False):
+    end = now.replace(hour=MARKET_CLOSE_END.hour, minute=MARKET_CLOSE_END.minute, second=0, microsecond=0)
+    while True:
+        result = publish_market_close()
+        print(result, flush=True)
+        if close_verified(result) or once:
+            return 0
+        current = dt.datetime.now(TZ)
+        remaining = (end - current).total_seconds()
+        if remaining <= 0 or not market_close_window(current):
+            print('market close recovery window ended', flush=True)
+            return 0
+        time.sleep(min(CLOSE_INTERVAL, remaining))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--once', action='store_true')
@@ -306,8 +326,7 @@ def main():
     args = parser.parse_args()
     now = dt.datetime.now(TZ)
     if args.turnover_close_only or market_close_window(now):
-        print(publish_market_close(),flush=True)
-        return 0
+        return run_market_close(now, once=args.once)
     end = session_end(now)
     if end is None:
         print('not a verified trading-session window; no collection')
@@ -316,6 +335,7 @@ def main():
     pending_paths = None
     while dt.datetime.now(TZ) <= end:
         started = time.monotonic()
+        result = None
         try:
             if pending_paths is not None:
                 # Remote push already succeeded. Refresh before checking publication
@@ -325,10 +345,14 @@ def main():
                 verify_pages(list(pending_paths) + ['--timeout','120'])
                 pending_paths = None
                 result = 'publication recovered; no collection replay'
+            elif market_close_window(dt.datetime.now(TZ)):
+                result = publish_market_close()
             else:
                 result = publish_once()
             failures = 0
             print(result, flush=True)
+            if close_verified(result):
+                return 0
         except PublicationPending as exc:
             pending_paths = exc.paths
             failures += 1
@@ -345,8 +369,9 @@ def main():
         remaining = (end - dt.datetime.now(TZ)).total_seconds()
         if remaining <= 0:
             break
-        # Five minutes start-to-start, no catch-up burst after a slow fetch.
-        time.sleep(min(max(1, INTERVAL - (time.monotonic() - started)), remaining))
+        # Fixed start-to-start cadence; retry close verification faster until final data lands.
+        interval = CLOSE_INTERVAL if market_close_window(dt.datetime.now(TZ)) else INTERVAL
+        time.sleep(min(max(1, interval - (time.monotonic() - started)), remaining))
     print('session ended; no collection during lunch or after close', flush=True)
     if pending_paths is not None:
         print(json.dumps({'event':'publication_unresolved_at_session_end','paths':pending_paths}),flush=True)

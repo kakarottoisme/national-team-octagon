@@ -1,9 +1,11 @@
 import copy
 import datetime as dt
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 import sys
@@ -31,10 +33,22 @@ class LiveRunnerTests(unittest.TestCase):
         self.assertEqual(runner.session_end(at(11, 35)).strftime('%H:%M'), '11:35')
         self.assertIsNone(runner.session_end(at(11, 36)))
         self.assertIsNone(runner.session_end(at(12, 42)))
-        self.assertEqual(runner.session_end(at(12, 43)).strftime('%H:%M'), '15:05')
-        self.assertIsNone(runner.session_end(at(15, 6)))
+        self.assertEqual(runner.session_end(at(12, 43)).strftime('%H:%M'), '17:00')
+        self.assertEqual(runner.session_end(at(15, 6)).strftime('%H:%M'), '17:00')
+        self.assertIsNone(runner.session_end(at(17, 0)))
         self.assertIsNone(runner.session_end(at(10, 0, day=21)))
         self.assertIsNone(runner.session_end(dt.datetime(2026, 10, 1, 10, tzinfo=TZ)))
+
+    def test_close_recovery_retries_until_verified(self):
+        class Clock:
+            value = dt.datetime(2026, 11, 19, 15, 6, tzinfo=TZ)
+            @classmethod
+            def now(cls, tz): return cls.value
+        def sleep(seconds): Clock.value += dt.timedelta(seconds=seconds)
+        with patch.object(runner.dt, 'datetime', Clock), patch.object(runner, 'market_close_window', side_effect=lambda n: True), patch.object(runner, 'publish_market_close', side_effect=['market close not ready; previous data kept', 'market close verified']) as close, patch.object(runner.time, 'sleep', side_effect=sleep), patch('sys.argv', ['live_runner.py', '--turnover-close-only']), redirect_stdout(io.StringIO()):
+            self.assertEqual(runner.main(), 0)
+        self.assertEqual(close.call_count, 2)
+        self.assertEqual(Clock.value.strftime('%H:%M'), '15:08')
 
     def test_valid_payload_has_no_transform(self):
         data = payload()

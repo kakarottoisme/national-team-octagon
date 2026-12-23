@@ -8,6 +8,7 @@ on:
     - cron: "53 0 * * 1-5"
     - cron: "43 4 * * 1-5"
     - cron: "*/5 1-7 * * 1-5"
+    - cron: "7,17,27,37,47,57 7 * * 1-5" # 15:07-15:57 close checks
     - cron: "12,27,47 8 * * 1-5" # 16:12, 16:27, 16:47 same-writer close checks
   workflow_dispatch:
     inputs:
@@ -27,7 +28,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 190
+    timeout-minutes: 300
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -48,7 +49,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [[ "$REQUESTED_MODE" == turnover-close || "$TRIGGER_SCHEDULE" == "12,27,47 8 * * 1-5" ]]; then
+          if [[ "$REQUESTED_MODE" == "turnover-close" ]]; then
             python3 -B live_runner.py --turnover-close-only
           else
             python3 -B live_runner.py

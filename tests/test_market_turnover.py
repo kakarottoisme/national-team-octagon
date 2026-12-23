@@ -164,12 +164,15 @@ MARKET.minutes[history[0]]=deleted;
 drawMarket(day,day,true);assert.equal(elements.marketTodayTotalLabel.textContent,'累计至 13:56 · 待收盘数据');assert.equal(elements.marketTodayTotal.textContent,'12,000.00 亿');
 drawMarket(day,'2026-12-08');assert.equal(elements.marketTodayTotal.textContent,'12,000.00 亿');
 MARKET.daily[day]={amount_yi:19000};DRAW();
-assert.equal(elements.marketTodayTotalLabel.textContent,'今日总成交额');
-assert.equal(elements.marketTodayTotal.textContent,'19,000.00 亿');
+assert.equal(elements.marketTodayTotalLabel.textContent,'预计今日总成交额');
+assert.equal(elements.marketTodayTotal.textContent,'15,000.00 亿');
+drawMarket(day,day,true);
+assert.equal(elements.marketTodayTotalLabel.textContent,'累计至 13:56 · 待收盘数据');
+assert.equal(elements.marketTodayTotal.textContent,'12,000.00 亿');
 view=day;DRAW();
 assert.equal(elements.marketPriorTotalLabel.textContent,'上一交易日总成交额');
-assert.equal(elements.marketTodayTotalLabel.textContent,'当日总成交额');
-assert.equal(elements.marketTodayTotal.textContent,'19,000.00 亿');
+assert.equal(elements.marketTodayTotalLabel.textContent,'累计至 13:56 · 待收盘数据');
+assert.equal(elements.marketTodayTotal.textContent,'12,000.00 亿');
 function DRAW(){drawMarket(day,day,false)}
 '''
   r=subprocess.run(['node','-'],input=js,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
