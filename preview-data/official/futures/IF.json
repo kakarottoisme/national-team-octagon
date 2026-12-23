@@ -4,8 +4,8 @@
  "product": "IF",
  "source": "CFFEX",
  "range_start": "2010-04-16",
- "range_end": "2026-12-22",
- "collected_at": "2026-12-22T16:01:18+08:00",
+ "range_end": "2026-12-23",
+ "collected_at": "2026-12-23T16:00:46+08:00",
  "records": {
   "2010-04-16": {
    "trading_date": "2010-04-16",
@@ -209968,11 +209968,60 @@
    "observed_difference": 19372,
    "coverage_status": "complete_observed",
    "note": ""
+  },
+  "2026-12-23": {
+   "trading_date": "2026-12-23",
+   "source_url": "http://www.cffex.com.cn/sj/ccpm/202612/23/IF_1.csv",
+   "source_sha256": "c454e54fbcb6cd66f1b0c7cc0b874aa02351ca05c5b8fe048abedab8c3a391a0",
+   "source_status": "published",
+   "source_date_evidence": "2026-12-23",
+   "contracts": [
+    {
+     "contract": "IF2701",
+     "long": 12376,
+     "short": 9301,
+     "long_change": 296,
+     "short_change": 595,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IF2703",
+     "long": 16588,
+     "short": 28368,
+     "long_change": -1355,
+     "short_change": -1122,
+     "long_rank": 2,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IF2706",
+     "long": 5296,
+     "short": 16497,
+     "long_change": -174,
+     "short_change": -172,
+     "long_rank": 3,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    }
+   ],
+   "both_absent_contracts": [],
+   "long_observed": 34260,
+   "short_observed": 54166,
+   "net_short": 19906,
+   "observed_difference": 19906,
+   "coverage_status": "complete_observed",
+   "note": ""
   }
  },
  "coverage": {
-  "date_count": 6081,
-  "published": 4053,
+  "date_count": 6082,
+  "published": 4054,
   "missing": [
    "2010-04-17",
    "2010-04-18",
