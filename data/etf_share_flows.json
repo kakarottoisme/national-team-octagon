@@ -7274,9 +7274,9 @@
    "5323.9334",
    "5464.3234",
    "5614.3699",
-   "5771.0336",
-   "5944.0240",
-   "6039.0052"
+   "5771.0335",
+   "5944.0238",
+   "6039.0050"
   ],
   "inflow_yi": [
    null,
@@ -10913,8 +10913,8 @@
    "56.5692",
    "140.3900",
    "150.0465",
-   "156.6637",
-   "172.9904",
+   "156.6636",
+   "172.9903",
    "94.9812"
   ]
  },
@@ -14578,8 +14578,8 @@
    "exch": "SH",
    "full": "华泰柏瑞沪深300ETF",
    "inflow_1d_yi": "29.3785",
-   "inflow_20d_yi": "474.1415",
-   "inflow_5d_yi": "286.9723",
+   "inflow_20d_yi": "474.1416",
+   "inflow_5d_yi": "286.9724",
    "inflow_series": [
     null,
     null,
@@ -18213,14 +18213,14 @@
     "4.9388",
     "4.2510",
     "27.8987",
-    "112.6469",
+    "112.6470",
     "32.4516",
     "123.1266",
     "-10.6313",
     "29.3785"
    ],
    "name": "沪深300ETF华泰柏瑞",
-   "quote_source": "https://qt.gtimg.cn/q=sh510300",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -21883,8 +21883,8 @@
    "exch": "SH",
    "full": "易方达沪深300ETF",
    "inflow_1d_yi": "2.4504",
-   "inflow_20d_yi": "241.4614",
-   "inflow_5d_yi": "146.7097",
+   "inflow_20d_yi": "241.4613",
+   "inflow_5d_yi": "146.7096",
    "inflow_series": [
     null,
     null,
@@ -25521,11 +25521,11 @@
     "-3.5260",
     "3.3144",
     "-1.5224",
-    "145.9933",
+    "145.9932",
     "2.4504"
    ],
    "name": "沪深300ETF易方达",
-   "quote_source": "https://qt.gtimg.cn/q=sh510310",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -32830,7 +32830,7 @@
     "-0.6755"
    ],
    "name": "沪深300ETF华夏",
-   "quote_source": "https://qt.gtimg.cn/q=sh510330",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -40135,7 +40135,7 @@
     "0.0000"
    ],
    "name": "沪深300ETF嘉实",
-   "quote_source": "https://qt.gtimg.cn/q=sz159919",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -47442,7 +47442,7 @@
     "-1.2476"
    ],
    "name": "上证50ETF",
-   "quote_source": "https://qt.gtimg.cn/q=sh510050",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     "127.5757",
     "128.8857",
@@ -54747,7 +54747,7 @@
     "-0.0544"
    ],
    "name": "上证180ETF",
-   "quote_source": "https://qt.gtimg.cn/q=sh510180",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     "178.4323",
     "179.7223",
@@ -58410,8 +58410,8 @@
    "exch": "SH",
    "full": "南方中证500ETF",
    "inflow_1d_yi": "-7.1188",
-   "inflow_20d_yi": "43.0392",
-   "inflow_5d_yi": "-23.0221",
+   "inflow_20d_yi": "43.0393",
+   "inflow_5d_yi": "-23.0220",
    "inflow_series": [
     null,
     null,
@@ -62047,12 +62047,12 @@
     "-3.4663",
     "-11.7093",
     "35.5079",
-    "-33.6081",
+    "-33.6080",
     "-6.0938",
     "-7.1188"
    ],
    "name": "中证500ETF南方",
-   "quote_source": "https://qt.gtimg.cn/q=sh510500",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -69357,7 +69357,7 @@
     "-1.2264"
    ],
    "name": "中证500ETF华夏",
-   "quote_source": "https://qt.gtimg.cn/q=sh512500",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -76662,7 +76662,7 @@
     "-0.6024"
    ],
    "name": "中证500ETF嘉实",
-   "quote_source": "https://qt.gtimg.cn/q=sz159922",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -83969,7 +83969,7 @@
     "0.1090"
    ],
    "name": "中证500ETF易方达",
-   "quote_source": "https://qt.gtimg.cn/q=sh510580",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -87632,8 +87632,8 @@
    "exch": "SH",
    "full": "南方中证1000ETF",
    "inflow_1d_yi": "-13.1683",
-   "inflow_20d_yi": "72.5758",
-   "inflow_5d_yi": "-44.2521",
+   "inflow_20d_yi": "72.5755",
+   "inflow_5d_yi": "-44.2524",
    "inflow_series": [
     null,
     null,
@@ -91267,14 +91267,14 @@
     "0.7537",
     "16.2477",
     "-8.2764",
-    "-11.1458",
+    "-11.1459",
     "13.8406",
-    "-19.2890",
+    "-19.2892",
     "-14.4896",
     "-13.1683"
    ],
    "name": "中证1000ETF南方",
-   "quote_source": "https://qt.gtimg.cn/q=sh512100",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -98579,7 +98579,7 @@
     "28.2062"
    ],
    "name": "中证1000ETF华夏",
-   "quote_source": "https://qt.gtimg.cn/q=sz159845",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -105886,7 +105886,7 @@
     "-2.4778"
    ],
    "name": "中证1000ETF广发",
-   "quote_source": "https://qt.gtimg.cn/q=sh560010",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -113191,7 +113191,7 @@
     "0.3051"
    ],
    "name": "中证1000ETF富国",
-   "quote_source": "https://qt.gtimg.cn/q=sz159629",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -182598,7 +182598,7 @@
    "vwap": "1.0561"
   }
  ],
- "generated_at": "2026-12-25T00:45:37+08:00",
+ "generated_at": "2026-12-25T04:51:34+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {
@@ -182608,9 +182608,9 @@
   "inflow_1d_covered": 23,
   "inflow_1d_yi": "94.9812",
   "inflow_20d_covered": 23,
-  "inflow_20d_yi": "1916.3863",
+  "inflow_20d_yi": "1916.3861",
   "inflow_5d_covered": 23,
-  "inflow_5d_yi": "715.0718",
+  "inflow_5d_yi": "715.0716",
   "universe": 23
  },
  "szse_snapshot": {
