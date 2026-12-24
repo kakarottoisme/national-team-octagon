@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1-safe",
-  "generated_at": "2026-12-24T16:45:40+00:00",
+  "generated_at": "2026-12-24T20:51:04+00:00",
   "data_status": "safe_public_with_attribution",
   "policy_notes": [
     "US Treasury data is public domain; Cboe index CSVs are public CDN downloads with attribution.",
@@ -14,36 +14,36 @@
       "ok": true,
       "degraded": false,
       "error": null,
-      "as_of": "2026-12-23",
-      "last_attempt_at": "2026-12-24T16:45:40+00:00"
+      "as_of": "2026-12-24",
+      "last_attempt_at": "2026-12-24T20:51:04+00:00"
     },
     "cboe": {},
     "public_macro": {
       "fetch_status": {
         "ust_10y_nominal": {
           "state": "ok",
-          "as_of": "2026-12-23",
-          "n": 744
+          "as_of": "2026-12-24",
+          "n": 745
         },
         "ust_curve_nominal": {
           "state": "ok",
-          "as_of": "2026-12-23",
-          "n": 744
+          "as_of": "2026-12-24",
+          "n": 745
         },
         "ust_10y_real": {
           "state": "ok",
-          "as_of": "2026-12-23",
-          "n": 744
+          "as_of": "2026-12-24",
+          "n": 745
         },
         "ust_curve_real": {
           "state": "ok",
-          "as_of": "2026-12-23",
-          "n": 744
+          "as_of": "2026-12-24",
+          "n": 745
         },
         "bei_10y": {
           "state": "ok",
-          "as_of": "2026-12-23",
-          "n": 744
+          "as_of": "2026-12-24",
+          "n": 745
         },
         "sofr": {
           "state": "ok",
@@ -52,8 +52,8 @@
         },
         "acm_tp_10y": {
           "state": "ok",
-          "as_of": "2026-12-22",
-          "n": 16345
+          "as_of": "2026-12-23",
+          "n": 16346
         },
         "iorb": {
           "state": "error"
@@ -156,18 +156,18 @@
         "1 Mo": 4.35,
         "3 Mo": 4.46,
         "6 Mo": 4.66,
-        "1 Yr": 4.75,
-        "2 Yr": 4.86,
-        "3 Yr": 4.86,
-        "5 Yr": 4.87,
+        "1 Yr": 4.77,
+        "2 Yr": 4.85,
+        "3 Yr": 4.85,
+        "5 Yr": 4.86,
         "7 Yr": 4.93,
-        "10 Yr": 5.03,
-        "20 Yr": 5.45,
-        "30 Yr": 5.42
+        "10 Yr": 5.04,
+        "20 Yr": 5.46,
+        "30 Yr": 5.43
       },
-      "as_of": "2026-12-23",
+      "as_of": "2026-12-24",
       "as_of_raw": null,
-      "collected_at": "2026-12-25T00:42:37+08:00",
+      "collected_at": "2026-12-25T04:48:02+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -12072,6 +12072,22 @@
             "20 Yr": 5.45,
             "30 Yr": 5.42
           }
+        },
+        {
+          "date": "2026-12-24",
+          "value": {
+            "1 Mo": 4.35,
+            "3 Mo": 4.46,
+            "6 Mo": 4.66,
+            "1 Yr": 4.77,
+            "2 Yr": 4.85,
+            "3 Yr": 4.85,
+            "5 Yr": 4.86,
+            "7 Yr": 4.93,
+            "10 Yr": 5.04,
+            "20 Yr": 5.46,
+            "30 Yr": 5.43
+          }
         }
       ],
       "change": null,
@@ -12097,15 +12113,15 @@
       "unit": "%",
       "status": "connected",
       "value": {
-        "5 YR": 2.69,
+        "5 YR": 2.7,
         "7 YR": 2.77,
-        "10 YR": 2.86,
-        "20 YR": 3.11,
-        "30 YR": 3.26
+        "10 YR": 2.87,
+        "20 YR": 3.13,
+        "30 YR": 3.27
       },
-      "as_of": "2026-12-23",
+      "as_of": "2026-12-24",
       "as_of_raw": null,
-      "collected_at": "2026-12-25T00:42:38+08:00",
+      "collected_at": "2026-12-25T04:48:02+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -19546,6 +19562,16 @@
             "20 YR": 3.11,
             "30 YR": 3.26
           }
+        },
+        {
+          "date": "2026-12-24",
+          "value": {
+            "5 YR": 2.7,
+            "7 YR": 2.77,
+            "10 YR": 2.87,
+            "20 YR": 3.13,
+            "30 YR": 3.27
+          }
         }
       ],
       "change": null,
@@ -20191,10 +20217,10 @@
       "layer": "S_slow_variables",
       "unit": "%",
       "status": "connected",
-      "value": 2.86,
-      "as_of": "2026-12-23",
+      "value": 2.87,
+      "as_of": "2026-12-24",
       "as_of_raw": null,
-      "collected_at": "2026-12-25T00:42:38+08:00",
+      "collected_at": "2026-12-25T04:48:02+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -23171,6 +23197,10 @@
         {
           "date": "2026-12-23",
           "value": 2.86
+        },
+        {
+          "date": "2026-12-24",
+          "value": 2.87
         }
       ],
       "change": null,
@@ -23198,15 +23228,11 @@
       "layer": "S_slow_variables",
       "unit": "%",
       "status": "connected",
-      "value": 0.661,
-      "as_of": "2026-12-22",
+      "value": 0.662,
+      "as_of": "2026-12-23",
       "as_of_raw": null,
-      "collected_at": "2026-12-25T00:42:40+08:00",
+      "collected_at": "2026-12-25T04:48:03+08:00",
       "history": [
-        {
-          "date": "2021-10-07",
-          "value": -0.269
-        },
         {
           "date": "2021-10-08",
           "value": -0.237
@@ -28402,6 +28428,10 @@
         {
           "date": "2026-12-22",
           "value": 0.661
+        },
+        {
+          "date": "2026-12-23",
+          "value": 0.662
         }
       ],
       "change": null,
@@ -28455,7 +28485,7 @@
       "value": 4.19,
       "as_of": "2026-12-23",
       "as_of_raw": null,
-      "collected_at": "2026-12-25T00:42:38+08:00",
+      "collected_at": "2026-12-25T04:48:02+08:00",
       "history": [
         {
           "date": "2025-11-20",
@@ -29641,9 +29671,9 @@
       "unit": "percent",
       "status": "connected",
       "value": 2.17,
-      "as_of": "2026-12-23",
+      "as_of": "2026-12-24",
       "as_of_raw": null,
-      "collected_at": "2026-12-25T00:42:38+08:00",
+      "collected_at": "2026-12-25T04:48:02+08:00",
       "history": [
         {
           "date": "2024-01-02",
@@ -32619,6 +32649,10 @@
         },
         {
           "date": "2026-12-23",
+          "value": 2.17
+        },
+        {
+          "date": "2026-12-24",
           "value": 2.17
         }
       ],
