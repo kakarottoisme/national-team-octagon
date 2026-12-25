@@ -401,7 +401,9 @@ function render(){
  const signature=JSON.stringify([PACK.generation,PACK.close?.published_at,PACK.preview?.published_at,PACK.simulation?.asof]);
  if(host.dataset?.renderedSignature===signature)return;
  if(host.dataset)host.dataset.renderedSignature=signature;
- const valid=r=>{if(!r)return false;const day=r.snapshot?.date;return !!day&&r.rule_version===ruleVersionForDay(day)};
+ const valid=r=>{if(!r)return false;const day=r.snapshot?.date,t=PACK.rolln6_transition;
+  if(day&&t&&day===t.effective_date&&r.phase==='preview'&&r.rule_version===t.previous_rule)return true;
+  return !!day&&r.rule_version===ruleVersionForDay(day)};
  const close=valid(PACK.close)?PACK.close:null,preview=valid(PACK.preview)?PACK.preview:null;
  stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}`:'暂无策略信号';
  let html=`<section class="panel current-signal" data-signal="close">${close?`<div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>`:'<div class="foot">暂无策略信号</div>'}${orderTable(close,'close')}${orderTable(preview,'preview')}</section>`;

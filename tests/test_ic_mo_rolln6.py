@@ -53,16 +53,16 @@ class RollN6(unittest.TestCase):
     def test_version_chain(self):
         self.assertEqual(iv.version_for_day('2026-12-08'), iv.RULE_VERSION)
         self.assertEqual(iv.version_for_day('2026-12-09'), iv.D_PROTECTION_RULE_VERSION)
-        self.assertEqual(iv.version_for_day('2026-12-27'), iv.D_PROTECTION_RULE_VERSION)
-        self.assertEqual(iv.version_for_day('2026-12-28'), iv.CURRENT_RULE_VERSION)
+        self.assertEqual(iv.version_for_day('2026-12-24'), iv.D_PROTECTION_RULE_VERSION)
+        self.assertEqual(iv.version_for_day('2026-12-25'), iv.CURRENT_RULE_VERSION)
         packet = {'rule_version': iv.CURRENT_RULE_VERSION,
                   'd_protection_transition': {'previous_rule': iv.RULE_VERSION, 'effective_date': '2026-12-09'},
-                  'rolln6_transition': {'previous_rule': iv.D_PROTECTION_RULE_VERSION, 'effective_date': '2026-12-28'}}
+                  'rolln6_transition': {'previous_rule': iv.D_PROTECTION_RULE_VERSION, 'effective_date': '2026-12-25'}}
         self.assertTrue(iv.record_version_matches(packet, iv.RULE_VERSION, '2026-12-08'))
         self.assertTrue(iv.record_version_matches(packet, iv.D_PROTECTION_RULE_VERSION, '2026-12-20'))
-        self.assertTrue(iv.record_version_matches(packet, iv.CURRENT_RULE_VERSION, '2026-12-28'))
-        self.assertFalse(iv.record_version_matches(packet, iv.CURRENT_RULE_VERSION, '2026-12-20'))
-        self.assertFalse(iv.record_version_matches(packet, iv.D_PROTECTION_RULE_VERSION, '2026-12-28'))
+        self.assertTrue(iv.record_version_matches(packet, iv.CURRENT_RULE_VERSION, '2026-12-25'))
+        self.assertFalse(iv.record_version_matches(packet, iv.CURRENT_RULE_VERSION, '2026-12-24'))
+        self.assertFalse(iv.record_version_matches(packet, iv.D_PROTECTION_RULE_VERSION, '2026-12-25'))
 
     def test_published_history_matches_packet(self):
         from ic_mo_roll20_history import metrics
@@ -82,7 +82,7 @@ class RollN6(unittest.TestCase):
         self.assertAlmostEqual(rows[-1]['equity'], refresh['metrics']['terminal_equity'], places=6)
         self.assertTrue(all(r['rule_version'] == iv.CURRENT_RULE_VERSION for r in rows))
         self.assertEqual(packet['rolln6_transition']['previous_rule'], iv.D_PROTECTION_RULE_VERSION)
-        self.assertEqual(packet['rolln6_transition']['effective_date'], '2026-12-28')
+        self.assertEqual(packet['rolln6_transition']['effective_date'], '2026-12-25')
         self.assertTrue((ROOT / 'data/ic_mo_archive/roll20-close-history.json').exists())
         self.assertTrue(packet['config'].get('near_adv') == .01 and packet['config'].get('near_low') == .06)
 

@@ -135,11 +135,7 @@ def migrate(packet, raw, final, rows, snaps, at):
     day = packet['latest']
     if book.get('pending') or book.get('reviewed_date') != day or book['state']['date'] != day:
         raise ValueError('requires a reviewed close without pending correction')
-    start = dt.date.fromisoformat(day)
-    today = dt.datetime.now(update.TZ).date()
-    effective = update.next_session(max(start, today)).isoformat()
-    if effective <= day:
-        raise ValueError('transition must start on a later session than the last published close')
+    effective = update.next_session(dt.date.fromisoformat(day)).isoformat()
     p = copy.deepcopy(packet)
     old_watch = p.pop(watch.KEY, None)
     p['rule_version'] = iv.CURRENT_RULE_VERSION
