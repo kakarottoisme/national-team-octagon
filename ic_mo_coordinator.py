@@ -10,7 +10,7 @@ import time
 from backend_io import write_json_atomic
 from market_calendar import TZ, is_trading_day
 from ic_mo_update import CLOSE_SCHEDULE_START,PREVIEW_START,PREVIEW_REFERENCE_START,PREVIEW_END,close_target_day
-from ic_mo_iv import STRATEGY_CODE, RULE_VERSION, D_PROTECTION_RULE_VERSION, record_version_matches
+from ic_mo_iv import STRATEGY_CODE, RULE_VERSION, D_PROTECTION_RULE_VERSION, CURRENT_RULE_VERSION, record_version_matches
 from ic_mo_engine import CFG
 from futures_pages_sync import served
 
@@ -152,7 +152,8 @@ def close_writer_action(packet, day):
 
 
 def validate_close_policy(packet):
-    expected = D_PROTECTION_RULE_VERSION if packet.get('d_protection_transition') else RULE_VERSION
+    expected = (CURRENT_RULE_VERSION if packet.get('rolln6_transition')
+                else D_PROTECTION_RULE_VERSION if packet.get('d_protection_transition') else RULE_VERSION)
     policy = packet.get('policy') or {}
     if (packet.get('strategy_code') != STRATEGY_CODE or packet.get('rule_version') != expected
             or policy.get('version') != expected or policy.get('strategy_code') != STRATEGY_CODE
@@ -167,9 +168,10 @@ PREVIEW_WATCHDOG_START = dt.time(14, 35)
 def validate_preview_fallback(root, packet, day, trading):
     validate_close_policy(packet)
     policy_doc = (Path(root)/'docs/IC_MO_SIGNAL.md').read_text(encoding='utf-8').split('\n## 从信号到模拟仓', 1)[0]
-    if (f'**{STRATEGY_CODE}：`{RULE_VERSION}`' not in policy_doc
+    if (f'**{STRATEGY_CODE}：`{packet["rule_version"]}`' not in policy_doc
             or f'常规 Delta 目标 {CFG["put_cover"]:.0%}' not in policy_doc
-            or (packet.get('d_protection_transition') and 'D 腿低保护临时上限' not in policy_doc)):
+            or (packet.get('d_protection_transition') and 'D 腿低保护临时上限' not in policy_doc)
+            or (packet.get('rolln6_transition') and '近月择优' not in policy_doc)):
         raise ValueError('preview production documentation inconsistent; no dispatch')
     prior = dt.date.fromisoformat(day)-dt.timedelta(days=1)
     while not trading(prior):

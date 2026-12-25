@@ -6,7 +6,7 @@ import json
 import ic_mo_simulation as sim
 from ic_mo_engine import CFG
 from ic_mo_fees import fee_variant
-from ic_mo_iv import RULE_VERSION
+from ic_mo_iv import CURRENT_RULE_VERSION
 
 KEY = 'forward_watch'
 VERSION = 'ic-mo-forward-4'
@@ -27,13 +27,13 @@ def initialize(packet):
         return False
     main = packet['simulation']
     date = packet['previous_signal']['date']
-    if (packet.get('rule_version') != RULE_VERSION or main.get('reviewed_date') != date
+    if (packet.get('rule_version') != CURRENT_RULE_VERSION or main.get('reviewed_date') != date
             or main['state']['date'] != date or main.get('pending')
             or main.get('asof') != packet['previous_signal']['asof']):
         return False
     fields = ('state', 'before_day', 'preview_executed', 'reviewed_date', 'pending', 'asof')
     seed = copy.deepcopy(main['state'])
-    packet[KEY] = {'version': VERSION, 'rule_version': RULE_VERSION,
+    packet[KEY] = {'version': VERSION, 'rule_version': CURRENT_RULE_VERSION,
                    'config_hash': digest(CFG), 'variants_hash': digest(VARIANTS),
                    'seed': {'date': date, 'state': seed, 'sha256': digest(seed),
                             'official': packet['previous_signal']['sources'][0]},
@@ -75,7 +75,7 @@ def apply(packet, snap, phase, holdings, published_at):
         return False
     watch = copy.deepcopy(original)
     try:
-        comparison_rule = (packet.get('d_protection_transition') or {}).get('previous_rule', RULE_VERSION)
+        comparison_rule = (packet.get('rolln6_transition') or {}).get('previous_rule') or (packet.get('d_protection_transition') or {}).get('previous_rule', CURRENT_RULE_VERSION)
         if (watch['version'], watch['rule_version'], watch['config_hash'], watch['variants_hash']) != (VERSION, comparison_rule, digest(CFG), digest(VARIANTS)):
             raise ValueError('forward configuration changed; do not mix observation versions')
         row = watch['days'].setdefault(day, {})

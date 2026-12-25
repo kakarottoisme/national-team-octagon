@@ -9,7 +9,7 @@ from backend_io import write_json_atomic
 import ic_strategy as legacy
 from ic_mo_fees import fee_variant
 from ic_mo_engine import step,replay_costs,implied_put_delta,CFG
-from ic_mo_iv import atm_proxy,policy,RULE_VERSION,D_PROTECTION_RULE_VERSION,EFFECTIVE_DATE
+from ic_mo_iv import atm_proxy,policy,RULE_VERSION,D_PROTECTION_RULE_VERSION,CURRENT_RULE_VERSION,EFFECTIVE_DATE
 import ic_mo_simulation as simulation
 import ic_mo_forward_watch as forward_watch
 from ic_mo_history import append_live
@@ -375,7 +375,8 @@ def run(root,mode,now=None,get=None,*,target_day=None):
  fixed_now=now is not None;custom_get=get;get=get or fetch
  now=(now or dt.datetime.now(TZ)).astimezone(TZ);target=Path(root)/'data/ic_mo_strategy.json';rawold=target.read_bytes();packet=json.loads(rawold);state=packet['state'];date=(close_target_day(now,target_day) if mode=='close' else completed_day(now)).isoformat();changed=False
  if target_day is not None and mode!='close':raise ValueError('business date is only for close')
- expected_rule=D_PROTECTION_RULE_VERSION if packet.get('d_protection_transition') else RULE_VERSION
+ expected_rule=(CURRENT_RULE_VERSION if packet.get('rolln6_transition')
+               else D_PROTECTION_RULE_VERSION if packet.get('d_protection_transition') else RULE_VERSION)
  if packet.get('rule_version')!=expected_rule:raise ValueError('策略数据版本与引擎不一致；先执行对应版本迁移，不得混跑')
  if mode=='preview' and (not is_trading_day(now.date()) or not PREVIEW_START<=now.time()<PREVIEW_END):return {'state':'skip_window'}
  if mode=='open' and (not is_trading_day(now.date()) or not dt.time(9,30)<=now.time()<dt.time(10,0)):return {'state':'skip_window'}

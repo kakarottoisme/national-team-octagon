@@ -5,14 +5,28 @@ STRATEGY_CODE='R7520'
 PREVIOUS_RULE_VERSION='45d-otm5-delta95-Atail2-IV30-B10S20-RX'
 PRIOR_C95_RULE_VERSION=PREVIOUS_RULE_VERSION+'-GROSS4-ENTRY'
 RULE_VERSION='45d-otm5-delta75-Atail2-IV30-B10S20-RX-ROLL20-GROSS4-ENTRY-CFFEX'
+ROLLN6_RULE_VERSION=RULE_VERSION+'-N6'
+CURRENT_RULE_VERSION=ROLLN6_RULE_VERSION+'-D2-HEDGE20'
 D_PROTECTION_RULE_VERSION=RULE_VERSION+'-D2-HEDGE20'
+D_PROTECTION_EFFECTIVE='2026-12-09'
+ROLLN6_EFFECTIVE='2026-12-28'
+
+
+def version_for_day(day):
+ if isinstance(day,str) and day>=ROLLN6_EFFECTIVE:return CURRENT_RULE_VERSION
+ if isinstance(day,str) and day>=D_PROTECTION_EFFECTIVE:return D_PROTECTION_RULE_VERSION
+ return RULE_VERSION
 
 
 def record_version_matches(packet, version, day):
- transition=packet.get('d_protection_transition') or {}
- effective=transition.get('effective_date')
- if effective and isinstance(day,str) and day<effective:
-  return version==transition.get('previous_rule')
+ chain=[]
+ for key in ('d_protection_transition','rolln6_transition'):
+  transition=packet.get(key) or {}
+  if transition.get('effective_date') and transition.get('previous_rule'):
+   chain.append((transition['effective_date'],transition['previous_rule']))
+ if isinstance(day,str):
+  for effective,previous in sorted(chain):
+   if day<effective:return version==previous
  return version==packet.get('rule_version')
 EFFECTIVE_DATE='2026-12-02'
 THRESHOLD=.30

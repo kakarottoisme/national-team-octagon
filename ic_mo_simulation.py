@@ -2,7 +2,7 @@
 import copy, datetime as dt
 from ic_mo_engine import step, replay_costs, CFG, contract_capacity, roll_bridge_size
 from ic_mo_fees import trade_fee, book_ic_fill, ic_opened_today
-from ic_mo_iv import policy,RULE_VERSION,D_PROTECTION_RULE_VERSION,EFFECTIVE_DATE
+from ic_mo_iv import policy,RULE_VERSION,D_PROTECTION_RULE_VERSION,EFFECTIVE_DATE,version_for_day
 
 VERSION='preview-primary-1'
 CLOSE_LEDGER='official-same-close-1'
@@ -114,7 +114,7 @@ def record(state,snap,phase,variant=None):
  trades=tr['trades']
  for t in trades:t.update(signal_date=snap['date'],phase=phase,asof=snap['asof'])
  after['batches']=fifo(state.get('batches',{}),trades)
- return after,{**tr,'rule_version':D_PROTECTION_RULE_VERSION if (variant or {}).get('d_protection_prior') is not None else RULE_VERSION,'snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'尾盘执行一次；收盘信号只复核，差额次日开盘校准'}
+ return after,{**tr,'rule_version':version_for_day(snap['date']) if (variant or {}).get('d_protection_prior') is not None else RULE_VERSION,'snapshot':snap,'ic_target':after['futures'],'mo_target':after['options'],'delta_kind':snap['delta_kind'],'valid_for':snap['date'],'reference_time':snap['asof'],'phase':phase,'basis':'model_estimate','state_date':state['date'],'before_state':{'futures':copy.deepcopy(state['futures']),'options':copy.deepcopy(state['options'])},'order_note':'尾盘执行一次；收盘信号只复核，差额次日开盘校准'}
 
 def preserve_signal_time(rec,previous,recomputed_at):
  """Keep the original displayed signal clock, not the strategy rebuild clock.

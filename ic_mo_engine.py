@@ -1,10 +1,10 @@
 """IC + bought MO Put. One deterministic model-account step; no brokerage/orders.
-R7520 (45d/5%/75%, 20% roll bridge) + A tail 2. Prices are actual contracts, no synthetic options.
+R7520 (45d/5%/75%, 20% roll bridge) + A tail 2 + N6 near-month preference. Prices are actual contracts, no synthetic options.
 """
 import copy, math, datetime as dt
 from ic_mo_iv import policy
 from ic_mo_fees import trade_fee, book_ic_fill, ic_opened_today, LEGACY_MO_PER_FILL
-CFG={'base':1.,'ma':250,'band':.01,'c_hi':.10,'c_lo':.03,'d_frac':.5,'d_max':4,'maxlots':10,'roll_days':3,'open_adv':.03,'switch_adv':.03,'leverage':2.,'ddstop':.30,'cooldown':20,'put_tenor':45,'put_otm':.05,'put_cover':.75,'roll_cover_floor':.20,'put_roll':10,'put_budget':.15,'put_cap':220000,'cash_reserve':.10,'futures_margin':.15,'net_delta_cap':2.,'option_gross_cap':4.,'long_option_value_cap':.20,'all_option_lots':60,'min_volume':500,'min_oi':100,'tenor_slack':45,'participation':.01,'day_buy_lots':10,'day_sell_lots':20,'delta_band':.10,'option_fee':LEGACY_MO_PER_FILL}
+CFG={'base':1.,'ma':250,'band':.01,'c_hi':.10,'c_lo':.03,'d_frac':.5,'d_max':4,'maxlots':10,'roll_days':3,'open_adv':.03,'switch_adv':.03,'near_adv':.01,'near_floor':.03,'near_low':.06,'leverage':2.,'ddstop':.30,'cooldown':20,'put_tenor':45,'put_otm':.05,'put_cover':.75,'roll_cover_floor':.20,'put_roll':10,'put_budget':.15,'put_cap':220000,'cash_reserve':.10,'futures_margin':.15,'net_delta_cap':2.,'option_gross_cap':4.,'long_option_value_cap':.20,'all_option_lots':60,'min_volume':500,'min_oi':100,'tenor_slack':45,'participation':.01,'day_buy_lots':10,'day_sell_lots':20,'delta_band':.10,'option_fee':LEGACY_MO_PER_FILL}
 GRID=[(5000,10),(5250,8),(5500,6),(6000,4),(6500,2)]
 def a_leg(s):return next((n for k,n in GRID if s<=k),2)
 def discount(s,q):return (s-q['close'])/s*365/max(1,q['days'])
@@ -13,7 +13,11 @@ def select_future(pack,s,held):
  if not eligible:return held if held in pack and pack[held]['days']>1 else None
  ref=eligible[0];best=max(eligible,key=lambda k:discount(s,pack[k]))
  if held not in pack or pack[held]['days']<=CFG['roll_days']:return best if discount(s,pack[best])>=discount(s,pack[ref])+CFG['open_adv'] else ref
- return best if discount(s,pack[best])>=discount(s,pack[held])+CFG['switch_adv'] else held
+ if discount(s,pack[best])>=discount(s,pack[held])+CFG['switch_adv']:return best
+ if held==ref:return held
+ near=discount(s,pack[ref]);cur=discount(s,pack[held])
+ if near>=max(CFG['near_floor'],cur+CFG['near_adv']) or max(near,cur)<CFG['near_low']:return ref
+ return held
 
 def select_put(chain,spot):
  candidates=[]

@@ -30,6 +30,11 @@ function moGate(r){
  if(!active)return '本信号未启用隐波门槛';
  return `近ATM隐波 ${pct(iv?.value)} · ${canAddPut(r)?'可买入/补仓':'暂停买入/补仓'}`;
 }
+function ruleVersionForDay(day){
+ const chain=[PACK.d_protection_transition,PACK.rolln6_transition].filter(t=>t?.effective_date&&t?.previous_rule).sort((a,b)=>a.effective_date.localeCompare(b.effective_date));
+ for(const t of chain)if(day&&day<t.effective_date)return t.previous_rule;
+ return PACK.rule_version;
+}
 const protectionTarget=r=>r?.rule_version===PACK?.roll20_transition?.previous_rule&&known(PACK?.roll20_transition?.previous_cover)?PACK.roll20_transition.previous_cover:known(PACK?.config?.put_cover)?PACK.config.put_cover:null;
 const protectionRule=()=>protectionTarget()==null?'Delta 目标待确认':`固定 Delta ${n(protectionTarget()*100)}%`;
 function moThreshold(r){
@@ -143,8 +148,9 @@ function orderReason(t,r){
  if(t.tag==='emergency_delever')return reason(t.tag);
  const before=r.before_state||PACK.state,old=Object.keys(before.futures||{})[0],next=Object.keys(r.ic_target||{})[0],oldLots=qty(before.futures),newLots=qty(r.ic_target),pieces=[];
  if(old&&next&&old!==next){const ob=basis(r.snapshot,old),nb=basis(r.snapshot,next),days=r.snapshot.futures[old]?.days,forced=days!=null&&days<=3,advantage=ob!=null&&nb!=null&&(nb-ob)>=.03;
-  if(t.quantity<0)return `${forced?'临近到期':advantage?'主动切换':'换约'}，平旧约换至 ${next}`;
-  pieces.push(forced?'强制换月，开新约':advantage?`年化贴水多 ${n((nb-ob)*100,2)} 个百分点（门槛 3）`:'换约后开新约');
+  const near=Object.keys(r.snapshot.futures||{}).filter(k=>(r.snapshot.futures[k]?.days??0)>=10).sort()[0],back=!forced&&next===near&&ob!=null&&nb!=null&&((nb-ob)>=.01||Math.max(nb,ob)<.06);
+  if(t.quantity<0)return `${forced?'临近到期':advantage?'主动切换':back?'切回近月':'换约'}，平旧约换至 ${next}`;
+  pieces.push(forced?'强制换月，开新约':advantage?`年化贴水多 ${n((nb-ob)*100,2)} 个百分点（门槛 3）`:back?(nb-ob>=.01?`近月贴水领先 ${n((nb-ob)*100,2)} 个百分点（门槛 1）`:'近月与持仓贴水都低于 6%'):'换约后开新约');
  }
  if(oldLots!==newLots){
   pieces.push(...icLegReasons(r));
@@ -329,8 +335,7 @@ function historyPager(tab,count){
 }
 function mergeHistoryRows(){
  const byDate=new Map((HISTORY?.rows||[]).map(x=>[x.date,x]));
- const cutover=PACK.d_protection_transition;
- for(const x of PACK.history_live||[])if((x.rule_version===HISTORY?.rule_version||(cutover&&HISTORY?.rule_version===cutover.previous_rule&&x.rule_version===PACK.rule_version&&x.date>=cutover.effective_date))&&x.phase==='forward_close'&&x.date>HISTORY.metrics?.end)byDate.set(x.date,x);
+ for(const x of PACK.history_live||[])if(x.phase==='forward_close'&&x.date>HISTORY.metrics?.end&&x.rule_version===ruleVersionForDay(x.date))byDate.set(x.date,x);
  const ascending=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
  HISTORY_ROWS=ascending.slice().reverse();HISTORY_TRADES=ascending.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:t.phase||d.phase,date:t.date||d.date}))).reverse();
 }
@@ -396,10 +401,7 @@ function render(){
  const signature=JSON.stringify([PACK.generation,PACK.close?.published_at,PACK.preview?.published_at,PACK.simulation?.asof]);
  if(host.dataset?.renderedSignature===signature)return;
  if(host.dataset)host.dataset.renderedSignature=signature;
- const valid=r=>{if(!r)return false;const cut=PACK.d_protection_transition,day=r.snapshot?.date;
-  if(cut&&day>=cut.effective_date)return r.rule_version===PACK.rule_version;
-  return r.rule_version===PACK.rule_version||(cut&&r.rule_version===cut.previous_rule&&day<cut.effective_date)||(r.rule_version===PACK.roll20_transition?.previous_rule&&day<PACK.policy?.execution_effective_date);
- };
+ const valid=r=>{if(!r)return false;const day=r.snapshot?.date;return !!day&&r.rule_version===ruleVersionForDay(day)};
  const close=valid(PACK.close)?PACK.close:null,preview=valid(PACK.preview)?PACK.preview:null;
  stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}`:'暂无策略信号';
  let html=`<section class="panel current-signal" data-signal="close">${close?`<div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>`:'<div class="foot">暂无策略信号</div>'}${orderTable(close,'close')}${orderTable(preview,'preview')}</section>`;
