@@ -35,7 +35,7 @@ class History(unittest.TestCase):
   revision=child.split('src="ic_mo_panel.js?v=',1)[1].split('"',1)[0]
   self.assertIn(f"'futures-preview.html':'{revision}'",entry)
   script=r'''const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const src=fs.readFileSync('ic_mo_panel.js','utf8').replace('setInterval(()=>{if(!document.hidden)render()},30000);window.refresh();','globalThis.test={set:p=>PACK=p,versionedHistory,historyCapitalUse,historyIndexText};');
+const src=fs.readFileSync('ic_mo_panel.js','utf8').replace('setInterval(()=>{if(!document.hidden)render()},30000);window.refresh();','globalThis.test={set:p=>PACK=p,versionedHistory,historyMargin,historyIndexText};');
 const el={},calls=[],oldCell={dataset:{historyIndex:'2022-07-22'}},contexts={Intl,Date,document:{getElementById:id=>(el[id]??={}),querySelectorAll:()=>[oldCell]},window:{uiEsc:s=>String(s??''),readJSON:async p=>{calls.push(p);return JSON.parse(fs.readFileSync(p.split('?')[0]));}}};
 vm.createContext(contexts);vm.runInContext(src,contexts);
 (async()=>{
@@ -47,7 +47,7 @@ vm.createContext(contexts);vm.runInContext(src,contexts);
  const old=JSON.parse(fs.readFileSync('data/margin_balance.json')).index['中证500'];
  const format=value=>new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
  f.set(p);await f.versionedHistory();const render=()=>el.expectedHistoryBody.innerHTML;
- assert(!render().includes('资金利用率'));assert(!render().includes('中证500指数'));assert.equal(calls.length,1);
+ assert(!render().includes('占用保证金'));assert(!render().includes('中证500指数'));assert.equal(calls.length,1);
  const headings=[...render().matchAll(/<th><span>(.*?)<\/span><\/th>/g)].map(x=>x[1]);
  assert.deepEqual(headings,['日期','合约','操作数量','参考价','费用（元）']);
  const trades=[...rows.values()].sort((a,b)=>a.date.localeCompare(b.date)).flatMap(r=>(r.trades||[]).map(t=>({...t,date:t.date||r.date}))).reverse();
@@ -58,7 +58,7 @@ vm.createContext(contexts);vm.runInContext(src,contexts);
   assert.deepEqual(visible,trades.slice(page*100,(page+1)*100).map(t=>[t.date,t.code,`${t.quantity>0?'买开':'卖平'} ${Math.abs(t.quantity)}`,format(t.price),format(t.fee)]));
  }
  contexts.window.icmoHistoryTab('daily');
- assert(render().includes('<th><span>日期</span></th><th><span>中证500指数（点）</span></th><th><span>净资产</span></th><th><span>资金利用率</span></th><th><span>IC</span></th>'));
+ assert(render().includes('<th><span>日期</span></th><th><span>中证500指数（点）</span></th><th><span>净资产</span></th><th><span>占用保证金</span></th><th><span>IC</span></th>'));
  contexts.window.icmoHistoryDate('2022-07-22');
  await new Promise(setImmediate);
  assert.equal(oldCell.textContent,format(old['2022-07-22']));
@@ -71,13 +71,13 @@ vm.createContext(contexts);vm.runInContext(src,contexts);
    const cells=[...html.matchAll(/<td><span(?: data-history-index="[\d-]+")?>(.*?)<\/span><\/td>/g)].map(x=>x[1]);
    assert.equal(cells.length,7);
    assert.equal(cells[1],Number.isFinite(point)&&point>0?format(point):'—',date);
-   assert.equal(cells[3],((r.margin+r.option_value)*100/r.equity).toFixed(1)+'%',date);
+   assert.equal(cells[3],new Intl.NumberFormat('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1}).format((r.margin+r.option_value)/10000)+' 万',date);
   }
  }
  assert.equal(allShown.size,rows.size);assert.equal(calls.filter(path=>path==='data/margin_balance.json').length,1);
  assert.equal(f.historyIndexText('1900-01-01',recent),'—');
- assert.equal(f.historyCapitalUse({equity:100,margin:0,option_value:0}),'0.0%');
- for(const bad of [{equity:0,margin:0,option_value:0},{equity:100,option_value:0},{equity:100,margin:0,option_value:null}])assert.equal(f.historyCapitalUse(bad),'—');
+ assert.equal(f.historyMargin({equity:100,margin:0,option_value:0}),'0.0 万');
+ for(const bad of [{equity:0,margin:0,option_value:0},{equity:100,option_value:0},{equity:100,margin:0,option_value:null}])assert.equal(f.historyMargin(bad),'—');
 })().catch(e=>{console.error(e);process.exitCode=1});'''
   r=subprocess.run(['node','-e',script],cwd=ROOT,capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stdout+r.stderr)
 if __name__=='__main__':unittest.main()
