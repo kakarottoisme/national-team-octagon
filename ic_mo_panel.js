@@ -35,6 +35,9 @@ function ruleVersionForDay(day){
  for(const t of chain)if(day&&day<t.effective_date)return t.previous_rule;
  return PACK.rule_version;
 }
+function seriesVersion(day){
+ const rb=PACK?.rolln6_rebase;return rb&&day>=rb.start&&day<=rb.end?PACK.rule_version:ruleVersionForDay(day);
+}
 const protectionTarget=r=>r?.rule_version===PACK?.roll20_transition?.previous_rule&&known(PACK?.roll20_transition?.previous_cover)?PACK.roll20_transition.previous_cover:known(PACK?.config?.put_cover)?PACK.config.put_cover:null;
 const protectionRule=()=>protectionTarget()==null?'Delta 目标待确认':`固定 Delta ${n(protectionTarget()*100)}%`;
 function moThreshold(r){
@@ -335,7 +338,7 @@ function historyPager(tab,count){
 }
 function mergeHistoryRows(){
  const byDate=new Map((HISTORY?.rows||[]).map(x=>[x.date,x]));
- for(const x of PACK.history_live||[])if(x.phase==='forward_close'&&x.date>HISTORY.metrics?.end&&x.rule_version===ruleVersionForDay(x.date))byDate.set(x.date,x);
+ for(const x of PACK.history_live||[])if(x.phase==='forward_close'&&x.date>HISTORY.metrics?.end&&x.rule_version===seriesVersion(x.date))byDate.set(x.date,x);
  const ascending=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
  HISTORY_ROWS=ascending.slice().reverse();HISTORY_TRADES=ascending.flatMap(d=>(d.trades||[]).map(t=>({...t,phase:t.phase||d.phase,date:t.date||d.date}))).reverse();
 }
@@ -403,7 +406,7 @@ function render(){
  if(host.dataset)host.dataset.renderedSignature=signature;
  const valid=r=>{if(!r)return false;const day=r.snapshot?.date,t=PACK.rolln6_transition;
   if(day&&t&&day===t.effective_date&&r.phase==='preview'&&r.rule_version===t.previous_rule)return true;
-  return !!day&&r.rule_version===ruleVersionForDay(day)};
+  return !!day&&r.rule_version===seriesVersion(day)};
  const close=valid(PACK.close)?PACK.close:null,preview=valid(PACK.preview)?PACK.preview:null;
  stamp.textContent=close?`${close.snapshot.date} · ${close.snapshot.asof.slice(11,19)}`:'暂无策略信号';
  let html=`<section class="panel current-signal" data-signal="close">${close?`<div class="icmo-strategies">${icCard(close,'close')}${moCard(close)}</div>`:'<div class="foot">暂无策略信号</div>'}${orderTable(close,'close')}${orderTable(preview,'preview')}</section>`;
