@@ -69376,7 +69376,7 @@
     "-0.4061"
    ],
    "name": "中证500ETF华夏",
-   "quote_source": "https://qt.gtimg.cn/q=sh512500",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -182648,7 +182648,7 @@
    "vwap": "1.0546"
   }
  ],
- "generated_at": "2026-12-26T00:43:46+08:00",
+ "generated_at": "2026-12-26T04:51:55+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {

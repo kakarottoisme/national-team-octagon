@@ -663831,10 +663831,9 @@
     "volume_hand": "9989469"
    },
    "512500": {
-    "amount_yuan": "515534679",
+    "amount_yuan": "515534679.000",
     "close": "3.597",
-    "source": "tencent_daily_quote",
-    "source_url": "https://qt.gtimg.cn/q=sh512500",
+    "source": "eastmoney_push2his",
     "volume_hand": "1421895"
    },
    "560010": {
@@ -663868,5 +663867,5 @@
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-26T00:43:46+08:00"
+ "updated_at": "2026-12-26T04:51:55+08:00"
 }
