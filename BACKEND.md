@@ -10,7 +10,7 @@
 | 盘面观察 · ETF 历史 | `data/history.json`、`data/minutes/YYYY-MM-DD.json`、`data/archive-index.json` | `run_ashare_task.sh archive` → `ashare_tasks.py`、`archive.py`、`archive_index.py`；符合条件时从 `restore_archive_snapshot.py` 恢复 |
 | 盘面观察 · 历史概览与基准 | `data/historical_overview.json`、`preview-data/turnover-baseline.json`、`preview-data/turnover-history.json` | 份额工作流中的 `backfill_historical_overview.py`；预览全量工作流中的 `preview-tools/turnover_update.py` |
 | 盘面观察 · 全A成交额及方向 | `data/market_turnover.json`、`data/market_direction_summary.json`（页面摘要）、`data/market_direction.json`（逐股核对）；历史方向 `data/market_direction_history.json` | `live_runner.py` 分别调用 `market_turnover.py`、`market_direction.py`；方向摘要从同一份已校验数据摘取并随实时链同次提交；旧日方向由授权离线 `market_direction_history.py` 生成，不由实时链回造 |
-| 期指持仓 | `data/ic_mo_strategy.json`、`history_refresh.path` 所指归档 | `ic-mo-signal.yml` → `ic_mo_update.py`、`ic_mo_engine.py`、`ic_mo_simulation.py`；云端协调器不写组合 |
+| 期指持仓 | `data/ic_mo_strategy.json`、`history_refresh.path` 所指归档；归档清单 `data/ic_mo_archive/MANIFEST.json`（`ic_mo_archive_manifest.py` 生成，`--check` 校验指针与账本一致） | `ic-mo-signal.yml` → `ic_mo_update.py`、`ic_mo_engine.py`、`ic_mo_simulation.py`；云端协调器不写组合 |
 | 盘后速览 · ETF | `data/etf_share_flows.json`；份额史 `data/etf_share_history.json` 与无日期留痕 `data/etf_szse_snapshot.json` | `etf-share-flows.yml` → `etf_share_flows.py`；同工作流另补指数参考和历史概览 |
 | 盘后速览 · 两融 | `data/margin_balance.json`、`data/margin_collateral.json` | 云任务 `margin` → `ashare_tasks.py`。余额按原有沪深同日口径增量补缺；平均维持担保比例由 `margin_collateral.py` 直接读取中证数据日报同名字段，保存报告日期及链接，缺失不填、不阻塞余额 |
 | 盘后速览 · 会员持仓 | `preview-data/official/futures/{IH,IF,IC,IM}.json` | `preview-data.yml` → `futures_close_update.py --mode members`；全量节点另有旧官方快照采集 |

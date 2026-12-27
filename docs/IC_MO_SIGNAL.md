@@ -35,6 +35,7 @@
 
 - 默认历史由 `history_refresh.path` 指向[现行规则收盘代理历史](../data/ic_mo_archive/rolln6-close-history.json)，从 400 万元起算，覆盖 2022-07-22 至 2026-12-08 的 1062 个交易日，期末 1417.23 万元、年化 33.48%、最大回撤 15.08%、夏普 1.59／卡玛 2.22、累计模拟手续费 14.28 万元。上一版规则同一区间为 1369.38 万元、年化 32.44%、回撤 15.18%、夏普 1.52／卡玛 2.14，归档保留在 [`roll20-close-history.json`](../data/ic_mo_archive/roll20-close-history.json)。按官方同日收盘价代理，不补造历史 14:45 成交。其后有效模拟执行按 `history_live` 追加，不混入既有回测摘要。
 - 主模拟由封存回测末态承接，保留 FIFO 批次、D 锚、回撤／冷却和退出标记；其后的每日持仓和变仓以官方收盘模拟为准。旧发布包与规则历史可查。`ic_mo_rolln6_history.py` 用于本次择约规则切换后的历史重算（输入快照指纹与五年官方 CSV 拼接已内置校验，旧规则重放必须精确复现已发布期末值）；`ic_mo_roll20_history.py` 仅用于上一版回测回刷；`ic_mo_close_replay.py` 仅用于旧前向账本的收盘重算，来源快照指纹、旧账本提交与逐日核算记录见[验收档](../data/ic_mo_archive/same-close-forward-replay.json)。两者都不用于日常更新。
+- **归档账本清单。** [`data/ic_mo_archive/MANIFEST.json`](../data/ic_mo_archive/MANIFEST.json) 由 [`ic_mo_archive_manifest.py`](../ic_mo_archive_manifest.py) 生成，登记归档目录内全部账本、升级前快照、验收档、版本库与重算输入。现行账本唯一入口是发布包 `history_refresh.path`，清单按 `rule_version` 校验一致；其余账本标记为 retired（主链退役）、alternative（C95 固定 Delta95 对照）或 experimental（实验候选），只作版本对照，不得写成当前生产成绩。研究取数先读指针：`python3 ic_mo_archive_manifest.py --current` 输出现行账本路径与指标；`--check` 在规则号或指标与指针漂移时退出非零。规则切换重算账本后，需重跑本脚本刷新清单并通过 `--check`。归档文件被升级脚本与发布包按路径引用，整理只做清单登记，不迁移、不重命名旧账本。
 - `forward_watch` 是独立前向观察，R7520 作生产基准；C95 保留为独立对照；B01 固定 75% 与原两组 75% 研究规则保留为独立对照。各版本冻结种子与原样本分开，只有同时具备有效尾盘与正式收盘才计样本，不回造缺口、不自动切换主策略。独立 IV 影子实验也不消费生产早到快照作为其冻结时点成交。
 
-规则定向离线检查：`python3 -m unittest tests.test_ic_mo tests.test_ic_mo_c95_upgrade`。调阅旧执行方式、试验参数、迁移过程走 Git 历史和现有归档，不将其当成现行授权。
+规则定向离线检查：`python3 -m unittest tests.test_ic_mo tests.test_ic_mo_c95_upgrade tests.test_ic_mo_archive_manifest`。调阅旧执行方式、试验参数、迁移过程走 Git 历史和现有归档，不将其当成现行授权。
