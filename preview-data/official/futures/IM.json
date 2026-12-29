@@ -4,8 +4,8 @@
  "product": "IM",
  "source": "CFFEX",
  "range_start": "2022-07-22",
- "range_end": "2026-12-28",
- "collected_at": "2026-12-28T16:11:21+08:00",
+ "range_end": "2026-12-29",
+ "collected_at": "2026-12-30T00:26:54+08:00",
  "records": {
   "2022-07-22": {
    "trading_date": "2022-07-22",
@@ -68244,11 +68244,60 @@
    "observed_difference": 29879,
    "coverage_status": "complete_observed",
    "note": ""
+  },
+  "2026-12-29": {
+   "trading_date": "2026-12-29",
+   "source_url": "http://www.cffex.com.cn/sj/ccpm/202612/29/IM_1.csv",
+   "source_sha256": "baa75b36bab7e8beb2bd0b7b8d7ca02ef3cbd2bd426d89350dd79e51952d2ce4",
+   "source_status": "published",
+   "source_date_evidence": "2026-12-29",
+   "contracts": [
+    {
+     "contract": "IM2701",
+     "long": 17390,
+     "short": 27523,
+     "long_change": -600,
+     "short_change": 4,
+     "long_rank": 2,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IM2703",
+     "long": 47125,
+     "short": 54705,
+     "long_change": -1993,
+     "short_change": -1859,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IM2706",
+     "long": 12769,
+     "short": 25164,
+     "long_change": 1543,
+     "short_change": 1034,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    }
+   ],
+   "both_absent_contracts": [],
+   "long_observed": 77284,
+   "short_observed": 107392,
+   "net_short": 30108,
+   "observed_difference": 30108,
+   "coverage_status": "complete_observed",
+   "note": ""
   }
  },
  "coverage": {
-  "date_count": 1605,
-  "published": 1076,
+  "date_count": 1606,
+  "published": 1077,
   "missing": [
    "2022-07-23",
    "2022-07-24",
