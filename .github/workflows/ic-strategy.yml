@@ -1,15 +1,8 @@
 name: Refresh IC close signal
 
 # 收盘后增量更新 data/ic_strategy.json；不重写旧模型历史。
-# UTC 调度：北京时间15:35–17:55每10分钟补查，另保留17:40/20:10，22:10/23:30晚间兜底。
-# GitHub schedule可能排队；当天指数与官方今收盘不齐则保留旧日，下次补查。
+# 旧 IC 已停用定时触发，仅保留手动触发（workflow_dispatch），未授权不触发。
 on:
-  schedule:
-    - cron: "35,45,55 7 * * 1-5"
-    - cron: "5,15,25,35,45,55 8-9 * * 1-5"
-    - cron: "40 9 * * 1-5"
-    - cron: "10 12,14 * * 1-5"
-    - cron: "30 15 * * 1-5"
   workflow_dispatch:
     inputs:
       verify_publish:

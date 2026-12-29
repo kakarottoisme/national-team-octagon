@@ -7,8 +7,8 @@ class WatchdogTests(unittest.TestCase):
  def test_node_windows_and_daily_last_session(self):
   self.assertEqual(set(w.due('intraday',self.now(9,20))),{'live'})
   self.assertEqual(w.due('intraday',self.now(12,5)),{})
-  self.assertEqual(set(w.due('intraday',self.now(16,10))),{'futures','ic','combo','collateral'})
-  self.assertEqual(set(w.due('intraday',self.now(17,20))),{'futures','ic','combo','cycle','collateral'})
+  self.assertEqual(set(w.due('intraday',self.now(16,10))),{'futures','combo','collateral'})
+  self.assertEqual(set(w.due('intraday',self.now(17,20))),{'futures','combo','cycle','collateral'})
   self.assertEqual(w.due('daily',self.now(0,40,28))['archive'],'2026-11-27')
   self.assertEqual(w.due('daily',self.now(0,40,29)),{})
  def test_workflow_dedupe_and_reserve_before_dispatch(self):

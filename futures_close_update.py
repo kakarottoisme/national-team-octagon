@@ -173,11 +173,15 @@ def run_members_catchup(root, day, fetch=source_get):
             'changed': changed, 'missing_dates': missing, 'days': results}
 
 
+class OfficialNotReady(ValueError):
+    """Raised when CFFEX returns an incomplete CSV while still publishing."""
+
+
 def parse_official_closes(raw,day):
     """Date evidence is the dated CFFEX URL; CSV uses named 今收盘, not positional settlement."""
     rows=csv.DictReader(io.StringIO(raw.decode('gbk')))
     if not rows.fieldnames or not {'合约代码','今收盘'}<=set(rows.fieldnames):
-        raise ValueError('官方日行情表头不完整')
+        raise OfficialNotReady('官方日行情表头不完整')
     result={}
     for row in rows:
         code=row['合约代码'].strip()
@@ -247,7 +251,10 @@ def run_strategy(root,day,fetch=source_get,engine=ic.main):
         status,raw_official=fetch(url)
         if status==404 or not raw_official:return {'state':'pending_official','date':date,'missing_date':ds,'changed':[]}
         if status!=200:raise ValueError('官方日行情读取失败')
-        official_days[ds]=parse_official_closes(raw_official,source_day)
+        try:
+            official_days[ds]=parse_official_closes(raw_official,source_day)
+        except OfficialNotReady as exc:
+            return {'state':'pending_official','date':date,'missing_date':ds,'changed':[],'reason':str(exc)}
         slots=ic.list_slots(source_day,ic.infer_holidays([d for d,_ in index_rows]))
         if not all(s['code'] in official_days[ds] for s in slots):
             return {'state':'pending_official','date':date,'missing_date':ds,'changed':[]}

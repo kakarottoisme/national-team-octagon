@@ -46,7 +46,19 @@ def request_build():
     return result.get('status','queued')
 
 
-def main(argv=None,check=served,request=request_build,sleep=time.sleep,clock=time.monotonic):
+def latest_build_status():
+    token=os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
+    if not token:return None
+    try:
+        request=urllib.request.Request('https://api.github.com/repos/'+REPO+'/pages/builds/latest',headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10','User-Agent':'Futures-Pages-Sync'})
+        with urllib.request.urlopen(request,timeout=15) as response:
+            if response.status!=200:return None
+            return json.load(response).get('status')
+    except Exception:
+        return None
+
+
+def main(argv=None,check=served,request=request_build,sleep=time.sleep,clock=time.monotonic,build_status=latest_build_status):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('paths',nargs='+')
     parser.add_argument('--request-build',action='store_true',help='Manual smoke test: request existing Pages build even if bytes are current')
@@ -55,7 +67,11 @@ def main(argv=None,check=served,request=request_build,sleep=time.sleep,clock=tim
     if not set(args.paths)<=ALLOWED:raise ValueError('Unapproved verification path')
     if check(args.paths) and not args.request_build:
         print(json.dumps({'state':'already_served','paths':args.paths}));return 0
-    state=request();print(json.dumps({'state':'build_requested','request_status':state}))
+    current=None if args.request_build else build_status()
+    if current in ('queued','building'):
+        print(json.dumps({'state':'waiting_existing_build','build_status':current}))
+    else:
+        state=request();print(json.dumps({'state':'build_requested','request_status':state}))
     # A manual smoke check must give the accepted asynchronous build time to start.
     sleep(12);deadline=clock()+args.timeout
     while clock()<deadline:

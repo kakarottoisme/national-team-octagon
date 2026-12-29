@@ -54,3 +54,16 @@
 1. 按上表锁定消费者、目标数据日与唯一日常写入路径。先看 JSON 的真实 `date`／`as_of`／`reference_time`、完整性和源状态；不能只看文件更新时间或任务绿色。
 2. 对照来源的日期、合约、字段和完整性，再从运行日志判断未启动、采集拒绝、并发或发布延迟。已有正确 `main` 文件而线上仍旧，按[自动化手册](AUTOMATION.md)查 Pages，不重抓、不空提交。缺数据保留真实旧日或空值，不借别日、不编造。
 3. 离线验收选直接相关的 `tests/`。`check_backend.py` 是禁联网兼容回归入口，会核保护文件未被测试改写；不能重录冻结 fixtures 掩盖失败。直接运行 `fetch_live.py`、`archive.py`、`margin.py`、`ic_strategy.py` 或 `collect_preview.py` 会写文件，不当作只读测试。归档、回补和迁移的写入参数只在有明确授权时使用；[旧预览 schema](preview-tools/SCHEMA.md) 与 [archive 目录说明](archive/README.md) 仅帮助追溯历史。
+
+## 根目录文件速查（主链 vs 历史留档）
+
+为降低排查成本，根目录文件按职责分为以下五类；**引用仍在的历史升级脚本与兼容跳转页不得随手删除**：
+
+| 分类 | 代表文件 | 说明 |
+|---|---|---|
+| 现行前端与母版 | `dashboard.html`、`dashboard-tabs.js`、`dashboard-base.css`、`dashboard-shell.css`、`index.html`、`futures-preview.html`、`margin.html`、`risk-preview.html`、`market-cycle.html`、`ic_mo_panel.js` | 正式入口与五个 Tab |
+| 现行日常后端 | `live_runner.py`、`fetch_live.py`、`etf_groups.py`、`index_quotes.py`、`market_turnover.py`、`market_direction.py`、`etf_share_flows.py`、`margin.py`、`margin_collateral.py`、`futures_close_update.py`、`futures_pages_sync.py`、`ic_mo_update.py`、`ic_mo_engine.py`、`ic_mo_simulation.py`、`ic_mo_iv.py`、`ic_mo_fees.py`、`ic_mo_coordinator.py`、`ic_mo_archive_manifest.py`、`market_cycle.py`、`market_phase.py`、`market_factors.py`、`ashare_tasks.py`、`ashare_observers.py`、`dashboard_watchdog.py`、`run_ashare_task.sh` | 日常自动采集、计算、巡检与发布同步 |
+| 历史升级／回补／重放 | `ic_mo_*upgrade*.py`、`ic_mo_*rebase*.py`、`ic_mo_close_replay.py`、`ic_mo_roll20*.py`、`ic_mo_rolln6_history.py`、`backfill_*.py`、`etf_group_backfill.py`、`restore_archive_snapshot.py` | 仅用于历史追溯、授权回补或验收；部分被 `ic_mo_update.py`／`ic_mo_simulation.py`／`ic_mo_history_refresh.py` 引用 |
+| 兼容跳转页 | `preview.html`、`flows-preview.html`、`margin-preview.html`、`etf-flows.html` | 1–3 行旧链接跳转，保留以防书签失效 |
+| 旧回测归档 | `archive/factor-v2-backtest.json`（自 `docs/` 移入，原样保留） | 未被代码或文档引用的历史顶底回测快照 |
+

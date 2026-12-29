@@ -35,7 +35,7 @@ def due(mode,now):
   if not is_trading_day(prior):return {}
   target=prior.isoformat()
   disclosed=previous(prior).isoformat()
-  return {'market':target,'flows':target,'baseline':target,'global':target,'archive':target,'margin':disclosed,'collateral':disclosed,'futures':target,'ic':target,'combo':target,'cycle':target}
+  return {'market':target,'flows':target,'baseline':target,'global':target,'archive':target,'margin':disclosed,'collateral':disclosed,'futures':target,'combo':target,'cycle':target}
  if not is_trading_day(day):return {}
  target=day.isoformat();out={}
  # A scheduled node may arrive up to 4 minutes late; no backwards catch-up burst.
@@ -43,7 +43,7 @@ def due(mode,now):
  if PREVIEW_WATCHDOG_START<=now.time()<PREVIEW_END:out['combo']=target
  if 560<=node<=695 or 775<=node<=905:out['live']=target
  if 510<=node<=559:out['cycle']=previous(day).isoformat()
- if 940<=minute<=1080 or any(start<=minute<start+60 for start in (1220,1340,1420)):out.update(futures=target,ic=target)
+ if 940<=minute<=1080 or any(start<=minute<start+60 for start in (1220,1340,1420)):out.update(futures=target)
  # Delayed executions keep their eligible business checks, not just exact 10-minute ticks.
  if 940<=minute<=1080:out['collateral']=previous(day).isoformat()
  if (900<=node<=905 or 'futures' in out):out['combo']=target

@@ -218,10 +218,14 @@ class Workflow(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]
         for path,mode in [('ic-strategy.yml','strategy'),('preview-data.yml','members')]:
             text=(root/'.github/workflows'/path).read_text()
-            self.assertIn('35,45,55 7 * * 1-5',text)
-            self.assertIn('5,15,25,35,45,55 8-9 * * 1-5',text)
-            self.assertIn('10 12,14 * * 1-5',text)
-            self.assertIn('30 15 * * 1-5',text)
+            if path=='ic-strategy.yml':
+                self.assertNotIn('schedule:',text)
+                self.assertIn('workflow_dispatch:',text)
+            else:
+                self.assertNotIn('35,45,55 7 * * 1-5',text)
+                self.assertIn('5,15,25,35,45,55 8-9 * * 1-5',text)
+                self.assertIn('10 12,14 * * 1-5',text)
+                self.assertIn('30 15 * * 1-5',text)
             self.assertIn('futures_close_update.py --mode '+mode,text)
             self.assertIn('cancel-in-progress: false',text)
             self.assertNotIn('git add .',text)
