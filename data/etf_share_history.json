@@ -663363,10 +663363,10 @@
     "volume_hand": "1247831"
    },
    "512100": {
-    "amount_yuan": "3697303912.000",
+    "amount_yuan": "3693032663.000",
     "close": "2.500",
     "source": "eastmoney_push2his",
-    "volume_hand": "14662072"
+    "volume_hand": "14644987"
    },
    "512500": {
     "amount_yuan": "3396052013.000",
@@ -663375,10 +663375,10 @@
     "volume_hand": "9174286"
    },
    "560010": {
-    "amount_yuan": "1816428804.000",
+    "amount_yuan": "1816177314.000",
     "close": "2.561",
     "source": "eastmoney_push2his",
-    "volume_hand": "7035055"
+    "volume_hand": "7034073"
    },
    "563220": {
     "amount_yuan": "195440424.000",
@@ -663514,10 +663514,10 @@
     "volume_hand": "782722"
    },
    "512100": {
-    "amount_yuan": "3981201629.000",
+    "amount_yuan": "3978388642.000",
     "close": "2.551",
     "source": "eastmoney_push2his",
-    "volume_hand": "15647976"
+    "volume_hand": "15636949"
    },
    "512500": {
     "amount_yuan": "578997022.000",
@@ -663526,10 +663526,10 @@
     "volume_hand": "1549731"
    },
    "560010": {
-    "amount_yuan": "1885933494.000",
+    "amount_yuan": "1885880149.000",
     "close": "2.615",
     "source": "eastmoney_push2his",
-    "volume_hand": "7228772"
+    "volume_hand": "7228568"
    },
    "563220": {
     "amount_yuan": "285608001",
@@ -663660,10 +663660,10 @@
     "volume_hand": "1009342"
    },
    "512100": {
-    "amount_yuan": "4170203960.000",
+    "amount_yuan": "4166177821.000",
     "close": "2.499",
     "source": "eastmoney_push2his",
-    "volume_hand": "16517334"
+    "volume_hand": "16501223"
    },
    "512500": {
     "amount_yuan": "618192129.000",
@@ -663672,10 +663672,10 @@
     "volume_hand": "1660828"
    },
    "560010": {
-    "amount_yuan": "2067692803.000",
+    "amount_yuan": "2067637699.000",
     "close": "2.563",
     "source": "eastmoney_push2his",
-    "volume_hand": "7994966"
+    "volume_hand": "7994751"
    },
    "563220": {
     "amount_yuan": "194858718",
@@ -663806,10 +663806,10 @@
     "volume_hand": "694041"
    },
    "512100": {
-    "amount_yuan": "3847347566.000",
+    "amount_yuan": "3845108193.000",
     "close": "2.441",
     "source": "eastmoney_push2his",
-    "volume_hand": "15612921"
+    "volume_hand": "15603747"
    },
    "512500": {
     "amount_yuan": "4116590650.000",
@@ -663818,10 +663818,10 @@
     "volume_hand": "11253657"
    },
    "560010": {
-    "amount_yuan": "1451239442.000",
+    "amount_yuan": "1451155843.000",
     "close": "2.503",
     "source": "eastmoney_push2his",
-    "volume_hand": "5719417"
+    "volume_hand": "5719083"
    },
    "563220": {
     "amount_yuan": "197810536",
@@ -663952,10 +663952,10 @@
     "volume_hand": "620803"
    },
    "512100": {
-    "amount_yuan": "2910744047.000",
+    "amount_yuan": "2906685360.000",
     "close": "2.473",
     "source": "eastmoney_push2his",
-    "volume_hand": "11803579"
+    "volume_hand": "11787167"
    },
    "512500": {
     "amount_yuan": "442617255.000",
@@ -663964,10 +663964,10 @@
     "volume_hand": "1212665"
    },
    "560010": {
-    "amount_yuan": "1470910757.000",
+    "amount_yuan": "1470894546.000",
     "close": "2.533",
     "source": "eastmoney_push2his",
-    "volume_hand": "5817700"
+    "volume_hand": "5817636"
    },
    "563220": {
     "amount_yuan": "141565799",
@@ -664247,10 +664247,9 @@
     "volume_hand": "842199"
    },
    "512100": {
-    "amount_yuan": "1746466149",
+    "amount_yuan": "1746466149.000",
     "close": "2.403",
-    "source": "tencent_daily_quote",
-    "source_url": "https://qt.gtimg.cn/q=sh512100",
+    "source": "eastmoney_push2his",
     "volume_hand": "7240391"
    },
    "512500": {
@@ -664260,10 +664259,9 @@
     "volume_hand": "1320619"
    },
    "560010": {
-    "amount_yuan": "1429853790",
+    "amount_yuan": "1429853790.000",
     "close": "2.464",
-    "source": "tencent_daily_quote",
-    "source_url": "https://qt.gtimg.cn/q=sh560010",
+    "source": "eastmoney_push2his",
     "volume_hand": "5781398"
    },
    "563220": {
@@ -664395,17 +664393,15 @@
     "volume_hand": "2367773"
    },
    "510580": {
-    "amount_yuan": "325179300",
+    "amount_yuan": "325179300.000",
     "close": "3.357",
-    "source": "tencent_daily_quote",
-    "source_url": "https://qt.gtimg.cn/q=sh510580",
+    "source": "eastmoney_push2his",
     "volume_hand": "970703"
    },
    "512100": {
-    "amount_yuan": "2436999718",
+    "amount_yuan": "2436999718.000",
     "close": "2.421",
-    "source": "tencent_daily_quote",
-    "source_url": "https://qt.gtimg.cn/q=sh512100",
+    "source": "eastmoney_push2his",
     "volume_hand": "10094735"
    },
    "512500": {
@@ -664415,10 +664411,9 @@
     "volume_hand": "1017703"
    },
    "560010": {
-    "amount_yuan": "1710905611",
+    "amount_yuan": "1710905611.000",
     "close": "2.484",
-    "source": "tencent_daily_quote",
-    "source_url": "https://qt.gtimg.cn/q=sh560010",
+    "source": "eastmoney_push2his",
     "volume_hand": "6914457"
    },
    "563220": {
@@ -664445,5 +664440,5 @@
   }
  },
  "schema": "etf-share-flows-1",
- "updated_at": "2026-12-30T05:57:15+08:00"
+ "updated_at": "2026-12-30T06:14:07+08:00"
 }
