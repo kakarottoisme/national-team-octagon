@@ -311,7 +311,9 @@ def collect(old=None,now=None,fetch=request,backfill=False,*,close_only=False):
             date,row=parse_closed_daily_today(raw,now)
             if close_only and session_day in old['daily']:
                 if abs(number(old['daily'][date]['amount_yi'])-number(row['amount_yi']))>Decimal('.05'):
-                    raise ValueError('daily quote conflicts with preserved daily amount')
+                    if integrity_state(old,date)=='verified':
+                        raise ValueError('daily quote conflicts with preserved daily amount')
+                    out['daily'][date]=row
             else:out['daily'][date]=row
         except Exception as e:errors.append('daily '+url+': '+type(e).__name__+': '+str(e))
     if backfill and not close_only:
