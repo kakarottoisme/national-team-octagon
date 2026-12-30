@@ -1,44 +1,44 @@
 {
- "as_of": "2026-12-29",
- "calendar_days": 55,
+ "as_of": "2026-12-30",
+ "calendar_days": 56,
  "domestic": "ok",
  "errors": [],
  "futures_history": {
-  "as_of": "2026-12-29",
+  "as_of": "2026-12-30",
   "errors": [],
-  "last_attempt": "2026-12-30T05:57:05+08:00",
+  "last_attempt": "2026-12-31T05:38:39+08:00",
   "products": {
    "IC": {
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "product": "IC",
-    "records_after": 4260,
+    "records_after": 4261,
     "source_status": "published",
     "state": "already_current"
    },
    "IF": {
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "product": "IF",
-    "records_after": 6086,
+    "records_after": 6087,
     "source_status": "published",
     "state": "already_current"
    },
    "IH": {
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "product": "IH",
-    "records_after": 4260,
+    "records_after": 4261,
     "source_status": "published",
     "state": "already_current"
    },
    "IM": {
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "product": "IM",
-    "records_after": 1606,
+    "records_after": 1607,
     "source_status": "published",
     "state": "already_current"
    }
   }
  },
- "generated_at": "2026-12-30T05:57:05+08:00",
+ "generated_at": "2026-12-31T05:38:39+08:00",
  "global": "skipped",
  "global_detail": {
   "reason": "independent_global_step"
@@ -47,14 +47,14 @@
  "schema_version": "1.0.0",
  "sources": [
   {
-   "date": "2026-12-29",
+   "date": "2026-12-30",
    "http": 200,
    "name": "SSE",
-   "rows": 955,
+   "rows": 956,
    "status": "ok"
   },
   {
-   "date": "2026-12-29",
+   "date": "2026-12-30",
    "name": "CFFEX",
    "status": "ok"
   },
