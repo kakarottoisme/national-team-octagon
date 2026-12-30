@@ -18240,7 +18240,7 @@
     "3.6520"
    ],
    "name": "沪深300ETF华泰柏瑞",
-   "quote_source": "https://qt.gtimg.cn/q=sh510300",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -25553,7 +25553,7 @@
     "0.7026"
    ],
    "name": "沪深300ETF易方达",
-   "quote_source": "https://qt.gtimg.cn/q=sh510310",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -32866,7 +32866,7 @@
     "0.2264"
    ],
    "name": "沪深300ETF华夏",
-   "quote_source": "https://qt.gtimg.cn/q=sh510330",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -40179,7 +40179,7 @@
     "4.9546"
    ],
    "name": "沪深300ETF嘉实",
-   "quote_source": "https://qt.gtimg.cn/q=sz159919",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     null,
     null,
@@ -47494,7 +47494,7 @@
     "6.0225"
    ],
    "name": "上证50ETF",
-   "quote_source": "https://qt.gtimg.cn/q=sh510050",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     "127.5757",
     "128.8857",
@@ -54807,7 +54807,7 @@
     "-0.0731"
    ],
    "name": "上证180ETF",
-   "quote_source": "https://qt.gtimg.cn/q=sh510180",
+   "quote_source": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
    "share_series": [
     "178.4323",
     "179.7223",
@@ -182798,7 +182798,7 @@
    "vwap": "1.0553"
   }
  ],
- "generated_at": "2026-12-31T05:42:09+08:00",
+ "generated_at": "2026-12-31T06:04:17+08:00",
  "method": "估算净流入 =（当日官方份额 − 前一官方交易日份额）× 当日成交均价；成交均价 = 成交额 / 成交量。这是全市场申购赎回，不能单独归因国家队，也不是资金观察页的分钟成交额代理。",
  "schema": "etf-share-flows-1",
  "summary": {
