@@ -1,12 +1,12 @@
 {
- "as_of": "2026-12-30",
+ "as_of": "2026-12-31",
  "as_of_confirmed_by": [
   "sse_stat_date",
   "cffex_trading_day"
  ],
- "calendar_days": 56,
+ "calendar_days": 57,
  "calendar_source": "sse_observed_trading_days",
- "collected_at": "2026-12-31T05:38:39+08:00",
+ "collected_at": "2027-01-01T05:32:31+08:00",
  "errors": [],
  "etfs": [
   {
@@ -18,12 +18,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": 0.78,
-   "growth_20d_pct": 65.09,
-   "growth_5d_pct": 1.86,
+   "growth_1d_pct": 0.39,
+   "growth_20d_pct": 63.94,
+   "growth_5d_pct": 1.62,
    "name": "上证50ETF",
    "shares_status": "official_confirmed",
-   "shares_yi": 272.0587
+   "shares_yi": 273.1297
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -34,12 +34,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": 0.13,
-   "growth_20d_pct": 37.35,
-   "growth_5d_pct": 1.35,
+   "growth_1d_pct": 5.29,
+   "growth_20d_pct": 39.4,
+   "growth_5d_pct": 7.13,
    "name": "沪深300ETF华泰柏瑞",
    "shares_status": "official_confirmed",
-   "shares_yi": 682.4119
+   "shares_yi": 718.5019
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -64,12 +64,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": 0.13,
-   "growth_20d_pct": 52.52,
-   "growth_5d_pct": -1.51,
+   "growth_1d_pct": 0.76,
+   "growth_20d_pct": 35.68,
+   "growth_5d_pct": -0.12,
    "name": "中证500ETF南方",
    "shares_status": "official_confirmed",
-   "shares_yi": 143.7417
+   "shares_yi": 144.8297
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -80,12 +80,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": -0.04,
-   "growth_20d_pct": 70.33,
-   "growth_5d_pct": -3.29,
+   "growth_1d_pct": 1.05,
+   "growth_20d_pct": 53.66,
+   "growth_5d_pct": -0.46,
    "name": "中证1000ETF南方",
    "shares_status": "official_confirmed",
-   "shares_yi": 312.8522
+   "shares_yi": 316.1522
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -110,12 +110,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": 0.26,
-   "growth_20d_pct": 4.83,
-   "growth_5d_pct": -0.14,
+   "growth_1d_pct": -0.67,
+   "growth_20d_pct": 4.89,
+   "growth_5d_pct": -0.39,
    "name": "科创50ETF华夏",
    "shares_status": "official_confirmed",
-   "shares_yi": 1081.7667
+   "shares_yi": 1074.4767
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -126,12 +126,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": 0.05,
-   "growth_20d_pct": 40.29,
-   "growth_5d_pct": 12.46,
+   "growth_1d_pct": 0.11,
+   "growth_20d_pct": 38.52,
+   "growth_5d_pct": 1.31,
    "name": "沪深300ETF易方达",
    "shares_status": "official_confirmed",
-   "shares_yi": 378.5014
+   "shares_yi": 378.9154
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -142,12 +142,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": 0.02,
-   "growth_20d_pct": 43.99,
-   "growth_5d_pct": 7.41,
+   "growth_1d_pct": -0.24,
+   "growth_20d_pct": 27.03,
+   "growth_5d_pct": 7.16,
    "name": "沪深300ETF华夏",
    "shares_status": "official_confirmed",
-   "shares_yi": 251.4805
+   "shares_yi": 250.8685
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -172,9 +172,9 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": -0.04,
-   "growth_20d_pct": -0.24,
-   "growth_5d_pct": -0.26,
+   "growth_1d_pct": 0.0,
+   "growth_20d_pct": -0.25,
+   "growth_5d_pct": -0.24,
    "name": "上证180ETF华安",
    "shares_status": "official_confirmed",
    "shares_yi": 44.5106
@@ -188,12 +188,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": -0.14,
-   "growth_20d_pct": 98.14,
-   "growth_5d_pct": 29.47,
+   "growth_1d_pct": 4.74,
+   "growth_20d_pct": 108.2,
+   "growth_5d_pct": 2.91,
    "name": "中证500ETF华夏",
    "shares_status": "official_confirmed",
-   "shares_yi": 39.1521
+   "shares_yi": 41.0081
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -218,12 +218,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": 1.39,
-   "growth_20d_pct": 181.65,
-   "growth_5d_pct": 8.75,
+   "growth_1d_pct": 1.3,
+   "growth_20d_pct": 198.73,
+   "growth_5d_pct": 11.14,
    "name": "中证1000ETF广发",
    "shares_status": "official_confirmed",
-   "shares_yi": 81.5262
+   "shares_yi": 82.5862
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -248,12 +248,12 @@
    "coverage_reason_20d": null,
    "coverage_reason_5d": null,
    "exch": "SH",
-   "growth_1d_pct": -0.06,
-   "growth_20d_pct": 135.3,
-   "growth_5d_pct": 8.53,
+   "growth_1d_pct": -0.5,
+   "growth_20d_pct": 93.09,
+   "growth_5d_pct": 6.91,
    "name": "科创板50ETF易方达",
    "shares_status": "official_confirmed",
-   "shares_yi": 851.0863
+   "shares_yi": 846.8263
   },
   {
    "amount_calc": "not_enabled_nav_unverified",
@@ -271,7 +271,7 @@
   }
  ],
  "futures": {
-  "as_of": "2026-12-30",
+  "as_of": "2026-12-31",
   "async_with_etf": false,
   "member": "中信期货",
   "note": "期指与ETF份额各自独立最新发布日,异步;勿与ETF as_of混作同一资金数",
@@ -280,69 +280,69 @@
     "contracts": [
      [
       "IC2701",
-      13372,
-      1958,
-      16178,
-      2069
+      11356,
+      -2016,
+      14290,
+      -1888
      ],
      [
       "IC2703",
-      26112,
-      2543,
-      32631,
-      3325
+      24885,
+      -1227,
+      32361,
+      -270
      ],
      [
       "IC2706",
-      8584,
-      906,
-      15075,
-      -4
+      7728,
+      -856,
+      14584,
+      -491
      ]
     ],
-    "long": 48068,
-    "net_short": 15816,
+    "long": 43969,
+    "net_short": 17266,
     "note": "仅CFFEX前20上榜合约汇总;某合约当日未上榜=缺席,不等于0手",
     "observed_contracts": [
      "IC2701",
      "IC2703",
      "IC2706"
     ],
-    "short": 63884
+    "short": 61235
    },
    "IF": {
     "contracts": [
      [
       "IF2701",
-      12651,
-      777,
-      9901,
-      662
+      12291,
+      -360,
+      9674,
+      -227
      ],
      [
       "IF2702",
-      1387,
-      145,
-      1271,
-      260
+      2053,
+      666,
+      1262,
+      -9
      ],
      [
       "IF2703",
-      20790,
-      2397,
-      30431,
-      2265
+      19485,
+      -1305,
+      29237,
+      -1194
      ],
      [
       "IF2706",
-      5883,
-      261,
-      17219,
-      246
+      6124,
+      241,
+      17284,
+      65
      ]
     ],
-    "long": 40711,
-    "net_short": 18111,
+    "long": 39953,
+    "net_short": 17504,
     "note": "仅CFFEX前20上榜合约汇总;某合约当日未上榜=缺席,不等于0手",
     "observed_contracts": [
      "IF2701",
@@ -350,79 +350,87 @@
      "IF2703",
      "IF2706"
     ],
-    "short": 58822
+    "short": 57457
    },
    "IH": {
     "contracts": [
      [
       "IH2701",
-      5084,
-      1366,
-      4709,
-      1356
+      4662,
+      -422,
+      3959,
+      -750
      ],
      [
       "IH2703",
-      8945,
-      2473,
-      13246,
-      1477
+      8846,
+      -99,
+      12502,
+      -744
      ],
      [
       "IH2706",
-      1648,
-      74,
-      3669,
-      49
+      1564,
+      -84,
+      3542,
+      -127
      ]
     ],
-    "long": 15677,
-    "net_short": 5947,
+    "long": 15072,
+    "net_short": 4931,
     "note": "仅CFFEX前20上榜合约汇总;某合约当日未上榜=缺席,不等于0手",
     "observed_contracts": [
      "IH2701",
      "IH2703",
      "IH2706"
     ],
-    "short": 21624
+    "short": 20003
    },
    "IM": {
     "contracts": [
      [
       "IM2701",
-      19616,
-      2226,
-      29071,
-      1548
+      17604,
+      -2012,
+      26863,
+      -2208
+     ],
+     [
+      "IM2702",
+      1939,
+      342,
+      2343,
+      222
      ],
      [
       "IM2703",
-      52787,
-      5662,
-      60465,
-      5760
+      48400,
+      -4387,
+      55674,
+      -4791
      ],
      [
       "IM2706",
-      12571,
-      -198,
-      25155,
-      -9
+      12193,
+      -378,
+      25109,
+      -46
      ]
     ],
-    "long": 84974,
-    "net_short": 29717,
+    "long": 80136,
+    "net_short": 29853,
     "note": "仅CFFEX前20上榜合约汇总;某合约当日未上榜=缺席,不等于0手",
     "observed_contracts": [
      "IM2701",
+     "IM2702",
      "IM2703",
      "IM2706"
     ],
-    "short": 114691
+    "short": 109989
    }
   }
  },
- "generated_at": "2026-12-31T05:38:39+08:00",
+ "generated_at": "2027-01-01T05:32:31+08:00",
  "global": {
   "reason": "independent_global_step",
   "state": "skipped"
@@ -432,14 +440,14 @@
  "schema_version": "1.0.0",
  "sources": [
   {
-   "date": "2026-12-30",
+   "date": "2026-12-31",
    "http": 200,
    "name": "SSE",
-   "rows": 956,
+   "rows": 955,
    "status": "ok"
   },
   {
-   "date": "2026-12-30",
+   "date": "2026-12-31",
    "name": "CFFEX",
    "status": "ok"
   },
