@@ -4,8 +4,8 @@
  "product": "IM",
  "source": "CFFEX",
  "range_start": "2022-07-22",
- "range_end": "2026-12-30",
- "collected_at": "2026-12-30T23:58:32+08:00",
+ "range_end": "2026-12-31",
+ "collected_at": "2026-12-31T22:24:30+08:00",
  "records": {
   "2022-07-22": {
    "trading_date": "2022-07-22",
@@ -68342,11 +68342,71 @@
    "observed_difference": 29717,
    "coverage_status": "complete_observed",
    "note": ""
+  },
+  "2026-12-31": {
+   "trading_date": "2026-12-31",
+   "source_url": "http://www.cffex.com.cn/sj/ccpm/202612/31/IM_1.csv",
+   "source_sha256": "132b4f311cb17da4207202cda6d525b4ca2a8e2bdd73062a89093df313a3db78",
+   "source_status": "published",
+   "source_date_evidence": "2026-12-31",
+   "contracts": [
+    {
+     "contract": "IM2701",
+     "long": 17604,
+     "short": 26863,
+     "long_change": -2012,
+     "short_change": -2208,
+     "long_rank": 2,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IM2702",
+     "long": 1939,
+     "short": 2343,
+     "long_change": 342,
+     "short_change": 222,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IM2703",
+     "long": 48400,
+     "short": 55674,
+     "long_change": -4387,
+     "short_change": -4791,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    },
+    {
+     "contract": "IM2706",
+     "long": 12193,
+     "short": 25109,
+     "long_change": -378,
+     "short_change": -46,
+     "long_rank": 1,
+     "short_rank": 1,
+     "long_status": "ranked",
+     "short_status": "ranked"
+    }
+   ],
+   "both_absent_contracts": [],
+   "long_observed": 80136,
+   "short_observed": 109989,
+   "net_short": 29853,
+   "observed_difference": 29853,
+   "coverage_status": "complete_observed",
+   "note": ""
   }
  },
  "coverage": {
-  "date_count": 1607,
-  "published": 1078,
+  "date_count": 1608,
+  "published": 1079,
   "missing": [
    "2022-07-23",
    "2022-07-24",
